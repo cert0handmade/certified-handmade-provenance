@@ -478,7 +478,7 @@ export function CreateCertificatePage() {
         y: qrY,
         boxSize: qrBoxSize,
         opacity: qrOpacityPct / 100,
-        style: borderlessQr ? 'modules-dark' : qrStyle,
+        style: borderlessQr ? (qrStyle === 'modules-light' ? 'modules-light' : 'modules-dark') : qrStyle,
         borderless: borderlessQr,
         eccLevel,
         quietZoneModules: qrQuietZone,

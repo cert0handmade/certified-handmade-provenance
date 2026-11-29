@@ -449,7 +449,7 @@ function InImageQrPlacementModalBody({
               onChange={(event) => {
                 const enabled = event.target.checked;
                 setBorderless(enabled);
-                if (enabled) setQrStyle('modules-dark');
+                if (enabled && qrStyle !== 'modules-light') setQrStyle('modules-dark');
                 handleBoxSizeChange(Math.min(minDim, enabled ? MIN_GALLERY_BORDERLESS_QR_PX : MIN_GALLERY_CAMERA_QR_PX));
               }} />
             <span>{isJa ? '小型・フチなし（明るい無地の背景向け）' : 'Small, borderless QR (use on a plain light background)'}</span>

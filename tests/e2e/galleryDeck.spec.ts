@@ -8,20 +8,26 @@ import { decodePngToCanonicalRgba8 } from '../../src/core/image/pngCodec';
 test.beforeEach(async ({ context }) => { await mockProofRelays(context); });
 
 test.describe('GalleryDeck (/gallerydeck)', () => {
-  for (const borderless of [false, true]) {
-  test(`in-image signing publishes encrypted proof (${borderless ? 'borderless' : 'camera priority'})`, async ({ page }, testInfo) => {
+  for (const variant of [
+    { borderless: false, style: 'frosted-light' },
+    { borderless: true, style: 'modules-dark' },
+    { borderless: true, style: 'modules-light' },
+  ] as const) {
+  const { borderless, style } = variant;
+  test(`in-image signing publishes encrypted proof (${borderless ? style : 'camera priority'})`, async ({ page }, testInfo) => {
     const proofStore = await mockProofRelays(page.context());
     await page.goto('/?hl=en');
     await page.getByTestId('cookie-reject-btn').click();
     await createVerifiedKey(page, testInfo, 'Private Studio');
     await page.getByTestId('simple-keys-start-btn').click();
     const projectPath = testInfo.outputPath('local-study.psd');
-    writeFileSync(projectPath, buildWorkingProjectPsd());
+    writeFileSync(projectPath, style === 'modules-light' ? buildWorkingProjectPsd(3, 800, 600, [30, 20, 60]) : buildWorkingProjectPsd());
     await page.getByTestId('gallerydeck-file-input').setInputFiles(projectPath);
     await page.getByTestId('certify-modal-author-input').fill('Private Studio');
     await page.getByTestId('certify-modal-title-input').fill('Local Study');
     await page.getByTestId('gallerydeck-borderless-qr').setChecked(borderless);
     await page.getByTestId('certify-modal-next-placement-btn').click();
+    await page.getByTestId('qr-placement-style-select').selectOption(style);
     await page.getByRole('button', { name: `Min (${borderless ? 82 : 164}px)` }).click();
     const [signed] = await Promise.all([
       page.waitForEvent('download'),
@@ -36,9 +42,10 @@ test.describe('GalleryDeck (/gallerydeck)', () => {
     for (let i = 0; i < raster.data.length; i += 4) {
       if (raster.data[i] === 255 && raster.data[i + 1] === 255 && raster.data[i + 2] === 255) whitePixels += 1;
     }
-    // A bordered QR paints an opaque plate; the borderless mode must not.
-    if (borderless) expect(whitePixels).toBeLessThan(2000);
-    else expect(whitePixels).toBeGreaterThan(10000);
+    // A plate paints a large white block; borderless dark modules paint none.
+    if (style === 'frosted-light') expect(whitePixels).toBeGreaterThan(10000);
+    else if (style === 'modules-dark') expect(whitePixels).toBeLessThan(2000);
+    else expect(whitePixels).toBeGreaterThan(1500); // white modules are drawn
     await page.goto('/verify?hl=en');
     await page.getByTestId('verify-image-input').setInputFiles(path);
     await expect(page.getByTestId('verify-simple-verdict')).toHaveAttribute('data-verdict', 'pass');

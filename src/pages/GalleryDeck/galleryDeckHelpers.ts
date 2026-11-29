@@ -299,7 +299,9 @@ export async function certifyArtworkInDeck(params: {
               y: inImagePlacement?.y ?? Math.max(12, raster.height - boxSize - 16),
               boxSize,
               opacity: compact ? 1 : (inImagePlacement?.opacity ?? 1),
-              style: borderless ? 'modules-dark' : compact ? 'frosted-light' : (inImagePlacement?.style ?? 'frosted-light'),
+              style: borderless
+                ? inImagePlacement?.style === 'modules-light' ? 'modules-light' : 'modules-dark'
+                : compact ? 'frosted-light' : (inImagePlacement?.style ?? 'frosted-light'),
               borderless,
               eccLevel: compact ? 'M' as const : 'H' as const,
               quietZoneModules: 2,

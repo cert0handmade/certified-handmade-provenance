@@ -50,6 +50,7 @@ export function buildWorkingProjectPsd(
   layerCount = 3,
   width = 800,
   height = 600,
+  composite: [number, number, number] = [220, 180, 140],
 ): Uint8Array {
   const layerRecs: Uint8Array[] = [];
   const layerChans: Uint8Array[] = [];
@@ -124,7 +125,7 @@ export function buildWorkingProjectPsd(
     off += c.byteLength;
   }
   // Uncompressed planar RGBA composite, needed by GalleryDeck's image decoder.
-  for (const [channel, value] of [220, 180, 140, 255].entries()) {
+  for (const [channel, value] of [...composite, 255].entries()) {
     const start = compositeOffset + 2 + channel * pixels;
     bytes.fill(value, start, start + pixels);
   }
