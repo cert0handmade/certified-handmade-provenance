@@ -96,6 +96,7 @@ export function validateArtworkItem(raw: unknown): GalleryArtworkItem | null {
     proofUrl: typeof raw.proofUrl === 'string' ? raw.proofUrl.slice(0, 8192) : undefined,
     verifiedAt: typeof raw.verifiedAt === 'number' && Number.isFinite(raw.verifiedAt) ? raw.verifiedAt : undefined,
     verificationSummary: sanitizeString(raw.verificationSummary, 240),
+    qrReadable: raw.qrReadable === true ? true : raw.qrReadable === false ? false : undefined,
     deleted: raw.deleted === true ? true : undefined,
   };
 }

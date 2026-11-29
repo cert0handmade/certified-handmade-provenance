@@ -389,7 +389,13 @@ export function GalleryDeckPage() {
       };
       await persistCatalog(nextCatalog);
       setPendingQrPlacement(null);
-      showToast(gd.toastCertified);
+      showToast(
+        updated.qrReadable === false
+          ? isJa
+            ? '署名しました。このQRは背景と重なって読み取りにくいため、暗い場所へ移動するか画像を拡大してお試しください。'
+            : 'Signed. This QR may be hard to scan on its background — move it to a contrasting area or zoom in.'
+          : gd.toastCertified,
+      );
       void handleDownload(updated);
     } catch (err) {
       const safetyMsg = formatArtworkSafetyError(err, locale === 'ja' ? 'ja' : 'en');
