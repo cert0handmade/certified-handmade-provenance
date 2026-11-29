@@ -1,3 +1,6 @@
+import { minimumCameraQrBoxSize } from '../../core/image/inImageQr';
+import { ONLINE_PROOF_PREVIEW } from '../../core/nostr/onlineProof';
+import { generateQrMatrix } from '../../core/qr/qrGenerator';
 import { FriendlyErrorAlert } from '../../components/ui/FriendlyErrorAlert';
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
@@ -32,6 +35,8 @@ export interface CertifyModalSubmission {
   creationMethod?: CreationMethod;
   inImagePlacement?: InImageQrPlacementSelection;
 }
+
+const MIN_GALLERY_CAMERA_QR_PX = minimumCameraQrBoxSize(generateQrMatrix(ONLINE_PROOF_PREVIEW, 'H', true).size);
 
 type PresetPosition = 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left' | 'center' | 'custom';
 
@@ -325,7 +330,8 @@ function InImageQrPlacementModalBody({
   const artWidth = Math.max(120, item.width || 1024);
   const artHeight = Math.max(120, item.height || 1024);
   const minDim = Math.min(artWidth, artHeight);
-  const minBoxSize = Math.min(minDim, 96);
+  const inImageTooSmall = minDim < MIN_GALLERY_CAMERA_QR_PX;
+  const minBoxSize = Math.min(minDim, MIN_GALLERY_CAMERA_QR_PX);
   const maxBoxSize = Math.min(minDim, Math.max(minBoxSize + 80, Math.min(540, Math.round(minDim * 0.54))));
   const defaultBoxSize = Math.max(minBoxSize, Math.min(maxBoxSize, Math.round(minDim * 0.1)));
 
@@ -437,6 +443,11 @@ function InImageQrPlacementModalBody({
             ? 'QRの発行・確認には通信が必要です。無料リレーには暗号化した証明だけを送ります。画像と秘密鍵は送りません。'
             : 'Internet is required to issue and open this QR. Only the encrypted proof is sent to free relays, never the image or private key.'}
         </p>
+        {inImageTooSmall && qrMode === 'in-image' && (
+          <p role="alert" className="px-4 text-xs text-sky-100">
+            {isJa ? '作品が小さいため、QRは外枠を選んでください。' : 'The artwork is too small for an in-image QR. Choose the outer frame.'}
+          </p>
+        )}
         {error && <FriendlyErrorAlert error={error} onDismiss={onDismissError} testId="gallerydeck-certify-error" /> }
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -773,7 +784,7 @@ function InImageQrPlacementModalBody({
               {qrMode === 'in-image' ? (
                 <button
                   type="button"
-                  disabled={busy}
+                  disabled={busy || inImageTooSmall}
                   data-testid="certify-modal-next-placement-btn"
                   onClick={() => {
                     if (validateRequiredInfo()) {

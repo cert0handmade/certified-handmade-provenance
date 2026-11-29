@@ -186,6 +186,33 @@ export function recommendInImageBoxSize(params: {
   return Math.max(minClamp, Math.min(maxBox, preferred));
 }
 
+export const CAMERA_QR_QUIET_MODULES = 4;
+export const CAMERA_QR_MIN_MODULE_PX = 4;
+
+export function minimumCameraQrBoxSize(qrModules: number): number {
+  return (qrModules + 2 * CAMERA_QR_QUIET_MODULES) * CAMERA_QR_MIN_MODULE_PX;
+}
+
+export function fitCameraQrOverlay(
+  artWidth: number,
+  artHeight: number,
+  qrModules: number,
+  options: InImageQrOptions,
+): ClampedInImageQrOptions {
+  const minBox = minimumCameraQrBoxSize(qrModules);
+  if (Math.min(artWidth, artHeight) < minBox) {
+    throw new Error(`The artwork is too small for an in-image camera QR (${minBox}px minimum). Use the outer frame.`);
+  }
+  const boxSize = Math.min(artWidth, artHeight, Math.max(minBox, Number.isFinite(options.boxSize) ? Math.round(options.boxSize) : minBox));
+  const compact = boxSize < minBox + qrModules + 2 * CAMERA_QR_QUIET_MODULES;
+  return clampInImageQrOptions(artWidth, artHeight, {
+    ...options,
+    boxSize,
+    quietZoneModules: CAMERA_QR_QUIET_MODULES,
+    ...(compact ? { opacity: 1, style: 'frosted-light' as const } : {}),
+  });
+}
+
 export function clampInImageQrOptions(
   artWidth: number,
   artHeight: number,

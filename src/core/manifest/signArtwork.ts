@@ -1,11 +1,11 @@
 import { ONLINE_PROOF_PREVIEW } from '../nostr/onlineProof';
 import { computePublicKeyFingerprint } from '../crypto/ed25519';
 import { hashCanonicalRaster, hashMaskedArtworkRegion } from '../image/canonicalRaster';
-import { clampInImageQrOptions, overlayQrIntoArtwork } from '../image/inImageQr';
+import { CAMERA_QR_MIN_MODULE_PX, CAMERA_QR_QUIET_MODULES, clampInImageQrOptions, fitCameraQrOverlay, overlayQrIntoArtwork } from '../image/inImageQr';
 import type { ClampedInImageQrOptions, InImageQrOptions } from '../image/inImageQr';
 import { assertArtworkInputBounds, encodeCanonicalRgba8ToPng } from '../image/pngCodec';
 import type { CanonicalRaster } from '../image/pngCodec';
-import { burnQrIntoRaster, computeBurnLayout } from '../image/qrBurner';
+import { burnQrIntoRaster, chooseDefaultModulePx, computeBurnLayout } from '../image/qrBurner';
 import type { BurnLayout, QrBurnOptions } from '../image/qrBurner';
 import { decodeQrFromRegion } from '../qr/qrDecoder';
 import { generateQrMatrix } from '../qr/qrGenerator';
@@ -150,7 +150,13 @@ export async function createSignedArtworkPng(
     issuedAt = Math.floor(Date.now() / 1000),
   } = params;
 
-  const burnOptions = onlineCompactQr ? { ...requestedBurnOptions, quietZoneModules: 4 } : requestedBurnOptions;
+  const burnOptions = onlineCompactQr ? {
+    ...requestedBurnOptions,
+    quietZoneModules: CAMERA_QR_QUIET_MODULES,
+    modulePx: Math.max(CAMERA_QR_MIN_MODULE_PX, requestedBurnOptions.modulePx || chooseDefaultModulePx(
+      artworkRaster.width, artworkRaster.height, generateQrMatrix(ONLINE_PROOF_PREVIEW, 'M', true).size, CAMERA_QR_QUIET_MODULES,
+    )),
+  } : requestedBurnOptions;
   assertArtworkInputBounds(artworkRaster);
 
   const effectiveVersion = shouldUseV3(params) ? PROTOCOL_VERSION_COMPACT : PROTOCOL_VERSION;
@@ -399,7 +405,10 @@ export async function createInImageSignedArtworkPng(
     : PROTOCOL_VERSION_MASKED;
   const v3Fields = effectiveVersion === PROTOCOL_VERSION_COMPACT ? pickOptionalV3Fields(params) : {};
 
-  const clamped = clampInImageQrOptions(artworkRaster.width, artworkRaster.height, onlineCompactQr ? { ...qrOptions, quietZoneModules: 4 } : qrOptions);
+  const clamped = onlineCompactQr
+    ? fitCameraQrOverlay(artworkRaster.width, artworkRaster.height,
+      generateQrMatrix(ONLINE_PROOF_PREVIEW, qrOptions.eccLevel, true).size, qrOptions)
+    : clampInImageQrOptions(artworkRaster.width, artworkRaster.height, qrOptions);
   const region: ArtworkRegion = [0, 0, artworkRaster.width, artworkRaster.height];
   const qrMask: ArtworkRegion = [clamped.x, clamped.y, clamped.boxSize, clamped.boxSize];
 
@@ -442,15 +451,22 @@ export async function createInImageSignedArtworkPng(
   }
   const qrMatrix = generateQrMatrix(proofUrl, clamped.eccLevel, onlineCompactQr);
 
-  const { raster, clamped: finalClamped } = overlayQrIntoArtwork(
+  let { raster, clamped: finalClamped } = overlayQrIntoArtwork(
     artworkRaster,
     qrMatrix,
     clamped,
     !onlineCompactQr,
   );
 
-  const decodedCheck = decodeQrFromRegion(raster, qrMask, 8);
-  const qrVerifiedReadable = decodedCheck !== null && decodedCheck.rawText === proofUrl;
+  let qrVerifiedReadable = decodeQrFromRegion(raster, qrMask, 8)?.rawText === proofUrl;
+  if (onlineCompactQr && !qrVerifiedReadable) {
+    // Improve contrast without changing the already signed artwork mask.
+    ({ raster, clamped: finalClamped } = overlayQrIntoArtwork(
+      artworkRaster, qrMatrix, { ...clamped, opacity: 1, style: 'frosted-light' }, false,
+    ));
+    qrVerifiedReadable = decodeQrFromRegion(raster, qrMask, 8)?.rawText === proofUrl;
+    if (!qrVerifiedReadable) throw new Error('The embedded QR could not be read. Use the outer frame.');
+  }
 
   const pngBytes = encodeCanonicalRgba8ToPng(raster, {
     Software: `Certified Handmade v${effectiveVersion}`,

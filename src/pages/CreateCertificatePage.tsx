@@ -52,7 +52,7 @@ import {
   loadDiscordSettings,
   sendDiscordProofLog,
 } from '../core/discord/webhook';
-import { clampInImageQrOptions } from '../core/image/inImageQr';
+import { fitCameraQrOverlay, minimumCameraQrBoxSize } from '../core/image/inImageQr';
 import type { InImageQrStyle } from '../core/image/inImageQr';
 import { readImageBytes, type CanonicalRaster } from '../core/image/pngCodec';
 import type { FrameTheme, QrPlacement } from '../core/image/qrBurner';
@@ -466,10 +466,13 @@ export function CreateCertificatePage() {
     };
   }, [signedResult, selectedKey, t.discordUx.webhook]);
 
+  const onlineQrModules = useMemo(() => generateQrMatrix(ONLINE_PROOF_PREVIEW, eccLevel, true).size, [eccLevel]);
+  const minCameraBox = minimumCameraQrBoxSize(onlineQrModules);
+  const inImageTooSmall = Boolean(artworkRaster && Math.min(artworkRaster.width, artworkRaster.height) < minCameraBox);
   const clampedStudioOptions = useMemo(() => {
     if (!artworkRaster || artworkRaster.width < 21 || artworkRaster.height < 21) return null;
     try {
-      return clampInImageQrOptions(artworkRaster.width, artworkRaster.height, {
+      return fitCameraQrOverlay(artworkRaster.width, artworkRaster.height, onlineQrModules, {
         x: qrX,
         y: qrY,
         boxSize: qrBoxSize,
@@ -481,7 +484,7 @@ export function CreateCertificatePage() {
     } catch {
       return null;
     }
-  }, [artworkRaster, qrX, qrY, qrBoxSize, qrOpacityPct, qrStyle, eccLevel, qrQuietZone]);
+  }, [artworkRaster, qrX, qrY, qrBoxSize, qrOpacityPct, qrStyle, eccLevel, qrQuietZone, onlineQrModules]);
 
   const policyWarnings = useMemo(
     () =>
@@ -925,6 +928,7 @@ export function CreateCertificatePage() {
   const handleSignAndBurn = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
+    if (qrMode === 'in-image' && inImageTooSmall) return;
     if (!artworkRaster) {
       setErrorMsg('Please select an artwork image first.');
       return;
@@ -2770,8 +2774,6 @@ export function CreateCertificatePage() {
                             className="ga-input w-full rounded-xl px-3 py-2.5 text-sm min-h-[44px]"
                           >
                             <option value={0}>{t.create.autoScale}</option>
-                            <option value={2}>2 px / module</option>
-                            <option value={3}>3 px / module</option>
                             <option value={4}>4 px / module</option>
                             <option value={5}>5 px / module</option>
                             <option value={6}>6 px / module</option>
@@ -2815,7 +2817,8 @@ export function CreateCertificatePage() {
                       clampedOptions={clampedStudioOptions}
                       qrX={qrX}
                       qrY={qrY}
-                      qrBoxSize={qrBoxSize}
+                      qrBoxSize={clampedStudioOptions?.boxSize ?? qrBoxSize}
+                      minimumBoxSize={minCameraBox}
                       qrOpacityPct={qrOpacityPct}
                       qrStyle={qrStyle}
                       eccLevel={eccLevel}
@@ -2851,6 +2854,13 @@ export function CreateCertificatePage() {
           )}
 
           <div className="pt-2 space-y-2">
+            {qrMode === 'in-image' && inImageTooSmall && (
+              <p role="alert" className="text-sm ga-status-warning p-2 rounded">
+                {locale === 'ja'
+                  ? `作品の内側には${minCameraBox}px四方のQRが必要です。「外枠」を選んでください。`
+                  : `The in-image QR needs a ${minCameraBox}px square. Choose the outer frame.`}
+              </p>
+            )}
             <p className="text-xs ga-text-secondary" id="create-online-qr-note">
               {locale === 'ja'
                 ? '新規QRの発行・確認には通信が必要です。無料リレーに送るのは暗号化された署名付き証明だけです。画像と秘密鍵は送信しません。'
@@ -2859,7 +2869,7 @@ export function CreateCertificatePage() {
             <button
               aria-describedby="create-online-qr-note"
               type="submit"
-              disabled={busy || !artworkRaster || qrSizing.tier === 'capacity-exceeded'}
+              disabled={busy || !artworkRaster || (qrMode === 'in-image' && inImageTooSmall) || qrSizing.tier === 'capacity-exceeded'}
               data-testid="create-sign-button"
               className="chm-spring-btn ga-btn-primary w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-2xl px-7 py-3.5 text-base font-semibold disabled:opacity-50 disabled:cursor-not-allowed min-h-[50px] cursor-pointer"
             >

@@ -19,12 +19,18 @@ test.describe('GalleryDeck (/gallerydeck)', () => {
     await page.getByTestId('certify-modal-author-input').fill('Private Studio');
     await page.getByTestId('certify-modal-title-input').fill('Local Study');
     await page.getByTestId('certify-modal-next-placement-btn').click();
+    await page.getByRole('button', { name: /^Min \(\d+px\)$/ }).click();
     const [signed] = await Promise.all([
       page.waitForEvent('download'),
       page.getByTestId('qr-placement-confirm-btn').click(),
     ]);
     expect(signed.suggestedFilename()).toMatch(/\.png$/);
     expect(proofStore.size).toBeGreaterThanOrEqual(2);
+    const path = testInfo.outputPath('minimum-qr.png');
+    await signed.saveAs(path);
+    await page.goto('/verify?hl=en');
+    await page.getByTestId('verify-image-input').setInputFiles(path);
+    await expect(page.getByTestId('verify-simple-verdict')).toHaveAttribute('data-verdict', 'pass');
   });
 
   test('imported artwork cannot be signed before key backup confirmation', async ({ page }, testInfo) => {

@@ -4,7 +4,7 @@ import {
   computeMaskCoverageStats,
   evaluateInImageQrReadability,
   overlayQrIntoArtwork,
-  recommendInImageBoxSize,
+  minimumCameraQrBoxSize,
 } from '../core/image/inImageQr';
 import type {
   ClampedInImageQrOptions,
@@ -89,16 +89,7 @@ export function InImageQrStudioPanel({
     [artworkRaster.width, artworkRaster.height, clampedOptions.x, clampedOptions.y, clampedOptions.boxSize],
   );
 
-  const recommendedBoxSize = useMemo(
-    () =>
-      recommendInImageBoxSize({
-        artWidth: artworkRaster.width,
-        artHeight: artworkRaster.height,
-        qrModules: previewQrMatrix.size,
-        quietZoneModules: clampedOptions.quietZoneModules,
-      }),
-    [artworkRaster.width, artworkRaster.height, previewQrMatrix.size, clampedOptions.quietZoneModules],
-  );
+  const recommendedBoxSize = minimumCameraQrBoxSize(previewQrMatrix.size);
 
   useEffect(() => {
     if (typeof document === 'undefined') {
@@ -163,7 +154,7 @@ export function InImageQrStudioPanel({
       style: clampedOptions.style,
       eccLevel: clampedOptions.eccLevel,
       quietZoneModules: clampedOptions.quietZoneModules,
-    });
+    }, false);
 
     if (typeof document !== 'undefined') {
       const boxCanvas = document.createElement('canvas');
@@ -533,6 +524,7 @@ export interface InImageAdvancedControlsProps {
   qrX: number;
   qrY: number;
   qrBoxSize: number;
+  minimumBoxSize?: number;
   qrOpacityPct: number;
   qrStyle: InImageQrStyle;
   eccLevel: QrErrorCorrectionLevel;
@@ -552,6 +544,7 @@ export function InImageAdvancedControls({
   qrX,
   qrY,
   qrBoxSize,
+  minimumBoxSize = 64,
   qrOpacityPct,
   qrStyle,
   eccLevel,
@@ -566,7 +559,7 @@ export function InImageAdvancedControls({
 }: InImageAdvancedControlsProps) {
   const { t } = useI18n();
   const maxBoxSize = artworkRaster ? Math.min(artworkRaster.width, artworkRaster.height) : 480;
-  const minBoxSize = Math.min(maxBoxSize, 64);
+  const minBoxSize = Math.min(maxBoxSize, minimumBoxSize);
 
   return (
     <div className="space-y-4">

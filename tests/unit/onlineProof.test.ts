@@ -3,7 +3,16 @@ import { fetchOnlineProof, publishOnlineProof } from '../../src/core/nostr/proof
 import type { NostrEvent } from '../../src/core/nostr/nip01';
 import { openOnlineProof, parseOnlineProofUrl, sealOnlineProof } from '../../src/core/nostr/onlineProof';
 
+import { fitCameraQrOverlay } from '../../src/core/image/inImageQr';
+
 describe('online proof envelope', () => {
+  it('uses a solid, quiet four-pixel module grid for minimum overlays', () => {
+    const options = { x: 200, y: 180, boxSize: 96, opacity: 0.2, style: 'modules-light', eccLevel: 'M' } as const;
+    expect(fitCameraQrOverlay(300, 240, 37, options)).toMatchObject({
+      x: 120, y: 60, boxSize: 180, opacity: 1, style: 'frosted-light', quietZoneModules: 4,
+    });
+    expect(() => fitCameraQrOverlay(300, 120, 37, options)).toThrow(/outer frame/i);
+  });
   it('requires matching read-back from two distinct relays before returning a URL', async () => {
     const relays = ['wss://one.example', 'wss://two.example'];
     const stored = new Map<string, NostrEvent>();
