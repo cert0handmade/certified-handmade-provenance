@@ -523,6 +523,9 @@ jobs:
           )
           for f in "${expected[@]}"; do
             test -s "release/$f" || { echo "::error::missing release asset: $f"; exit 1; }
+            if [ "$f" = "SHA256SUMS.txt" ]; then
+              continue
+            fi
             grep -q "  $f$" release/SHA256SUMS.txt || { echo "::error::$f is not listed in SHA256SUMS.txt"; exit 1; }
           done
           for archive in release/*.tar.gz release/*.zip; do
