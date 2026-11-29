@@ -334,9 +334,9 @@ export function CreateCertificatePage() {
   const [qrX, setQrX] = useState<number>(24);
   const [qrY, setQrY] = useState<number>(24);
   const [qrBoxSize, setQrBoxSize] = useState<number>(180);
-  const [qrOpacityPct, setQrOpacityPct] = useState<number>(72);
-  const [qrStyle, setQrStyle] = useState<InImageQrStyle>('frosted-light');
-  const [eccLevel, setEccLevel] = useState<QrErrorCorrectionLevel>('M');
+  const [qrOpacityPct] = useState<number>(72);
+  const [qrStyle] = useState<InImageQrStyle>('frosted-light');
+  const [eccLevel] = useState<QrErrorCorrectionLevel>('M');
   const [borderlessQr, setBorderlessQr] = useState(false);
   const qrQuietZone = 4;
 
@@ -477,7 +477,7 @@ export function CreateCertificatePage() {
         x: qrX,
         y: qrY,
         boxSize: qrBoxSize,
-        opacity: qrOpacityPct / 100,
+        opacity: borderlessQr ? Math.min(0.85, Math.max(0.6, qrOpacityPct / 100)) : qrOpacityPct / 100,
         style: borderlessQr ? (qrStyle === 'modules-light' ? 'modules-light' : 'modules-dark') : qrStyle,
         borderless: borderlessQr,
         eccLevel,
@@ -2685,7 +2685,6 @@ export function CreateCertificatePage() {
                     <InImageQrStudioPanel
                       artworkRaster={artworkRaster}
                       clampedOptions={clampedStudioOptions}
-                      eccLevel={eccLevel}
                       previewProofUrl={ONLINE_PROOF_PREVIEW}
                       onChangeX={setQrX}
                       onChangeY={setQrY}
@@ -2821,16 +2820,10 @@ export function CreateCertificatePage() {
                       qrY={qrY}
                       qrBoxSize={clampedStudioOptions?.boxSize ?? qrBoxSize}
                       minimumBoxSize={minCameraBox}
-                      qrOpacityPct={qrOpacityPct}
-                      qrStyle={qrStyle}
-                      eccLevel={eccLevel}
                       qrQuietZone={qrQuietZone}
                       onChangeX={setQrX}
                       onChangeY={setQrY}
                       onChangeBoxSize={setQrBoxSize}
-                      onChangeOpacityPct={setQrOpacityPct}
-                      onChangeStyle={setQrStyle}
-                      onChangeEcc={setEccLevel}
                     />
                   )}
 

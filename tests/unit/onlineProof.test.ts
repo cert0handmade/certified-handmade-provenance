@@ -3,10 +3,18 @@ import { fetchOnlineProof, publishOnlineProof } from '../../src/core/nostr/proof
 import type { NostrEvent } from '../../src/core/nostr/nip01';
 import { ONLINE_PROOF_PREVIEW, onlineProofLookup, openOnlineProof, parseOnlineProofUrl, sealOnlineProof } from '../../src/core/nostr/onlineProof';
 
-import { fitCameraQrOverlay, overlayQrIntoArtwork } from '../../src/core/image/inImageQr';
+import { autoQrContrast, fitCameraQrOverlay, overlayQrIntoArtwork, sampleMaskLuma } from '../../src/core/image/inImageQr';
 import { generateQrMatrix } from '../../src/core/qr/qrGenerator';
 
 describe('online proof envelope', () => {
+  it('chooses light modules on dark art and dark modules on light art', () => {
+    const dark = { width: 40, height: 40, data: new Uint8Array(40 * 40 * 4) };
+    const light = { width: 40, height: 40, data: new Uint8Array(40 * 40 * 4).fill(255) };
+    expect(autoQrContrast(sampleMaskLuma(dark, [0, 0, 40, 40])).style).toBe('modules-light');
+    expect(autoQrContrast(sampleMaskLuma(light, [0, 0, 40, 40])).style).toBe('modules-dark');
+    expect(autoQrContrast(0).opacity).toBeLessThan(1);
+  });
+
   it('renders the same QR at half width without painting its quiet zone', () => {
     const qr = generateQrMatrix(ONLINE_PROOF_PREVIEW, 'M', true);
     const source = { width: 240, height: 240, data: new Uint8Array(240 * 240 * 4) };
@@ -15,11 +23,21 @@ describe('online proof envelope', () => {
       x: 12, y: 14, boxSize: 82, opacity: 1, style: 'frosted-light', eccLevel: 'M', borderless: true,
     });
     expect(clamped.boxSize).toBe(82);
+    // A baked QR never becomes fully opaque; 60–85% stays decodable.
+    expect(fitCameraQrOverlay(240, 240, qr.size, {
+      x: 12, y: 14, boxSize: 82, opacity: 1, style: 'modules-dark', eccLevel: 'M', borderless: true,
+    }).opacity).toBe(0.85);
+    expect(fitCameraQrOverlay(240, 240, qr.size, {
+      x: 12, y: 14, boxSize: 82, opacity: 0.2, style: 'modules-dark', eccLevel: 'M', borderless: true,
+    }).opacity).toBe(0.6);
     const { raster } = overlayQrIntoArtwork(source, qr, clamped, false);
     const pixel = (x: number, y: number) => Array.from(raster.data.slice((y * 240 + x) * 4, (y * 240 + x) * 4 + 4));
     expect(pixel(12, 14)).toEqual([230, 220, 210, 255]);
     expect(pixel(19, 21)).toEqual([230, 220, 210, 255]);
-    expect(pixel(20, 22)).toEqual([8, 12, 24, 255]);
+    const module = pixel(20, 22);
+    // 85% opacity blends with the artwork instead of stamping pure black.
+    expect(module[0]).toBeLessThan(80);
+    expect(module[3]).toBe(255);
   });
   it('retains the original proof format and fits new links into 37 modules at Q', async () => {
     const key = parseOnlineProofUrl('https://www.certified-handmade.com/p/#1BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc')!;

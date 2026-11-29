@@ -449,13 +449,16 @@ function InImageQrPlacementModalBody({
               onChange={(event) => {
                 const enabled = event.target.checked;
                 setBorderless(enabled);
-                if (enabled && qrStyle !== 'modules-light') setQrStyle('modules-dark');
+                if (enabled) {
+                  setOpacityPct(85);
+                  if (qrStyle !== 'modules-light') setQrStyle('modules-dark');
+                }
                 handleBoxSizeChange(Math.min(minDim, enabled ? MIN_GALLERY_BORDERLESS_QR_PX : MIN_GALLERY_CAMERA_QR_PX));
               }} />
             <span>
-              {qrStyle === 'modules-light'
-                ? isJa ? '小型・フチなしの白QR（暗い無地の背景向け）' : 'Small borderless white QR (use on a plain dark background)'
-                : isJa ? '小型・フチなしの黒QR（明るい無地の背景向け）' : 'Small borderless black QR (use on a plain light background)'}
+              {isJa
+                ? '小型・フチなし（作品の明暗に合わせて色を自動調整）'
+                : 'Small, borderless (colour adapts to the artwork)'}
             </span>
           </label>
         )}
@@ -927,44 +930,6 @@ function InImageQrPlacementModalBody({
 
             {/* QR Style & Size / Opacity Controls */}
             <div className="space-y-3">
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="certify-modal-qr-style"
-                  className="text-xs font-medium text-sky-200/90 block"
-                >
-                  {isJa ? 'QRの見た目（枠・色反転）' : 'QR Appearance (Border / Invert)'}
-                </label>
-                <select
-                  id="certify-modal-qr-style"
-                  value={qrStyle}
-                  onChange={(e) => {
-                    const next = e.target.value as InImageQrStyle;
-                    setQrStyle(next);
-                    // A plate style and borderless are mutually exclusive; make the
-                    // toggle reflect the choice instead of silently ignoring it.
-                    if (borderless && (next === 'frosted-light' || next === 'frosted-dark')) {
-                      setBorderless(false);
-                      handleBoxSizeChange(Math.min(minDim, MIN_GALLERY_CAMERA_QR_PX));
-                    }
-                  }}
-                  data-testid="qr-placement-style-select"
-                  className="w-full rounded-xl border border-sky-400/30 bg-[#04142b]/90 px-3 py-2 text-xs sm:text-sm text-white focus:border-sky-400 focus:outline-none"
-                >
-                  <option value="frosted-light">
-                    {isJa ? '白枠あり・通常（おすすめ）' : 'Light Plate — Standard (Recommended)'}
-                  </option>
-                  <option value="frosted-dark">
-                    {isJa ? '黒枠あり・色反転' : 'Dark Plate — Inverted'}
-                  </option>
-                  <option value="modules-dark">
-                    {isJa ? '白枠なし・黒QRのみ（背景透過）' : 'No Border — Dark QR Only (Transparent)'}
-                  </option>
-                  <option value="modules-light">
-                    {isJa ? '枠なし・白QRのみ（色反転・背景透過）' : 'No Border — Light QR Only (Inverted)'}
-                  </option>
-                </select>
-              </div>
-
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5 text-xs text-sky-200/85">
                 <div className="flex items-center justify-between">
@@ -995,23 +960,7 @@ function InImageQrPlacementModalBody({
                   className="w-full accent-sky-400 cursor-pointer"
                 />
               </div>
-
-              <div className="space-y-1.5 text-xs text-sky-200/85">
-                <div className="flex items-center justify-between">
-                  <label htmlFor="modal-qr-opacity">{isJa ? '不透明度' : 'Opacity'}</label>
-                  <span className="font-mono text-white">{opacityPct}%</span>
-                </div>
-                <input
-                  id="modal-qr-opacity"
-                  type="range"
-                  min={75}
-                  max={100}
-                  value={opacityPct}
-                  onChange={(e) => setOpacityPct(Number(e.target.value))}
-                  className="w-full accent-sky-400 cursor-pointer"
-                />
-              </div>
-              </div>
+            </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-sky-400/20">

@@ -217,8 +217,8 @@ test.describe('Dual-Mode UX Overhaul, Progressive HelpTips & Tactile Flows', () 
 
     // Sign a high-contrast, appropriately sized in-image QR for the preview round trip.
     await page.getByTestId('create-qr-advanced').locator('button[aria-expanded]').click();
-    await page.getByTestId('qrstudio-style-select').selectOption('frosted-light');
-    await page.getByTestId('qrstudio-opacity-number').fill('100');
+    // Appearance follows the artwork; only size and borderless are user choices.
+    await expect(page.getByTestId('qrstudio-style-select')).toHaveCount(0);
     await expect(page.getByTestId('qrstudio-quietzone-select')).toBeVisible();
     await expect(page.getByTestId('qrstudio-quietzone-select')).toHaveValue('4');
     await expect(page.getByTestId('qrstudio-quietzone-select')).toBeDisabled();

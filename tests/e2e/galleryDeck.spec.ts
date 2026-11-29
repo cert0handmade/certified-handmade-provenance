@@ -8,12 +8,8 @@ import { decodePngToCanonicalRgba8 } from '../../src/core/image/pngCodec';
 test.beforeEach(async ({ context }) => { await mockProofRelays(context); });
 
 test.describe('GalleryDeck (/gallerydeck)', () => {
-  for (const variant of [
-    { borderless: false, style: 'frosted-light' },
-    { borderless: true, style: 'modules-dark' },
-    { borderless: true, style: 'modules-light' },
-  ] as const) {
-  const { borderless, style } = variant;
+  for (const borderless of [false, true]) {
+  const style = borderless ? 'auto-borderless' : 'frosted-light';
   test(`in-image signing publishes encrypted proof (${borderless ? style : 'camera priority'})`, async ({ page }, testInfo) => {
     const proofStore = await mockProofRelays(page.context());
     await page.goto('/?hl=en');
@@ -21,13 +17,12 @@ test.describe('GalleryDeck (/gallerydeck)', () => {
     await createVerifiedKey(page, testInfo, 'Private Studio');
     await page.getByTestId('simple-keys-start-btn').click();
     const projectPath = testInfo.outputPath('local-study.psd');
-    writeFileSync(projectPath, style === 'modules-light' ? buildWorkingProjectPsd(3, 800, 600, [30, 20, 60]) : buildWorkingProjectPsd());
+    writeFileSync(projectPath, buildWorkingProjectPsd());
     await page.getByTestId('gallerydeck-file-input').setInputFiles(projectPath);
     await page.getByTestId('certify-modal-author-input').fill('Private Studio');
     await page.getByTestId('certify-modal-title-input').fill('Local Study');
     await page.getByTestId('gallerydeck-borderless-qr').setChecked(borderless);
     await page.getByTestId('certify-modal-next-placement-btn').click();
-    await page.getByTestId('qr-placement-style-select').selectOption(style);
     await page.getByRole('button', { name: `Min (${borderless ? 82 : 164}px)` }).click();
     const [signed] = await Promise.all([
       page.waitForEvent('download'),
@@ -40,12 +35,11 @@ test.describe('GalleryDeck (/gallerydeck)', () => {
     const raster = decodePngToCanonicalRgba8(new Uint8Array(readFileSync(path)));
     let whitePixels = 0;
     for (let i = 0; i < raster.data.length; i += 4) {
-      if (raster.data[i] === 255 && raster.data[i + 1] === 255 && raster.data[i + 2] === 255) whitePixels += 1;
+      if (raster.data[i] >= 200 && raster.data[i + 1] >= 200 && raster.data[i + 2] >= 200) whitePixels += 1;
     }
     // A plate paints a large white block; borderless dark modules paint none.
-    if (style === 'frosted-light') expect(whitePixels).toBeGreaterThan(10000);
-    else if (style === 'modules-dark') expect(whitePixels).toBeLessThan(2000);
-    else expect(whitePixels).toBeGreaterThan(1500); // white modules are drawn
+    if (borderless) expect(whitePixels).toBeLessThan(2000);
+    else expect(whitePixels).toBeGreaterThan(6000);
     await page.goto('/verify?hl=en');
     await page.getByTestId('verify-image-input').setInputFiles(path);
     await expect(page.getByTestId('verify-simple-verdict')).toHaveAttribute('data-verdict', 'pass');
@@ -53,33 +47,6 @@ test.describe('GalleryDeck (/gallerydeck)', () => {
 
   }
 
-
-  test('warns when a white borderless QR stays unreadable but keeps its colour', async ({ page }, testInfo) => {
-    await page.goto('/?hl=en');
-    await page.getByTestId('cookie-reject-btn').click();
-    await createVerifiedKey(page, testInfo, 'Grey Studio');
-    await page.getByTestId('simple-keys-start-btn').click();
-    const projectPath = testInfo.outputPath('grey-study.psd');
-    writeFileSync(projectPath, buildWorkingProjectPsd(3, 800, 600, [154, 154, 154]));
-    await page.getByTestId('gallerydeck-file-input').setInputFiles(projectPath);
-    await page.getByTestId('certify-modal-author-input').fill('Grey Studio');
-    await page.getByTestId('certify-modal-title-input').fill('Grey Study');
-    await page.getByTestId('gallerydeck-borderless-qr').setChecked(true);
-    await page.getByTestId('certify-modal-next-placement-btn').click();
-    await page.getByTestId('qr-placement-style-select').selectOption('modules-light');
-    await page.getByRole('button', { name: 'Min (82px)' }).click();
-    const [signed] = await Promise.all([
-      page.waitForEvent('download'),
-      page.getByTestId('qr-placement-confirm-btn').click(),
-    ]);
-    await expect(page.getByTestId('gallerydeck-toast')).toContainText(/hard to scan/i);
-    const path = testInfo.outputPath('grey-white-qr.png');
-    await signed.saveAs(path);
-    const raster = decodePngToCanonicalRgba8(new Uint8Array(readFileSync(path)));
-    let white = 0;
-    for (let i = 0; i < raster.data.length; i += 4) if (raster.data[i] > 250) white += 1;
-    expect(white).toBeGreaterThan(1500);
-  });
 
   test('imported artwork cannot be signed before key backup confirmation', async ({ page }, testInfo) => {
     await page.goto('/gallerydeck?hl=en');

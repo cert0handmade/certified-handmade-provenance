@@ -498,7 +498,8 @@ test.describe('Certified Handmade E2E suite', () => {
     await page.getByTestId('qrstudio-optimize-size-btn').click();
     await page.getByTestId('qrstudio-preset-topLeft').click();
     await page.locator('[data-testid="create-qr-advanced"] > button').click();
-    await page.getByTestId('qrstudio-opacity-slider').fill('75');
+    // Colour and opacity adapt to the artwork automatically.
+    await expect(page.getByTestId('qrstudio-opacity-slider')).toHaveCount(0);
     await expect(page.getByTestId('qrstudio-quietzone-select')).toHaveValue('4');
     await expect(page.getByTestId('qrstudio-quietzone-select')).toBeDisabled();
     await expect(page.getByTestId('qrstudio-readability-badge')).toContainText(

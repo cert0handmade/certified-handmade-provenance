@@ -1,7 +1,7 @@
 import { ONLINE_PROOF_PREVIEW } from '../nostr/onlineProof';
 import { computePublicKeyFingerprint } from '../crypto/ed25519';
 import { hashCanonicalRaster, hashMaskedArtworkRegion } from '../image/canonicalRaster';
-import { CAMERA_QR_MIN_MODULE_PX, CAMERA_QR_QUIET_MODULES, clampInImageQrOptions, fitCameraQrOverlay, overlayQrIntoArtwork } from '../image/inImageQr';
+import { CAMERA_QR_MIN_MODULE_PX, CAMERA_QR_QUIET_MODULES, autoQrContrast, clampInImageQrOptions, sampleMaskLuma, fitCameraQrOverlay, overlayQrIntoArtwork } from '../image/inImageQr';
 import type { ClampedInImageQrOptions, InImageQrOptions } from '../image/inImageQr';
 import { assertArtworkInputBounds, encodeCanonicalRgba8ToPng } from '../image/pngCodec';
 import type { CanonicalRaster } from '../image/pngCodec';
@@ -405,11 +405,18 @@ export async function createInImageSignedArtworkPng(
     : PROTOCOL_VERSION_MASKED;
   const v3Fields = effectiveVersion === PROTOCOL_VERSION_COMPACT ? pickOptionalV3Fields(params) : {};
 
-  const clamped = onlineCompactQr
+  const fitted = onlineCompactQr
     ? fitCameraQrOverlay(artworkRaster.width, artworkRaster.height,
       generateQrMatrix(ONLINE_PROOF_PREVIEW, qrOptions.eccLevel, true).size, qrOptions)
     : clampInImageQrOptions(artworkRaster.width, artworkRaster.height, qrOptions);
   const region: ArtworkRegion = [0, 0, artworkRaster.width, artworkRaster.height];
+  // Only a borderless QR imitates the artwork; a plate keeps its own contrast.
+  const autoContrast = onlineCompactQr && fitted.borderless
+    ? autoQrContrast(sampleMaskLuma(artworkRaster, [fitted.x, fitted.y, fitted.boxSize, fitted.boxSize]))
+    : null;
+  const clamped = autoContrast
+    ? { ...fitted, style: autoContrast.style, opacity: autoContrast.opacity }
+    : fitted;
   const qrMask: ArtworkRegion = [clamped.x, clamped.y, clamped.boxSize, clamped.boxSize];
 
   const { digest: sha256 } = await hashMaskedArtworkRegion(artworkRaster, region, qrMask);

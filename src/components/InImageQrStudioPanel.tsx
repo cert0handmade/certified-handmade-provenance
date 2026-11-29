@@ -8,13 +8,11 @@ import {
 } from '../core/image/inImageQr';
 import type {
   ClampedInImageQrOptions,
-  InImageQrStyle,
   QrReadabilityAssessment,
 } from '../core/image/inImageQr';
 import type { CanonicalRaster } from '../core/image/pngCodec';
 import { decodeQrFromCanonicalRaster } from '../core/qr/qrDecoder';
 import { generateQrMatrix } from '../core/qr/qrGenerator';
-import type { QrErrorCorrectionLevel } from '../core/qr/qrGenerator';
 import { DEFAULT_VERIFY_BASE_URL } from '../core/manifest/types';
 import { useI18n } from '../i18n/context';
 
@@ -39,7 +37,6 @@ function extractBoxSubRaster(
 export interface InImageQrStudioPanelProps {
   artworkRaster: CanonicalRaster;
   clampedOptions: ClampedInImageQrOptions;
-  eccLevel: QrErrorCorrectionLevel;
   previewProofUrl: string | null;
   onChangeX: (x: number) => void;
   onChangeY: (y: number) => void;
@@ -49,7 +46,6 @@ export interface InImageQrStudioPanelProps {
 export function InImageQrStudioPanel({
   artworkRaster,
   clampedOptions,
-  eccLevel,
   previewProofUrl,
   onChangeX,
   onChangeY,
@@ -74,8 +70,8 @@ export function InImageQrStudioPanel({
   // let the QR encoder choose different segments and understate the true density.
   const samplePreviewText = previewProofUrl ?? DEFAULT_VERIFY_BASE_URL;
   const previewQrMatrix = useMemo(
-    () => generateQrMatrix(samplePreviewText, eccLevel, true),
-    [samplePreviewText, eccLevel],
+    () => generateQrMatrix(samplePreviewText, clampedOptions.eccLevel, true),
+    [samplePreviewText, clampedOptions.eccLevel],
   );
 
   const coverageStats = useMemo(
@@ -526,16 +522,10 @@ export interface InImageAdvancedControlsProps {
   qrY: number;
   qrBoxSize: number;
   minimumBoxSize?: number;
-  qrOpacityPct: number;
-  qrStyle: InImageQrStyle;
-  eccLevel: QrErrorCorrectionLevel;
   qrQuietZone?: number;
   onChangeX: (x: number) => void;
   onChangeY: (y: number) => void;
   onChangeBoxSize: (size: number) => void;
-  onChangeOpacityPct: (pct: number) => void;
-  onChangeStyle: (style: InImageQrStyle) => void;
-  onChangeEcc: (ecc: QrErrorCorrectionLevel) => void;
   onChangeQuietZone?: (quietZone: number) => void;
 }
 
@@ -546,16 +536,10 @@ export function InImageAdvancedControls({
   qrY,
   qrBoxSize,
   minimumBoxSize = 64,
-  qrOpacityPct,
-  qrStyle,
-  eccLevel,
   qrQuietZone = 1,
   onChangeX,
   onChangeY,
   onChangeBoxSize,
-  onChangeOpacityPct,
-  onChangeStyle,
-  onChangeEcc,
   onChangeQuietZone,
 }: InImageAdvancedControlsProps) {
   const { t } = useI18n();
@@ -666,75 +650,6 @@ export function InImageAdvancedControls({
             data-testid="qrstudio-size-slider"
             className="w-full accent-[var(--ga-primary-bg)] mt-1"
           />
-        </div>
-
-        <div>
-          <div className="flex items-center justify-between gap-2 text-xs ga-text-secondary">
-            <label htmlFor="qrOpacity">{t.qrStudio.opacityLabel}</label>
-            <div className="flex items-center gap-1">
-              <input
-                type="number"
-                min={20}
-                max={100}
-                step={1}
-                value={qrOpacityPct}
-                onChange={(e) => onChangeOpacityPct(Number(e.target.value))}
-                aria-label={t.a11y.qrOpacityNumberAria}
-                data-testid="qrstudio-opacity-number"
-                disabled={clampedOptions?.borderless}
-                className="ga-input w-20 rounded-lg px-2 py-0.5 text-xs font-mono text-end"
-              />
-              <span className="font-mono ga-text-muted" aria-hidden="true">%</span>
-            </div>
-          </div>
-          <input
-            id="qrOpacity"
-            type="range"
-            min={20}
-            max={100}
-            step={1}
-            value={qrOpacityPct}
-            onChange={(e) => onChangeOpacityPct(Number(e.target.value))}
-            data-testid="qrstudio-opacity-slider"
-            disabled={clampedOptions?.borderless}
-            className="w-full accent-[var(--ga-primary-bg)] mt-1"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="qrStyle" className="block text-xs ga-text-secondary mb-1">
-            {t.qrStudio.styleLabel}
-          </label>
-          <select
-            id="qrStyle"
-            value={qrStyle}
-            onChange={(e) => onChangeStyle(e.target.value as InImageQrStyle)}
-            data-testid="qrstudio-style-select"
-            disabled={clampedOptions?.borderless}
-            className="ga-input w-full rounded-xl px-3 py-2 text-xs sm:text-sm min-h-[44px]"
-          >
-            <option value="frosted-light">{t.qrStudio.styles['frosted-light']}</option>
-            <option value="frosted-dark">{t.qrStudio.styles['frosted-dark']}</option>
-            <option value="modules-dark">{t.qrStudio.styles['modules-dark']}</option>
-            <option value="modules-light">{t.qrStudio.styles['modules-light']}</option>
-          </select>
-        </div>
-
-        <div>
-          <label htmlFor="eccLevel" className="block text-xs ga-text-secondary mb-1">
-            {t.qrStudio.eccLabel}
-          </label>
-          <select
-            id="eccLevel"
-            value={eccLevel}
-            onChange={(e) => onChangeEcc(e.target.value as QrErrorCorrectionLevel)}
-            data-testid="qrstudio-ecc-select"
-            className="ga-input w-full rounded-xl px-3 py-2 text-xs sm:text-sm min-h-[44px]"
-          >
-            <option value="M">{t.qrStudio.eccOptions.M}</option>
-            <option value="Q">{t.qrStudio.eccOptions.Q}</option>
-            <option value="H">{t.qrStudio.eccOptions.H}</option>
-          </select>
         </div>
 
         {(onChangeQuietZone || qrQuietZone === 4) && (
