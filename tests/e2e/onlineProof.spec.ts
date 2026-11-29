@@ -32,7 +32,7 @@ test('blocks issuance during relay outage and opens the resulting short QR on re
   const output = testInfo.outputPath('signed.png');
   await download.saveAs(output);
   const qr = decodeQrFromCanonicalRaster(decodePngToCanonicalRgba8(readFileSync(output)));
-  expect(qr?.rawText).toMatch(/^https:\/\/www\.certified-handmade\.com\/p\/#1[A-Za-z0-9_-]{43}$/);
+  expect(qr?.rawText).toMatch(/^https:\/\/www\.certified-handmade\.com\/p\/#2[0-9]{39}$/);
   expect(events.size).toBeGreaterThanOrEqual(2);
   const link = new URL(qr!.rawText);
   await page.goto(`${link.pathname}${link.hash}`);

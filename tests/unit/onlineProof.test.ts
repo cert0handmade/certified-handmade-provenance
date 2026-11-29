@@ -1,11 +1,21 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fetchOnlineProof, publishOnlineProof } from '../../src/core/nostr/proofRelay';
 import type { NostrEvent } from '../../src/core/nostr/nip01';
-import { openOnlineProof, parseOnlineProofUrl, sealOnlineProof } from '../../src/core/nostr/onlineProof';
+import { ONLINE_PROOF_PREVIEW, onlineProofLookup, openOnlineProof, parseOnlineProofUrl, sealOnlineProof } from '../../src/core/nostr/onlineProof';
 
 import { fitCameraQrOverlay } from '../../src/core/image/inImageQr';
+import { generateQrMatrix } from '../../src/core/qr/qrGenerator';
 
 describe('online proof envelope', () => {
+  it('retains the original proof format and fits new links into 37 modules at Q', async () => {
+    const key = parseOnlineProofUrl('https://www.certified-handmade.com/p/#1BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc')!;
+    expect(await onlineProofLookup(key)).toBe('68538724fc916ecb1346584b6ff3eb47ca645186e3524ab511e500272552ecf1');
+    expect(await openOnlineProof('AwMDAwMDAwMDAwMDJPygkiyFgpWrO5Vtq_4_0WuMBw', key)).toEqual(Uint8Array.of(1, 2, 3));
+    const sealed = await sealOnlineProof(Uint8Array.of(1));
+    expect(generateQrMatrix(sealed.url, 'Q', true).size).toBe(37);
+    expect(generateQrMatrix(sealed.url, 'Q', true).size).toBe(generateQrMatrix(ONLINE_PROOF_PREVIEW, 'Q', true).size);
+    expect(parseOnlineProofUrl(`https://www.certified-handmade.com/p/#2${'9'.repeat(39)}`)).toBeNull();
+  });
   it('uses a solid, quiet four-pixel module grid for minimum overlays', () => {
     const options = { x: 200, y: 180, boxSize: 96, opacity: 0.2, style: 'modules-light', eccLevel: 'M' } as const;
     expect(fitCameraQrOverlay(300, 240, 37, options)).toMatchObject({
@@ -61,7 +71,7 @@ describe('online proof envelope', () => {
     const other = await sealOnlineProof(proof);
     const key = parseOnlineProofUrl(sealed.url)!;
     expect(new URL(sealed.url).pathname).toBe('/p/');
-    expect(new URL(sealed.url).hash).toHaveLength(45);
+    expect(new URL(sealed.url).hash).toHaveLength(41);
     expect(await openOnlineProof(sealed.content, key)).toEqual(proof);
     expect(other.lookup).not.toBe(sealed.lookup);
     await expect(openOnlineProof(sealed.content, parseOnlineProofUrl(other.url)!)).rejects.toThrow();

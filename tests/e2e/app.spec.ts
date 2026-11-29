@@ -249,7 +249,7 @@ test.describe('Certified Handmade E2E suite', () => {
 
     // Extract the proof URL route from the Open in Verify link
     const verifyHref = await page.getByTestId('open-local-verify').getAttribute('href');
-    expect(verifyHref).toMatch(/^\/p\/#1[A-Za-z0-9_-]{43}$/);
+    expect(verifyHref).toMatch(/^\/p\/#2[0-9]{39}$/);
 
     // 3. Upload signed PNG on /verify -> Simple Mode 3-step & status rows, then Advanced Mode details + history log
     await page.goto('/verify');
@@ -552,7 +552,7 @@ test.describe('Certified Handmade E2E suite', () => {
     await expect(page.getByTestId('create-result-section')).toBeVisible();
 
     const verifyHref = await page.getByTestId('open-local-verify').getAttribute('href');
-    expect(verifyHref).toMatch(/^\/p\/#1[A-Za-z0-9_-]{43}$/);
+    expect(verifyHref).toMatch(/^\/p\/#2[0-9]{39}$/);
 
     const signedPath = testInfo.outputPath('mobile-signed.png');
     await dl.saveAs(signedPath);

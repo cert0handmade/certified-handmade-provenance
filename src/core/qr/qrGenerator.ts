@@ -1,4 +1,5 @@
 import QRCode from 'qrcode';
+import { ONLINE_PROOF_BASE } from '../nostr/onlineProof';
 
 export type QrErrorCorrectionLevel = 'L' | 'M' | 'Q' | 'H';
 
@@ -17,7 +18,16 @@ export function generateQrMatrix(
   if (!text || text.length === 0) {
     throw new Error('QR payload text must be non-empty');
   }
-  const qr = QRCode.create(byteMode ? [{ data: new TextEncoder().encode(text), mode: 'byte' }] : text, {
+  const numericPrefix = `${ONLINE_PROOF_BASE}#`;
+  const suffix = text.startsWith(numericPrefix) ? text.slice(numericPrefix.length) : '';
+  const encoder = new TextEncoder();
+  const segments = /^2[0-9]{39}$/.test(suffix)
+    ? [
+        { data: encoder.encode(numericPrefix), mode: 'byte' as const },
+        { data: suffix, mode: 'numeric' as const },
+      ]
+    : [{ data: encoder.encode(text), mode: 'byte' as const }];
+  const qr = QRCode.create(byteMode ? segments : text, {
     errorCorrectionLevel,
   });
   return {
