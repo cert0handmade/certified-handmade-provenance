@@ -19,7 +19,7 @@ test.describe('GalleryDeck (/gallerydeck)', () => {
     await page.getByTestId('certify-modal-author-input').fill('Private Studio');
     await page.getByTestId('certify-modal-title-input').fill('Local Study');
     await page.getByTestId('certify-modal-next-placement-btn').click();
-    await page.getByRole('button', { name: /^Min \(\d+px\)$/ }).click();
+    await page.getByRole('button', { name: 'Min (164px)' }).click();
     const [signed] = await Promise.all([
       page.waitForEvent('download'),
       page.getByTestId('qr-placement-confirm-btn').click(),

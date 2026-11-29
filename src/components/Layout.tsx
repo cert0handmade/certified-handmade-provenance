@@ -144,10 +144,10 @@ export function Layout({
       <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
         {routeAnnouncement}
       </div>
-      <header className="sticky top-0 z-40 ga-header">
+      <header className="relative z-40 ga-header pt-[env(safe-area-inset-top)] xl:sticky xl:top-0">
         <div className="mx-auto max-w-5xl px-3 sm:px-6">
           {/* Primary Header Bar: max 3 visual groups in Simple Mode (Brand, Mode Pill, Language) */}
-          <div className="flex h-14 sm:h-16 items-center justify-between gap-2 min-w-0">
+          <div className="flex min-h-14 sm:min-h-16 items-center justify-between gap-2 min-w-0 py-1.5">
             <Link
               to="/"
               aria-label={t.appName}
@@ -191,7 +191,7 @@ export function Layout({
             <nav
               aria-label={t.a11y.primaryNavAria}
               data-testid="primary-4-pillar-nav"
-              className="hidden md:flex items-center gap-1 min-w-0"
+              className="hidden md:flex flex-wrap items-center gap-1 min-w-0"
             >
               <NavLink to="/create" className={cockpitLinkClass} data-testid="nav-pillar-create">
                 <FileSignature className="h-3.5 w-3.5 text-[var(--ga-accent)]" aria-hidden="true" />
@@ -211,7 +211,7 @@ export function Layout({
               </NavLink>
             </nav>
 
-            <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0 min-w-0">
+            <div className="flex flex-wrap justify-end items-center gap-1.5 sm:gap-2.5 md:shrink-0 min-w-0">
               {!isOnline && (
                 <span
                   role="status"
@@ -248,7 +248,7 @@ export function Layout({
                   value={locale}
                   onChange={(e) => setLocale(e.target.value as Locale)}
                   data-testid="lang-select"
-                  className="appearance-none rounded-full ga-btn-secondary w-auto max-w-none whitespace-nowrap ps-7 pe-6 py-1.5 text-xs sm:text-sm font-medium transition-colors min-h-[38px] sm:min-h-[40px] cursor-pointer"
+                  className="appearance-none rounded-full ga-btn-secondary w-auto max-w-[112px] sm:max-w-[144px] whitespace-nowrap ps-7 pe-6 py-1.5 text-xs sm:text-sm font-medium transition-colors min-h-[38px] sm:min-h-[40px] cursor-pointer"
                 >
                   {LOCALE_OPTIONS.map((opt) => (
                     <option

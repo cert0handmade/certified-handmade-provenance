@@ -1,6 +1,4 @@
-import { minimumCameraQrBoxSize } from '../../core/image/inImageQr';
-import { ONLINE_PROOF_PREVIEW } from '../../core/nostr/onlineProof';
-import { generateQrMatrix } from '../../core/qr/qrGenerator';
+import { MIN_GALLERY_CAMERA_QR_PX } from './galleryDeckHelpers';
 import { FriendlyErrorAlert } from '../../components/ui/FriendlyErrorAlert';
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
@@ -35,8 +33,6 @@ export interface CertifyModalSubmission {
   creationMethod?: CreationMethod;
   inImagePlacement?: InImageQrPlacementSelection;
 }
-
-const MIN_GALLERY_CAMERA_QR_PX = minimumCameraQrBoxSize(generateQrMatrix(ONLINE_PROOF_PREVIEW, 'H', true).size);
 
 type PresetPosition = 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left' | 'center' | 'custom';
 

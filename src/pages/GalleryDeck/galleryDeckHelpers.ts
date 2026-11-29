@@ -1,3 +1,6 @@
+import { minimumCameraQrBoxSize } from '../../core/image/inImageQr';
+import { ONLINE_PROOF_PREVIEW } from '../../core/nostr/onlineProof';
+import { generateQrMatrix } from '../../core/qr/qrGenerator';
 import { computePublicKeyFingerprint } from '../../core/crypto/ed25519';
 import { base64UrlEncode, bytesToHex } from '../../core/crypto/sha256';
 import { fetchProofFromNostrRelays } from '../../core/nostr/proofRelay';
@@ -22,6 +25,9 @@ import type {
   IndexedDbGalleryAdapter,
 } from '../../services/galleryStorage';
 import type { GalleryArtworkItem, GalleryDeckCatalog } from '../../types/gallerydeck';
+
+export const MIN_GALLERY_CAMERA_QR_PX = minimumCameraQrBoxSize(generateQrMatrix(ONLINE_PROOF_PREVIEW, 'M', true).size);
+const HIGH_CORRECTION_QR_MIN_PX = minimumCameraQrBoxSize(generateQrMatrix(ONLINE_PROOF_PREVIEW, 'H', true).size);
 
 function generateItemId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -284,13 +290,14 @@ export async function certifyArtworkInDeck(params: {
               Math.min(340, Math.round(Math.min(raster.width, raster.height) * 0.22)),
             );
             const boxSize = inImagePlacement?.boxSize ?? defaultBoxSize;
+            const compact = Math.min(boxSize, raster.width, raster.height) < HIGH_CORRECTION_QR_MIN_PX;
             return {
               x: inImagePlacement?.x ?? Math.max(12, raster.width - boxSize - 16),
               y: inImagePlacement?.y ?? Math.max(12, raster.height - boxSize - 16),
               boxSize,
-              opacity: inImagePlacement?.opacity ?? 1,
-              style: inImagePlacement?.style ?? 'frosted-light',
-              eccLevel: 'H' as const,
+              opacity: compact ? 1 : (inImagePlacement?.opacity ?? 1),
+              style: compact ? 'frosted-light' : (inImagePlacement?.style ?? 'frosted-light'),
+              eccLevel: compact ? 'M' as const : 'H' as const,
               quietZoneModules: 2,
             };
           })(),

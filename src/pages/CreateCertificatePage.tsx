@@ -336,7 +336,7 @@ export function CreateCertificatePage() {
   const [qrBoxSize, setQrBoxSize] = useState<number>(180);
   const [qrOpacityPct, setQrOpacityPct] = useState<number>(72);
   const [qrStyle, setQrStyle] = useState<InImageQrStyle>('frosted-light');
-  const [eccLevel, setEccLevel] = useState<QrErrorCorrectionLevel>('Q');
+  const [eccLevel, setEccLevel] = useState<QrErrorCorrectionLevel>('M');
   const qrQuietZone = 4;
 
   const verifyBaseUrl = DEFAULT_VERIFY_BASE_URL;
