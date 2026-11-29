@@ -180,7 +180,7 @@ npm run test:standalone
 
 See [`DEPLOYMENT.md`](./DEPLOYMENT.md) for:
 - Free Cloudflare Pages deployment (`dist/`), `VITE_GOOGLE_CLIENT_ID` build config, Google Cloud Console Origin (`https://www.certified-handmade.com`), and strict CSP/COOP headers
-- Local & zero-cost GitHub Releases packaging for Linux x86_64 and Windows x86_64 with `SHA256SUMS.txt`
+- Local & zero-cost GitHub Releases packaging for Linux x86_64, Windows x86_64, and macOS (Apple Silicon / Intel) with `SHA256SUMS.txt`, reproducible archives, and independent `chm-verify` offline verifiers
 
 ---
 

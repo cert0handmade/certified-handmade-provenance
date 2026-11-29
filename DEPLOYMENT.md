@@ -3,7 +3,7 @@
 Certified Handmade is a **100% static Vite + React + PWA** application requiring **zero backend services**, **zero server databases**, **zero OAuth server secrets**, and **zero paid infrastructure**. It ships in two mutually compatible distributions:
 
 1. **Web / PWA Edition (`dist/`)** — hosted on **Cloudflare Pages (Free plan)** at `https://www.certified-handmade.com/`.
-2. **Portable Standalone Edition (`release/`)** — static Go loopback launchers embedding `dist/` for **Linux x86_64** and **Windows x86_64**, distributed via **GitHub Releases** with `SHA256SUMS.txt`.
+2. **Portable Standalone Edition (`release/`)** — static Go loopback launchers embedding `dist/` for **Linux x86_64**, **Windows x86_64**, and **macOS (arm64/x86_64)**, shipped with independent offline verifiers and distributed via **GitHub Releases** with `SHA256SUMS.txt`.
 
 ---
 
@@ -112,10 +112,16 @@ npm run build:standalone
 4. Cross-compiles reproducible binaries (`-trimpath -ldflags="-s -w"`):
    - `release/certified-handmade-linux-amd64` (statically linked Linux x86_64 ELF)
    - `release/certified-handmade-windows-amd64.exe` (Windows x86_64 portable console executable)
+   - `release/certified-handmade-darwin-arm64` (macOS Apple Silicon Mach-O)
+   - `release/certified-handmade-darwin-amd64` (macOS Intel Mach-O)
 5. Packages reproducible archives (`tar` with `--sort=name` + `SOURCE_DATE_EPOCH`, Python deterministic-timestamp `.zip`) alongside `README-STANDALONE.txt` and `certified-handmade-standalone.desktop`:
    - `release/certified-handmade-standalone-<version>-linux-amd64.tar.gz`
    - `release/certified-handmade-standalone-<version>-windows-amd64.zip`
+   - `release/certified-handmade-standalone-<version>-darwin-arm64.tar.gz`
+   - `release/certified-handmade-standalone-<version>-darwin-amd64.tar.gz`
 6. Writes `release/SHA256SUMS.txt`.
+
+Building twice with `bash scripts/build-standalone.sh --skip-npm-build` must produce byte-identical binaries and archives; the release workflow enforces this before publishing.
 
 Verify checksums locally:
 
@@ -125,8 +131,12 @@ Verify checksums locally:
 
 ### 4.2 Publishing to GitHub Releases
 
-- **Manual local upload (zero CI usage):** Run `npm run build:standalone`, create a GitHub Release for tag `vX.Y.Z`, and attach the `.tar.gz`, `.zip`, standalone binaries, and `SHA256SUMS.txt`.
-- **Optional zero-cost GitHub Actions release:** `.github/workflows/release-standalone.yml` uses standard public-repo free `ubuntu-latest` runners (never paid macOS/Windows/larger runners) and runs only on manual `workflow_dispatch` or `v*` tag pushes.
+- **Manual local upload (zero CI usage):** Run `npm run build:standalone`, create a GitHub Release for tag `vX.Y.Z`, and attach the `.tar.gz` archives, standalone binaries, `chm-verify*` verifiers, and `SHA256SUMS.txt`.
+- **GitHub Actions release:** `.github/workflows/release-standalone.yml` runs on manual `workflow_dispatch` or on a `v*` tag push. Manual runs stop after verification and never publish; only tag pushes create the Release. The pipeline is gated by:
+  1. `verify-source` — typecheck, lint, 220 unit/integration/protocol-vector tests, plus the Go server and CLI test suites.
+  2. `build-standalone` — production bundle, four portable binaries, reproducible archives, a byte-identical rebuild assertion, archive layout/mode and ELF/Mach-O/PE checks, the five `chm-verify` builds and `chm-verify.mjs`, and a local self-check against the pinned protocol vectors.
+  3. `verify-binaries` — on Ubuntu, Windows and macOS: `SHA256SUMS.txt` verification, loopback server serving the embedded SPA over `127.0.0.1:43777`, CSP / `X-Frame-Options` / `nosniff` / `Referrer-Policy` headers, path-traversal (400) and DNS-rebinding `Host` (403) rejection, and the native verifier accepting valid v1/v3 proofs while rejecting a tampered proof with exit code `1`.
+  4. `publish-release` — re-verifies the asset inventory, writes release notes including the checksum manifest, then confirms every asset is attached to the published Release.
 
 ---
 

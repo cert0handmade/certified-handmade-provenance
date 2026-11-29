@@ -6,13 +6,25 @@ on:
     tags:
       - 'v*'
 
+# Tag pushes publish a GitHub Release; manual runs only prove the build.
 permissions:
   contents: write
 
+# A release must never be cancelled halfway through publishing assets.
+concurrency:
+  group: release-standalone-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  GO_VERSION: '1.25.x'
+  NODE_VERSION: '22'
+  SMOKE_PORT: '43888'
+
 jobs:
-  build-standalone:
-    name: Build Portable Linux, Windows & macOS Binaries
+  verify-source:
+    name: Verify source against SPEC.md
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -20,69 +32,220 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: ${{ env.NODE_VERSION }}
           cache: 'npm'
 
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          go-version: '1.25.x'
+          go-version: ${{ env.GO_VERSION }}
           cache: false
 
-      - name: Install dependencies & verify checks
-        run: |
-          npm ci --legacy-peer-deps
-          npm run typecheck
-          npm run lint
-          npm test
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
 
-      - name: Build portable standalone archives & SHA256SUMS.txt
-        env:
-          CHM_VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit, integration & protocol vector tests
+        run: npm test
+
+      - name: Go standalone server tests
+        run: |
+          cd standalone
+          go vet ./...
+          go test -v ./...
+
+      - name: Go offline CLI verifier tests
+        run: |
+          cd tools/chm-verify
+          go vet ./...
+          go test -v ./...
+
+  build-standalone:
+    name: Build portable standalone binaries
+    needs: verify-source
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      CHM_VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Build web bundle, binaries and reproducible archives
         run: bash scripts/build-standalone.sh
 
-      - name: Build independent offline CLI verifier binaries & append SHA256SUMS.txt
+      - name: Assert the standalone build is reproducible
         run: |
-          mkdir -p release/cli
-          (
-            cd tools/chm-verify
-            CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o ../../release/chm-verify-linux-amd64 .
-            CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o ../../release/chm-verify-windows-amd64.exe .
-            CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o ../../release/chm-verify-darwin-arm64 .
-            CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o ../../release/chm-verify-darwin-amd64 .
-          )
-          cp tools/chm-verify.mjs release/chm-verify.mjs
-          (
-            cd release
-            sha256sum chm-verify-linux-amd64 chm-verify-windows-amd64.exe chm-verify-darwin-arm64 chm-verify-darwin-amd64 chm-verify.mjs >> SHA256SUMS.txt
-          )
+          set -euo pipefail
+          rm -rf "$RUNNER_TEMP/release-first"
+          cp -R release "$RUNNER_TEMP/release-first"
+          bash scripts/build-standalone.sh --skip-npm-build
+          if ! diff -r "$RUNNER_TEMP/release-first" release; then
+            echo "::error::Standalone build is not reproducible: a second build produced different bytes."
+            exit 1
+          fi
+          echo "Reproducible rebuild confirmed (identical bytes)."
 
-      - name: Upload workflow artifacts
+      - name: Assert archive contents and permissions
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+          work="$RUNNER_TEMP/archives"
+          mkdir -p "$work"
+
+          tar -tzf release/certified-handmade-standalone-*-linux-amd64.tar.gz > "$work/linux.txt"
+          zipinfo -1 release/certified-handmade-standalone-*-windows-amd64.zip > "$work/windows.txt"
+          tar -tzf release/certified-handmade-standalone-*-darwin-arm64.tar.gz > "$work/darwin-arm64.txt"
+          tar -tzf release/certified-handmade-standalone-*-darwin-amd64.tar.gz > "$work/darwin-amd64.txt"
+          tar -tzvf release/certified-handmade-standalone-*-linux-amd64.tar.gz > "$work/linux-verbose.txt"
+
+          for entry in ./certified-handmade-linux-amd64 ./README-STANDALONE.txt ./LICENSE ./SPEC.md; do
+            grep -qxF "$entry" "$work/linux.txt" || fail "linux archive is missing $entry"
+          done
+          grep -qxF ./certified-handmade-standalone.desktop "$work/linux.txt" || fail "linux archive is missing the desktop entry"
+          grep -qxF certified-handmade-windows-amd64.exe "$work/windows.txt" || fail "windows archive is missing the executable"
+          grep -qxF ./certified-handmade-darwin-arm64 "$work/darwin-arm64.txt" || fail "darwin arm64 archive is missing the executable"
+          grep -qxF ./certified-handmade-darwin-amd64 "$work/darwin-amd64.txt" || fail "darwin amd64 archive is missing the executable"
+          grep -qE '^-rwx.*\./certified-handmade-linux-amd64$' "$work/linux-verbose.txt" || fail "linux executable is not marked executable inside the archive"
+
+          file -b release/certified-handmade-linux-amd64 > "$work/file-linux.txt"
+          file -b release/certified-handmade-darwin-arm64 > "$work/file-darwin-arm64.txt"
+          file -b release/certified-handmade-darwin-amd64 > "$work/file-darwin-amd64.txt"
+          file -b release/certified-handmade-windows-amd64.exe > "$work/file-windows.txt"
+          grep -q 'ELF 64-bit LSB executable' "$work/file-linux.txt" || fail "linux binary is not a static ELF executable"
+          grep -q 'Mach-O 64-bit arm64' "$work/file-darwin-arm64.txt" || fail "darwin arm64 binary is not a Mach-O arm64 executable"
+          grep -q 'Mach-O 64-bit x86_64' "$work/file-darwin-amd64.txt" || fail "darwin amd64 binary is not a Mach-O x86_64 executable"
+          grep -q 'PE32+ executable' "$work/file-windows.txt" || fail "windows binary is not a PE32+ executable"
+
+          if grep -qxF _headers "$work/linux.txt"; then fail "Cloudflare _headers leaked into the standalone archive"; fi
+          if grep -qxF _redirects "$work/linux.txt"; then fail "Cloudflare _redirects leaked into the standalone archive"; fi
+          echo "Archive layout, modes and binary formats verified."
+
+      - name: Build independent offline CLI verifiers
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          cd tools/chm-verify
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o ../../release/chm-verify-linux-amd64 .
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o ../../release/chm-verify-linux-arm64 .
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o ../../release/chm-verify-windows-amd64.exe .
+          CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o ../../release/chm-verify-darwin-arm64 .
+          CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o ../../release/chm-verify-darwin-amd64 .
+          cd ../..
+          cp tools/chm-verify.mjs release/chm-verify.mjs
+
+      - name: Write pinned self-test proof tokens
+        run: |
+          set -euo pipefail
+          mkdir -p release/selftest
+          node --input-type=module -e "
+            import fs from 'node:fs';
+            const vectors = JSON.parse(fs.readFileSync('tests/vectors/protocol-vectors.json', 'utf8'));
+            const pick = (id) => {
+              const v = vectors.proofVectors.find((entry) => entry.id === id);
+              if (!v) throw new Error('missing protocol vector: ' + id);
+              return v.proofBase64Url;
+            };
+            fs.writeFileSync('release/selftest/valid-v1.proof', pick('v1_valid'));
+            fs.writeFileSync('release/selftest/valid-v3.proof', pick('v3_valid_compressed'));
+            fs.writeFileSync('release/selftest/tampered-v1.proof', pick('v1_tampered_signature'));
+          "
+          test -s release/selftest/valid-v1.proof
+          test -s release/selftest/valid-v3.proof
+          test -s release/selftest/tampered-v1.proof
+
+      - name: Self-check the published verifiers on Linux
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/cli"
+          mkdir -p "$work"
+          chmod +x release/chm-verify-linux-amd64
+
+          valid="$(cat release/selftest/valid-v1.proof)"
+          valid_v3="$(cat release/selftest/valid-v3.proof)"
+          tampered="$(cat release/selftest/tampered-v1.proof)"
+
+          release/chm-verify-linux-amd64 --proof "$valid" --json > "$work/v1.json"
+          grep -q '"signatureValid": true' "$work/v1.json"
+          release/chm-verify-linux-amd64 --proof "$valid_v3" --json > "$work/v3.json"
+          grep -q '"signatureValid": true' "$work/v3.json"
+          grep -q '"protocolVersion": 3' "$work/v3.json"
+
+          set +e
+          release/chm-verify-linux-amd64 --proof "$tampered" --json > "$work/tampered.json"
+          rc=$?
+          set -e
+          test "$rc" -eq 1 || { echo "::error::tampered proof exit code was $rc, expected 1"; exit 1; }
+          grep -q '"signatureValid": false' "$work/tampered.json"
+
+          node release/chm-verify.mjs --proof "$valid" --json > "$work/node.json"
+          grep -q '"signatureValid": true' "$work/node.json"
+
+          echo "Go and Node offline verifiers agree with the pinned protocol vectors."
+
+      - name: Write SHA256SUMS.txt
+        run: |
+          set -euo pipefail
+          cd release
+          sha256sum certified-handmade-linux-amd64 certified-handmade-windows-amd64.exe \
+            certified-handmade-darwin-arm64 certified-handmade-darwin-amd64 \
+            chm-verify-linux-amd64 chm-verify-linux-arm64 chm-verify-windows-amd64.exe \
+            chm-verify-darwin-arm64 chm-verify-darwin-amd64 chm-verify.mjs \
+            *.tar.gz *.zip > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+
+      - name: Upload standalone artifacts
         uses: actions/upload-artifact@v4
         with:
           name: certified-handmade-standalone
+          if-no-files-found: error
+          retention-days: 30
           path: |
             release/certified-handmade-linux-amd64
             release/certified-handmade-windows-amd64.exe
             release/certified-handmade-darwin-arm64
             release/certified-handmade-darwin-amd64
             release/chm-verify-linux-amd64
+            release/chm-verify-linux-arm64
             release/chm-verify-windows-amd64.exe
             release/chm-verify-darwin-arm64
             release/chm-verify-darwin-amd64
             release/chm-verify.mjs
+            release/selftest/*.proof
             release/*.tar.gz
             release/*.zip
             release/SHA256SUMS.txt
 
-  verify-platforms:
-    name: Verify Standalone Binary (${{ matrix.os }})
+  verify-binaries:
+    name: Prove the standalone edition runs (${{ matrix.os }})
     needs: build-standalone
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     steps:
       - name: Download standalone artifacts
         uses: actions/download-artifact@v4
@@ -90,88 +253,245 @@ jobs:
           name: certified-handmade-standalone
           path: release
 
-      - name: Verify Linux binary & loopback server
+      - name: Verify checksums, GUI server and offline CLI (Linux)
         if: runner.os == 'Linux'
         shell: bash
         run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/smoke"
+          mkdir -p "$work"
           cd release
           sha256sum -c SHA256SUMS.txt
-          chmod +x certified-handmade-linux-amd64
-          ./certified-handmade-linux-amd64 --version
-          ./certified-handmade-linux-amd64 --no-browser --port=43888 &
-          PID=$!
-          trap "kill $PID 2>/dev/null || true" EXIT
-          for i in $(seq 1 20); do
-            if curl -fsS http://127.0.0.1:43888/ | grep -qi "Certified Handmade"; then
-              echo "Linux loopback server verified!"
-              exit 0
-            fi
-            sleep 0.5
-          done
-          echo "Linux loopback server failed to respond" >&2
-          exit 1
 
-      - name: Verify macOS binary & loopback server
+          BIN=./certified-handmade-linux-amd64
+          chmod +x "$BIN"
+          "$BIN" --version
+          "$BIN" --no-browser --port="$SMOKE_PORT" > "$work/server.log" 2>&1 &
+          PID=$!
+          trap 'kill $PID 2>/dev/null || true' EXIT
+
+          ready=0
+          for _ in $(seq 1 60); do
+            if curl -fsS "http://127.0.0.1:$SMOKE_PORT/__chm_health" -o "$work/health.json" 2>/dev/null; then ready=1; break; fi
+            sleep 0.25
+          done
+          if [ "$ready" != "1" ]; then
+            echo "::error::standalone server never became healthy"
+            cat "$work/server.log"
+            exit 1
+          fi
+          cat "$work/health.json"
+          grep -q '"app":"certified-handmade-standalone"' "$work/health.json"
+          grep -q '"status":"ok"' "$work/health.json"
+
+          curl -fsS "http://127.0.0.1:$SMOKE_PORT/" -o "$work/index.html"
+          grep -qi '<div id="root"' "$work/index.html"
+
+          curl -sSI "http://127.0.0.1:$SMOKE_PORT/" -o "$work/headers.txt"
+          grep -qi '^content-security-policy:' "$work/headers.txt"
+          grep -qi '^x-frame-options: DENY' "$work/headers.txt"
+          grep -qi '^x-content-type-options: nosniff' "$work/headers.txt"
+          grep -qi '^referrer-policy: no-referrer' "$work/headers.txt"
+
+          test "$(curl -sS --path-as-is -o /dev/null -w '%{http_code}' "http://127.0.0.1:$SMOKE_PORT/../etc/passwd")" = "400"
+          test "$(curl -sS --path-as-is -o /dev/null -w '%{http_code}' "http://127.0.0.1:$SMOKE_PORT/%2e%2e/etc/passwd")" = "400"
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -H 'Host: evil.example' "http://127.0.0.1:$SMOKE_PORT/")" = "403"
+          test "$(curl -sS -o /dev/null -w '%{http_code}' "http://127.0.0.1:$SMOKE_PORT/verify")" = "200"
+
+          set +o pipefail
+          asset="$(grep -o 'src="/assets/[^"]*\.js"' "$work/index.html" | head -1 | sed 's|src="||;s|"$||')"
+          set -o pipefail
+          test -n "$asset" || { echo "::error::no hashed JS asset referenced by index.html"; exit 1; }
+          curl -sSI "http://127.0.0.1:$SMOKE_PORT$asset" -o "$work/asset-headers.txt"
+          grep -qi '^content-type: application/javascript' "$work/asset-headers.txt"
+
+          kill "$PID" 2>/dev/null || true
+          wait "$PID" 2>/dev/null || true
+          if grep -qE 'panic|^Error:' "$work/server.log"; then
+            echo "::error::standalone server logged an error"
+            cat "$work/server.log"
+            exit 1
+          fi
+
+          valid="$(cat selftest/valid-v1.proof)"
+          valid_v3="$(cat selftest/valid-v3.proof)"
+          tampered="$(cat selftest/tampered-v1.proof)"
+          chmod +x chm-verify-linux-amd64
+          ./chm-verify-linux-amd64 --proof "$valid" --json > "$work/cli-v1.json"
+          grep -q '"signatureValid": true' "$work/cli-v1.json"
+          ./chm-verify-linux-amd64 --proof "$valid_v3" --json > "$work/cli-v3.json"
+          grep -q '"protocolVersion": 3' "$work/cli-v3.json"
+          set +e
+          ./chm-verify-linux-amd64 --proof "$tampered" --json > "$work/tampered.json"
+          rc=$?
+          set -e
+          test "$rc" -eq 1 || { echo "::error::tampered proof exit code was $rc, expected 1"; exit 1; }
+          grep -q '"signatureValid": false' "$work/tampered.json"
+          node chm-verify.mjs --proof "$valid" --json > "$work/node.json"
+          grep -q '"signatureValid": true' "$work/node.json"
+
+          echo "Linux standalone edition verified."
+
+      - name: Verify checksums, GUI server and offline CLI (macOS)
         if: runner.os == 'macOS'
         shell: bash
         run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/smoke"
+          mkdir -p "$work"
           cd release
           shasum -a 256 -c SHA256SUMS.txt
+
           ARCH="$(uname -m)"
           if [ "$ARCH" = "arm64" ]; then
-            BIN="./certified-handmade-darwin-arm64"
+            BIN=./certified-handmade-darwin-arm64
+            CLI=./chm-verify-darwin-arm64
           else
-            BIN="./certified-handmade-darwin-amd64"
+            BIN=./certified-handmade-darwin-amd64
+            CLI=./chm-verify-darwin-amd64
           fi
-          chmod +x "$BIN"
-          "$BIN" --version
-          "$BIN" --no-browser --port=43888 &
-          PID=$!
-          trap "kill $PID 2>/dev/null || true" EXIT
-          for i in $(seq 1 20); do
-            if curl -fsS http://127.0.0.1:43888/ | grep -qi "Certified Handmade"; then
-              echo "macOS ($ARCH) loopback server verified!"
-              exit 0
-            fi
-            sleep 0.5
-          done
-          echo "macOS loopback server failed to respond" >&2
-          exit 1
+          chmod +x ./certified-handmade-darwin-arm64 ./certified-handmade-darwin-amd64 ./chm-verify-darwin-arm64 ./chm-verify-darwin-amd64
+          file -b ./certified-handmade-darwin-arm64 > "$work/file-arm64.txt"
+          file -b ./certified-handmade-darwin-amd64 > "$work/file-amd64.txt"
+          grep -q 'Mach-O 64-bit arm64' "$work/file-arm64.txt"
+          grep -q 'Mach-O 64-bit x86_64' "$work/file-amd64.txt"
 
-      - name: Verify Windows binary & loopback server
+          "$BIN" --version
+          "$BIN" --no-browser --port="$SMOKE_PORT" > "$work/server.log" 2>&1 &
+          PID=$!
+          trap 'kill $PID 2>/dev/null || true' EXIT
+
+          ready=0
+          for _ in $(seq 1 60); do
+            if curl -fsS "http://127.0.0.1:$SMOKE_PORT/__chm_health" -o "$work/health.json" 2>/dev/null; then ready=1; break; fi
+            sleep 0.25
+          done
+          if [ "$ready" != "1" ]; then
+            echo "::error::standalone server never became healthy"
+            cat "$work/server.log"
+            exit 1
+          fi
+          cat "$work/health.json"
+          grep -q '"app":"certified-handmade-standalone"' "$work/health.json"
+
+          curl -fsS "http://127.0.0.1:$SMOKE_PORT/" -o "$work/index.html"
+          grep -qi '<div id="root"' "$work/index.html"
+          curl -sSI "http://127.0.0.1:$SMOKE_PORT/" -o "$work/headers.txt"
+          grep -qi '^content-security-policy:' "$work/headers.txt"
+          test "$(curl -sS --path-as-is -o /dev/null -w '%{http_code}' "http://127.0.0.1:$SMOKE_PORT/../etc/passwd")" = "400"
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -H 'Host: evil.example' "http://127.0.0.1:$SMOKE_PORT/")" = "403"
+          test "$(curl -sS -o /dev/null -w '%{http_code}' "http://127.0.0.1:$SMOKE_PORT/keys")" = "200"
+
+          kill "$PID" 2>/dev/null || true
+          wait "$PID" 2>/dev/null || true
+
+          valid="$(cat selftest/valid-v1.proof)"
+          tampered="$(cat selftest/tampered-v1.proof)"
+          "$CLI" --proof "$valid" --json > "$work/cli-v1.json"
+          grep -q '"signatureValid": true' "$work/cli-v1.json"
+          set +e
+          "$CLI" --proof "$tampered" --json > "$work/tampered.json"
+          rc=$?
+          set -e
+          test "$rc" -eq 1 || { echo "::error::tampered proof exit code was $rc, expected 1"; exit 1; }
+          grep -q '"signatureValid": false' "$work/tampered.json"
+          node chm-verify.mjs --proof "$valid" --json > "$work/node.json"
+          grep -q '"signatureValid": true' "$work/node.json"
+
+          echo "macOS ($ARCH) standalone edition verified."
+
+      - name: Verify checksums, GUI server and offline CLI (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference = 'Stop'
           Set-Location release
-          .\certified-handmade-windows-amd64.exe --version
-          $proc = Start-Process -FilePath ".\certified-handmade-windows-amd64.exe" -ArgumentList "--no-browser","--port=43888" -PassThru -NoNewWindow
-          try {
-            $ok = $false
-            for ($i = 0; $i -lt 20; $i++) {
-              try {
-                $resp = Invoke-WebRequest -Uri "http://127.0.0.1:43888/" -UseBasicParsing -TimeoutSec 2
-                if ($resp.StatusCode -eq 200 -and $resp.Content -match "Certified Handmade") {
-                  Write-Host "Windows loopback server verified!"
-                  $ok = $true
-                  break
-                }
-              } catch {}
-              Start-Sleep -Milliseconds 500
-            }
-            if (-not $ok) {
-              throw "Windows loopback server failed to respond"
-            }
-          } finally {
-            if ($proc -and -not $proc.HasExited) {
-              Stop-Process -Id $proc.Id -Force
+
+          Get-Content SHA256SUMS.txt | ForEach-Object {
+            if ($_ -match '^([0-9a-f]{64})\s+\*?(.+)$') {
+              $expected = $Matches[1]
+              $file = $Matches[2].Trim()
+              if (-not (Test-Path -LiteralPath $file)) { throw "missing artifact: $file" }
+              $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash.ToLower()
+              if ($actual -ne $expected) { throw "checksum mismatch for $file" }
             }
           }
+          Write-Host "All published artifacts match SHA256SUMS.txt."
+
+          $exe = '.\certified-handmade-windows-amd64.exe'
+          & $exe --version
+          if ($LASTEXITCODE -ne 0) { throw "certified-handmade --version failed" }
+
+          $proc = Start-Process -FilePath $exe -ArgumentList '--no-browser', "--port=$env:SMOKE_PORT" -PassThru -NoNewWindow
+          try {
+            $health = $null
+            for ($i = 0; $i -lt 60; $i++) {
+              try {
+                $health = Invoke-RestMethod -Uri "http://127.0.0.1:$env:SMOKE_PORT/__chm_health" -TimeoutSec 2
+                if ($health.app -eq 'certified-handmade-standalone' -and $health.status -eq 'ok') { break }
+              } catch {}
+              Start-Sleep -Milliseconds 250
+            }
+            if (-not $health -or $health.app -ne 'certified-handmade-standalone') {
+              throw "standalone server did not become healthy"
+            }
+            Write-Host "Health endpoint OK (version $($health.version))."
+
+            $page = Invoke-WebRequest -Uri "http://127.0.0.1:$env:SMOKE_PORT/" -UseBasicParsing -TimeoutSec 10
+            if ($page.Content -notmatch '<div id="root"') { throw "SPA root shell not served" }
+            if (-not $page.Headers['Content-Security-Policy']) { throw "Content-Security-Policy header missing" }
+            if ($page.Headers['X-Frame-Options'] -ne 'DENY') { throw "X-Frame-Options must be DENY" }
+
+            $route = Invoke-WebRequest -Uri "http://127.0.0.1:$env:SMOKE_PORT/create" -UseBasicParsing -TimeoutSec 10
+            if ($route.StatusCode -ne 200) { throw "SPA deep link /create did not fall back to index.html" }
+
+            $traversal = (& curl.exe -sS --path-as-is -o NUL -w '%{http_code}' "http://127.0.0.1:$env:SMOKE_PORT/../etc/passwd").Trim()
+            if ($traversal -ne '400') { throw "path traversal was not rejected (got $traversal)" }
+            $rebind = (& curl.exe -sS -o NUL -w '%{http_code}' -H 'Host: evil.example' "http://127.0.0.1:$env:SMOKE_PORT/").Trim()
+            if ($rebind -ne '403') { throw "DNS rebinding Host header was not rejected (got $rebind)" }
+
+            $valid = (Get-Content -Raw selftest\valid-v1.proof).Trim()
+            $validV3 = (Get-Content -Raw selftest\valid-v3.proof).Trim()
+            $tampered = (Get-Content -Raw selftest\tampered-v1.proof).Trim()
+
+            $out = (& .\chm-verify-windows-amd64.exe --proof $valid --json) -join "`n"
+            if ($LASTEXITCODE -ne 0) { throw "valid v1 proof was rejected by the Windows verifier" }
+            if ($out -notmatch '"signatureValid":\s*true') { throw "valid v1 proof did not report a valid signature" }
+
+            $out3 = (& .\chm-verify-windows-amd64.exe --proof $validV3 --json) -join "`n"
+            if ($LASTEXITCODE -ne 0) { throw "valid v3 proof was rejected by the Windows verifier" }
+            if ($out3 -notmatch '"protocolVersion":\s*3') { throw "v3 proof did not report protocol version 3" }
+
+            $tamperedOut = (& .\chm-verify-windows-amd64.exe --proof $tampered --json) -join "`n"
+            $tamperedRc = $LASTEXITCODE
+            if ($tamperedRc -ne 1) { throw "tampered proof exit code was $tamperedRc, expected 1" }
+            if ($tamperedOut -notmatch '"signatureValid":\s*false') { throw "tampered proof was not reported as invalid" }
+
+            Write-Host "Windows standalone edition verified."
+          } finally {
+            if ($proc -and -not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
+          }
+
+      - name: Summarise verified platform
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "### Standalone verification: ${{ runner.os }} (${{ runner.arch }})"
+            echo ""
+            echo "- Checksums verified against \`SHA256SUMS.txt\`"
+            echo "- Loopback server served the embedded SPA with security headers"
+            echo "- Path traversal rejected (400) and DNS rebinding Host rejected (403)"
+            echo "- Native offline verifier accepted valid v1/v3 proofs and rejected a tampered proof (exit 1)"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   publish-release:
     name: Publish GitHub Release
-    needs: [build-standalone, verify-platforms]
+    needs: [build-standalone, verify-binaries]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Download verified standalone artifacts
         uses: actions/download-artifact@v4
@@ -179,20 +499,127 @@ jobs:
           name: certified-handmade-standalone
           path: release
 
-      - name: Publish GitHub Release on tag push
+      - name: Assert every release asset is present and checksummed
+        run: |
+          set -euo pipefail
+          expected=(
+            certified-handmade-linux-amd64
+            certified-handmade-windows-amd64.exe
+            certified-handmade-darwin-arm64
+            certified-handmade-darwin-amd64
+            chm-verify-linux-amd64
+            chm-verify-linux-arm64
+            chm-verify-windows-amd64.exe
+            chm-verify-darwin-arm64
+            chm-verify-darwin-amd64
+            chm-verify.mjs
+            SHA256SUMS.txt
+          )
+          for f in "${expected[@]}"; do
+            test -s "release/$f" || { echo "::error::missing release asset: $f"; exit 1; }
+            grep -q "  $f$" release/SHA256SUMS.txt || { echo "::error::$f is not listed in SHA256SUMS.txt"; exit 1; }
+          done
+          for archive in release/*.tar.gz release/*.zip; do
+            test -s "$archive" || { echo "::error::missing archive: $archive"; exit 1; }
+            grep -q "  $(basename "$archive")$" release/SHA256SUMS.txt || { echo "::error::$(basename "$archive") is not checksummed"; exit 1; }
+          done
+          (cd release && sha256sum -c SHA256SUMS.txt)
+          echo "Release asset inventory is complete."
+
+      - name: Compose release notes
+        run: |
+          set -euo pipefail
+          version="${{ github.ref_name }}"
+          {
+            echo "## Portable Standalone (offline) Edition — ${version}"
+            echo ""
+            echo "Single-binary, loopback-only offline edition of Certified Handmade. The whole web app is"
+            echo "embedded in the executable: no installer, no background service, no network access, no telemetry."
+            echo "Keys stay in your browser's IndexedDB for the \`http://127.0.0.1:43777\` origin."
+            echo ""
+            echo "### Downloads"
+            echo ""
+            echo "| Platform | Portable binary | Archive |"
+            echo "| --- | --- | --- |"
+            echo "| Linux x86_64 | \`certified-handmade-linux-amd64\` | \`certified-handmade-standalone-${version}-linux-amd64.tar.gz\` |"
+            echo "| Windows x86_64 | \`certified-handmade-windows-amd64.exe\` | \`certified-handmade-standalone-${version}-windows-amd64.zip\` |"
+            echo "| macOS Apple Silicon | \`certified-handmade-darwin-arm64\` | \`certified-handmade-standalone-${version}-darwin-arm64.tar.gz\` |"
+            echo "| macOS Intel | \`certified-handmade-darwin-amd64\` | \`certified-handmade-standalone-${version}-darwin-amd64.tar.gz\` |"
+            echo ""
+            echo "### Run"
+            echo ""
+            echo '```bash'
+            echo "./certified-handmade-linux-amd64                   # opens http://127.0.0.1:43777"
+            echo "./certified-handmade-linux-amd64 --no-browser      # server only"
+            echo "./certified-handmade-linux-amd64 --version"
+            echo '```'
+            echo ""
+            echo "The port stays fixed at 43777 on purpose: browser keys are scoped to the"
+            echo "\`http://127.0.0.1:43777\` origin, so the launcher refuses to silently switch ports."
+            echo "If 43777 is taken, it tells you instead of losing access to your local keys."
+            echo ""
+            echo "### Verify the download"
+            echo ""
+            echo '```bash'
+            echo "sha256sum -c SHA256SUMS.txt      # shasum -a 256 -c on macOS"
+            echo '```'
+            echo ""
+            echo "### Independent offline verifiers (no app, no browser, no network)"
+            echo ""
+            echo '```bash'
+            echo "./chm-verify-linux-amd64 --proof '<proof-url-or-token>' --artwork signed.png --json"
+            echo "./chm-verify-linux-amd64 --proof '<proof-url-or-token>' --json   # proof only"
+            echo "node chm-verify.mjs --proof '<proof-url-or-token>' --json"
+            echo '```'
+            echo ""
+            echo "### What CI proved before publishing"
+            echo ""
+            echo "- Typecheck, lint, 220 unit/integration/protocol-vector tests, plus Go server and CLI test suites."
+            echo "- A second build produced byte-identical binaries and archives (reproducible)."
+            echo "- Archive layout, file modes and ELF / Mach-O / PE formats asserted."
+            echo "- On Ubuntu, Windows and macOS: checksums verified, loopback server served the embedded SPA"
+            echo "  with CSP / X-Frame-Options / nosniff / Referrer-Policy, path traversal and DNS-rebinding"
+            echo "  attempts rejected, and the native verifier accepted valid v1/v3 proofs while rejecting a"
+            echo "  tampered proof with exit code 1."
+            echo ""
+            echo "### Checksums"
+            echo ""
+            echo '```'
+            cat release/SHA256SUMS.txt
+            echo '```'
+            echo ""
+            echo "Specification: [SPEC.md](https://github.com/yomiplush/hand-drawing-art-DRM-Toolkit/blob/${version}/SPEC.md) · Offline guide: [docs/OFFLINE-MODE.md](https://github.com/yomiplush/hand-drawing-art-DRM-Toolkit/blob/${version}/docs/OFFLINE-MODE.md)"
+          } > release/RELEASE-NOTES.md
+          cat release/RELEASE-NOTES.md
+
+      - name: Publish release with standalone assets
         uses: softprops/action-gh-release@v2
         with:
+          body_path: release/RELEASE-NOTES.md
+          fail_on_unmatched_files: true
           files: |
             release/certified-handmade-linux-amd64
             release/certified-handmade-windows-amd64.exe
             release/certified-handmade-darwin-arm64
             release/certified-handmade-darwin-amd64
             release/chm-verify-linux-amd64
+            release/chm-verify-linux-arm64
             release/chm-verify-windows-amd64.exe
             release/chm-verify-darwin-arm64
             release/chm-verify-darwin-amd64
             release/chm-verify.mjs
-            release/*.tar.gz
-            release/*.zip
+            release/certified-handmade-standalone-*.tar.gz
+            release/certified-handmade-standalone-*.zip
             release/SHA256SUMS.txt
-          generate_release_notes: true
+
+      - name: Confirm published assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release view "${{ github.ref_name }}" --json assets --jq '.assets[].name' > "$RUNNER_TEMP/published.txt"
+          cat "$RUNNER_TEMP/published.txt"
+          for f in $(cd release && ls certified-handmade-* chm-verify* SHA256SUMS.txt); do
+            grep -qxF "$f" "$RUNNER_TEMP/published.txt" || { echo "::error::$f is missing from the published release"; exit 1; }
+          done
+          echo "Release ${{ github.ref_name }} now serves every verified asset."

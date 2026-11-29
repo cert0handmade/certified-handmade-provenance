@@ -1,6 +1,6 @@
 {
   "name": "certified-handmade",
-  "version": "1.3.2",
+  "version": "1.3.3",
   "private": true,
   "description": "Certified Handmade — Local-first, open-source cryptographic provenance & QR toolkit for human-made digital art.",
   "license": "MIT",
