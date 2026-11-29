@@ -42,8 +42,8 @@ import {
   base64ToBytes,
   bytesToBase64,
   loadInitialCatalog,
-  mergeCatalogs,
   parseChdeckArchive,
+  prepareChdeckRestore,
   serializeChdeckArchive,
   syncGalleryAdapters,
 } from '../../services/galleryStorage';
@@ -289,6 +289,15 @@ export function GalleryDeckPage() {
     disabled: Boolean(selectedItemId || syncModalOpen || vaultModalOpen || driveRiskModalOpen),
   });
 
+  useEffect(() => {
+    if (!selectedItemId || pendingQrPlacement || backupGateOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) setSelectedItemId(null);
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [selectedItemId, pendingQrPlacement, backupGateOpen]);
+
   const handleImportFiles = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
     setImportError(null);
@@ -350,6 +359,12 @@ export function GalleryDeckPage() {
   ) => {
     setBusyAction('certify');
     try {
+      const [primaryKey] = await listAuthorKeys();
+      if (!primaryKey || !isAuthorKeyBackupVerified(primaryKey)) {
+        setPendingQrPlacement(null);
+        setBackupGateOpen(true);
+        return;
+      }
       const updated = await certifyArtworkInDeck({
         item,
         idbAdapter: idbAdapterRef.current,
@@ -702,19 +717,10 @@ export function GalleryDeckPage() {
   const handleImportArchive = async (file: File) => {
     try {
       const text = await file.text();
-      const archive = parseChdeckArchive(text);
-      if (archive.assets) {
-        for (const [id, asset] of Object.entries(archive.assets)) {
-          const item = archive.catalog.items.find((i) => i.id === id);
-          const blobKey = item?.blobRef ?? `blob:${id}`;
-          await idbAdapterRef.current.saveBlob(
-            blobKey,
-            base64ToBytes(asset.base64),
-            asset.mimeType,
-          );
-        }
+      const { catalog: merged, assets } = prepareChdeckRestore(catalog, parseChdeckArchive(text));
+      for (const asset of assets) {
+        await idbAdapterRef.current.saveBlob(asset.key, base64ToBytes(asset.base64), asset.mimeType);
       }
-      const merged = mergeCatalogs(catalog, archive.catalog);
       await persistCatalog(merged);
       showToast(gd.toastRestored);
     } catch (err) {
@@ -1317,8 +1323,8 @@ export function GalleryDeckPage() {
                 </h2>
                 <p id="backup-gate-desc" className="text-xs leading-relaxed ga-text-secondary">
                   {isJa
-                    ? '鍵をなくすと、新しい端末で過去の証明書を確認できなくなります。確認は1分で終わります。'
-                    : 'If you lose the key, past certificates cannot be checked on a new device. Confirmation takes about a minute.'}
+                    ? '別の端末でも同じ鍵で署名できるよう、保存したバックアップを確認してください。'
+                    : 'Confirm your backup so you can keep signing with the same key on another device.'}
                 </p>
               </div>
             </div>

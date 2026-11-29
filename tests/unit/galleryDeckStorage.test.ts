@@ -3,6 +3,7 @@ import {
   IndexedDbGalleryAdapter,
   mergeCatalogs,
   parseChdeckArchive,
+  prepareChdeckRestore,
   sanitizeCatalogForCloudSync,
   serializeChdeckArchive,
   syncGalleryAdapters,
@@ -65,6 +66,30 @@ describe('GalleryDeck catalog serialization & merge', () => {
     expect(parsed.catalog.items[0].provenanceStatus).toBe('signed');
     expect(parsed.catalog.items[0].licenseId).toBe('CC-BY-4.0');
     expect(parsed.assets?.['art-1']?.base64).toBe('AQID');
+  });
+
+  it('keeps newer local artwork bytes when restoring an older archive', () => {
+    const localItem = makeItem({ updatedAt: 2000, blobRef: 'blob:art-1' });
+    const local = { ...createEmptyCatalog('local'), items: [localItem] };
+    const older = { ...createEmptyCatalog('backup'), items: [makeItem({ updatedAt: 1000 })] };
+    const archive = parseChdeckArchive(serializeChdeckArchive(older, {
+      'art-1': { mimeType: 'image/png', base64: 'AQID' },
+    }));
+    expect(prepareChdeckRestore(local, archive)).toMatchObject({
+      catalog: { items: [localItem] },
+      assets: [],
+    });
+  });
+
+  it('stages accepted artwork under a fresh reference without overwriting the original', () => {
+    const local = { ...createEmptyCatalog('local'), items: [makeItem({ updatedAt: 1000, blobRef: 'blob:art-1' })] };
+    const newer = { ...createEmptyCatalog('backup'), items: [makeItem({ updatedAt: 2000, blobRef: 'blob:art-1' })] };
+    const archive = parseChdeckArchive(serializeChdeckArchive(newer, {
+      'art-1': { mimeType: 'image/png', base64: 'AQID' },
+    }));
+    const restore = prepareChdeckRestore(local, archive);
+    expect(restore.catalog.items[0].blobRef).not.toBe('blob:art-1');
+    expect(restore.assets).toEqual([{ key: restore.catalog.items[0].blobRef, mimeType: 'image/png', base64: 'AQID' }]);
   });
 
   it('rejects unsupported catalog versions', () => {

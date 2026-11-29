@@ -1,21 +1,16 @@
 import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { encode as encodePng } from 'fast-png';
 import { MockNostrRelay } from '../helpers/mockNostrRelay';
+import { buildIllustrationPng, buildWorkingProjectPsd } from '../helpers/artworkFixtures';
+import { createVerifiedKey } from '../helpers/keyOnboarding';
+import {
+  DEFAULT_RELAY_CONNECT_TIMEOUT_MS,
+  DEFAULT_RELAY_PUBLISH_TIMEOUT_MS,
+  DEFAULT_RELAY_REQUEST_TIMEOUT_MS,
+} from '../../src/core/sync/relayManager';
 
-function buildSampleArtworkPng(width = 160, height = 120): Buffer {
-  const data = new Uint8Array(width * height * 4);
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const i = (y * width + x) * 4;
-      data[i] = (x * 7 + y * 3) & 0xff;
-      data[i + 1] = (x * 5 + y * 11) & 0xff;
-      data[i + 2] = (x * 13 + y) & 0xff;
-      data[i + 3] = 255;
-    }
-  }
-  return Buffer.from(encodePng({ width, height, data, depth: 8, channels: 4 }));
-}
+const SYNC_OPERATION_BUDGET_MS = DEFAULT_RELAY_CONNECT_TIMEOUT_MS +
+  DEFAULT_RELAY_PUBLISH_TIMEOUT_MS + DEFAULT_RELAY_REQUEST_TIMEOUT_MS;
 
 function assertNoPrivateKeyLeak(label: string, text: string): void {
   const forbidden = [
@@ -104,14 +99,16 @@ test.describe('Zero-Cost Decentralized Device Auth Sync & Strict Nostr Isolation
       // 2. Create author key & sign artwork -> automatically appears in local Proof Vault
       await page1.goto('/keys');
       await dismissCookieBannerIfVisible(page1);
-      await page1.getByTestId('keygen-label').fill('ZeroCost Artist');
-      await page1.getByTestId('keygen-submit').click();
-      await expect(page1.getByTestId('author-key-card')).toHaveCount(1);
+      await createVerifiedKey(page1, testInfo, 'ZeroCost Artist');
 
       await page1.goto('/create');
       const pngPath = testInfo.outputPath('sample-art.png');
-      fs.writeFileSync(pngPath, buildSampleArtworkPng(160, 120));
+      fs.writeFileSync(pngPath, buildIllustrationPng());
       await page1.getByTestId('create-image-input').setInputFiles(pngPath);
+      const projectPath = testInfo.outputPath('sample-art.psd');
+      fs.writeFileSync(projectPath, buildWorkingProjectPsd());
+      await page1.getByTestId('create-source-project-input').setInputFiles(projectPath);
+      await expect(page1.getByTestId('source-project-verified-badge')).toBeVisible();
       await page1.getByTestId('create-title-input').fill('Vault E2E Piece');
       const dlPromise = page1.waitForEvent('download');
       await page1.getByTestId('create-sign-button').click();
@@ -214,11 +211,14 @@ test.describe('Zero-Cost Decentralized Device Auth Sync & Strict Nostr Isolation
 
       // Sync device auth logs between Device 1 and Device 2 -> verify artwork proofs do NOT sync over Nostr
       await page1.getByTestId('sync-now-btn').click();
-      await expect(page1.getByTestId('sync-now-btn')).toBeEnabled();
+      await expect(page1.getByTestId('sync-now-btn')).toBeEnabled({ timeout: SYNC_OPERATION_BUDGET_MS });
+      await expect(page1.getByTestId('sync-action-error')).toHaveCount(0);
+      expect(freeRelay.getStoredEvents().some((event) => event.kind === 1059)).toBe(true);
       await expect(page1.getByTestId('sync-budget-usage')).toBeVisible();
 
       await page2.getByTestId('sync-now-btn').click();
-      await expect(page2.getByTestId('sync-now-btn')).toBeEnabled();
+      await expect(page2.getByTestId('sync-now-btn')).toBeEnabled({ timeout: SYNC_OPERATION_BUDGET_MS });
+      await expect(page2.getByTestId('sync-action-error')).toHaveCount(0);
       await page2.goto('/vault');
       await expect(page2.getByTestId('vault-total-count')).toHaveText('0');
       await expect(page2.getByTestId('vault-empty-state')).toBeVisible();

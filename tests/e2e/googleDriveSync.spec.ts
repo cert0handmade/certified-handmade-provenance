@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import { type BrowserContext, type Page, expect, test } from '@playwright/test';
-import { encode as encodePng } from 'fast-png';
+import { buildIllustrationPng, buildWorkingProjectPsd } from '../helpers/artworkFixtures';
+import { createVerifiedKey } from '../helpers/keyOnboarding';
 
 interface MockDriveFile {
   id: string;
@@ -10,20 +11,6 @@ interface MockDriveFile {
   appProperties: Record<string, string>;
   modifiedTime: string;
   content?: string;
-}
-
-function buildSamplePng(width = 160, height = 120): Buffer {
-  const data = new Uint8Array(width * height * 4);
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const i = (y * width + x) * 4;
-      data[i] = (x * 7 + y) & 0xff;
-      data[i + 1] = (x * 3 + y * 5) & 0xff;
-      data[i + 2] = (x + y * 9) & 0xff;
-      data[i + 3] = 255;
-    }
-  }
-  return Buffer.from(encodePng({ width, height, data, depth: 8, channels: 4 }));
 }
 
 async function dismissCookieBannerIfVisible(page: Page): Promise<void> {
@@ -305,6 +292,10 @@ test.describe('Personal Google Drive Encrypted Vault Sync E2E', () => {
     }
 
     try {
+      await page1.goto('/?hl=en');
+      await page1.getByTestId('cookie-reject-btn').click();
+      await createVerifiedKey(page1, testInfo, 'DriveSecretArtist');
+
       // 1. At rest on /storage: GIS MUST NOT be loaded until user clicks connect
       await page1.goto('/storage');
       await dismissCookieBannerIfVisible(page1);
@@ -323,15 +314,20 @@ test.describe('Personal Google Drive Encrypted Vault Sync E2E', () => {
       );
       expect(webStorageText).not.toContain('mock-oauth-token');
 
-      // 3. Unlock / Initialize encrypted Vault & create a signed artwork on Device 1 in Simple Mode (preserving RAM-only session)
+      // 3. Unlock / Initialize encrypted Vault & create a signed artwork on Device 1 without reloading (preserving RAM-only session)
       await page1.getByTestId('drive-passphrase-input').fill('vault-passphrase-2026');
       await page1.getByTestId('drive-unlock-btn').click();
       await expect(page1.getByTestId('drive-unlocked-panel')).toBeVisible();
 
       await navigateSpaToCreate(page1);
       const artPath = testInfo.outputPath('drive-sync-art.png');
-      fs.writeFileSync(artPath, buildSamplePng());
+      fs.writeFileSync(artPath, buildIllustrationPng());
       await page1.getByTestId('create-image-input').setInputFiles(artPath);
+      const projectPath = testInfo.outputPath('drive-sync-art.psd');
+      fs.writeFileSync(projectPath, buildWorkingProjectPsd());
+      await page1.getByTestId('create-source-project-input').setInputFiles(projectPath);
+      await expect(page1.getByTestId('source-project-verified-badge')).toBeVisible();
+      await page1.locator('[data-testid="create-identity-advanced"] > button').click();
       await page1.getByTestId('create-author-input').fill('DriveSecretArtist');
       await page1.getByTestId('create-title-input').fill('DriveSecretMasterpiece');
       const dlPromise = page1.waitForEvent('download');

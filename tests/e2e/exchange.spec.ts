@@ -1,21 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { type Page, expect, test } from '@playwright/test';
-import { encode as encodePng } from 'fast-png';
-
-function buildSampleArtworkPng(width = 160, height = 120): Buffer {
-  const data = new Uint8Array(width * height * 4);
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const i = (y * width + x) * 4;
-      data[i] = (x * 7 + y * 3) & 0xff;
-      data[i + 1] = (x * 5 + y * 11) & 0xff;
-      data[i + 2] = (x * 13 + y) & 0xff;
-      data[i + 3] = 255;
-    }
-  }
-  return Buffer.from(encodePng({ width, height, data, depth: 8, channels: 4 }));
-}
+import { buildIllustrationPng, buildWorkingProjectPsd } from '../helpers/artworkFixtures';
+import { createVerifiedKey } from '../helpers/keyOnboarding';
 
 async function enableAdvancedMode(page: Page): Promise<void> {
   await page.getByTestId('header-mode-toggle-advanced').click();
@@ -35,6 +22,13 @@ test.describe('CHM-Exchange Critical End-to-End Integration', () => {
     const consoleErrors: string[] = [];
     const pageErrors: string[] = [];
     const externalRequests: string[] = [];
+    const relayConnections: string[] = [];
+    for (const context of [contextA, contextB]) {
+      await context.routeWebSocket('wss://**', (socket) => {
+        relayConnections.push(socket.url());
+        void socket.close();
+      });
+    }
 
     for (const p of [pageA, pageB]) {
       p.on('console', (msg) => {
@@ -59,13 +53,13 @@ test.describe('CHM-Exchange Critical End-to-End Integration', () => {
       await pageA.goto('/');
       await pageA.getByTestId('cookie-reject-btn').click();
 
+      await createVerifiedKey(pageA, testInfo, 'Artist Studio A');
+
       // Switch to Advanced Mode via top header pill & check Exchange entry in unfolded Cockpit Bar
       await pageA.getByTestId('header-mode-toggle-advanced').click();
       await expect(pageA.getByTestId('cockpit-exchange-link')).toBeVisible();
 
       await pageA.goto('/keys');
-      await pageA.getByTestId('keygen-label').fill('Artist Studio A');
-      await pageA.getByTestId('keygen-submit').click();
       await expect(pageA.getByTestId('author-key-card')).toHaveCount(1);
 
       await pageA.getByTestId('keys-share-exchange-link').click();
@@ -101,9 +95,13 @@ test.describe('CHM-Exchange Critical End-to-End Integration', () => {
 
       // Also sign an artwork in Context A so Context B can verify it later
       const artPath = testInfo.outputPath('artist-a-art.png');
-      fs.writeFileSync(artPath, buildSampleArtworkPng());
+      fs.writeFileSync(artPath, buildIllustrationPng());
       await pageA.goto('/create');
       await pageA.getByTestId('create-image-input').setInputFiles(artPath);
+      const projectPath = testInfo.outputPath('artist-a.psd');
+      fs.writeFileSync(projectPath, buildWorkingProjectPsd());
+      await pageA.getByTestId('create-source-project-input').setInputFiles(projectPath);
+      await expect(pageA.getByTestId('source-project-verified-badge')).toBeVisible();
       await pageA.locator('[data-testid="create-identity-advanced"] > button').click();
       await pageA.getByTestId('create-author-input').fill('Artist Studio A');
       await pageA.getByTestId('create-title-input').fill('Exchange Integration Test');
@@ -170,7 +168,8 @@ test.describe('CHM-Exchange Critical End-to-End Integration', () => {
       await pageB.getByTestId('chmx-remove-trusted-btn').click();
       await expect(pageB.getByTestId('chmx-trusted-empty')).toBeVisible();
 
-      // 9. Re-verify signed PNG -> Signature Valid & Matched, Identity returns to Unverified
+      // 9. Re-verify signed PNG in Simple mode after removing local trust.
+      await pageB.getByTestId('header-mode-toggle-simple').click();
       await pageB.goto('/verify');
       await pageB.getByTestId('verify-image-input').setInputFiles(signedPngPath);
       await expect(pageB.getByTestId('status-signature')).toContainText('Valid');
@@ -187,13 +186,14 @@ test.describe('CHM-Exchange Critical End-to-End Integration', () => {
       expect(consoleErrors).toEqual([]);
       expect(pageErrors).toEqual([]);
       expect(externalRequests).toEqual([]);
+      expect(relayConnections).toEqual([]);
     } finally {
       await contextA.close();
       await contextB.close();
     }
   });
 
-  test('works offline via Service Worker on /exchange#key=...', async ({ page, context }) => {
+  test('works offline via Service Worker on /exchange#key=...', async ({ page, context }, testInfo) => {
     await page.goto('/');
     await page.getByTestId('cookie-reject-btn').click();
     await page.evaluate(async () => {
@@ -201,11 +201,10 @@ test.describe('CHM-Exchange Critical End-to-End Integration', () => {
         await navigator.serviceWorker.ready;
       }
     });
-    await page.waitForTimeout(800);
-
+    await createVerifiedKey(page, testInfo, 'Offline Exchange Key');
+    await enableAdvancedMode(page);
     await page.goto('/keys');
-    await page.getByTestId('keygen-label').fill('Offline Exchange Key');
-    await page.getByTestId('keygen-submit').click();
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
     await page.getByTestId('keys-share-exchange-link').click();
     const shareUrl = await page.getByTestId('chmx-share-url').inputValue();
     const shortFp = (await page.getByTestId('chmx-share-fp-short').innerText()).trim();

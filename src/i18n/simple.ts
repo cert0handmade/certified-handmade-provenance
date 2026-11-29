@@ -138,7 +138,6 @@ export interface SimpleTranslations {
     whyBackupText: string;
     legacyWarn: string;
     legacyRestartBtn: string;
-    restartConfirmBtn: string;
     verifyFail: string;
     keyCreatedStatus: string;
     backupSavedStatus: string;
@@ -290,7 +289,7 @@ const enSimple: SimpleTranslations = {
     createBtn: 'Create my key',
     creatingBtn: 'Creating…',
     backupTitle: 'Back it up before you sign',
-    backupSubtitle: 'Without this file, past certificates cannot be checked on a new device.',
+    backupSubtitle: 'Save this backup to keep signing with the same key on another device. Past certificates can still be checked without it.',
     checklistPass: 'Passphrase set',
     checklistSave: 'Backup file saved',
     checklistVerify: 'Backup re-opened and matched',
@@ -308,9 +307,8 @@ const enSimple: SimpleTranslations = {
     startBtn: 'Certify an artwork',
     whyBackup: 'Why is this required?',
     whyBackupText: 'The backup file is the only way to restore this key. We ask once, before any artwork depends on it.',
-    legacyWarn: 'This key was created without a backup file. It cannot be backed up now.',
+    legacyWarn: 'This key cannot be backed up. You can keep it on this device and create a separate key with a backup.',
     legacyRestartBtn: 'Create a new key with a backup',
-    restartConfirmBtn: 'Press again to replace this key',
     verifyFail: 'That file did not open with this passphrase. Check the passphrase, or choose the file you saved.',
     keyCreatedStatus: 'Key created. Next, back it up.',
     backupSavedStatus: 'Backup saved. Now confirm that it opens.',
@@ -467,7 +465,7 @@ const jaSimple: SimpleTranslations = {
     createBtn: '鍵をつくる',
     creatingBtn: '作成中…',
     backupTitle: '署名の前に、バックアップを',
-    backupSubtitle: 'このファイルがないと、端末を変えたときに過去の証明書を確認できません。',
+    backupSubtitle: '別の端末でも同じ鍵で署名できるよう、バックアップを保存してください。過去の証明書はバックアップなしでも確認できます。',
     checklistPass: 'パスフレーズを決めた',
     checklistSave: 'バックアップを保存した',
     checklistVerify: '保存したファイルを開いて確認した',
@@ -486,8 +484,7 @@ const jaSimple: SimpleTranslations = {
     whyBackup: 'なぜ必要？',
     whyBackupText: 'バックアップは、この鍵を戻すための唯一の方法です。作品がこの鍵に紐づく前に、一度だけ確認します。',
     legacyWarn: 'この鍵はバックアップなしで作られたため、あとからバックアップを作れません。',
-    legacyRestartBtn: 'バックアップ付きで鍵を作り直す',
-    restartConfirmBtn: 'もう一度押すと作り直します',
+    legacyRestartBtn: 'バックアップ付きの新しい鍵をつくる',
     verifyFail: 'このパスフレーズではファイルを開けませんでした。パスフレーズを確認するか、保存したファイルを選び直してください。',
     keyCreatedStatus: '鍵を作成しました。次にバックアップします。',
     backupSavedStatus: 'バックアップを保存しました。開けるか確認します。',

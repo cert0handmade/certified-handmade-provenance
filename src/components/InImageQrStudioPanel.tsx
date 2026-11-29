@@ -40,8 +40,7 @@ export interface InImageQrStudioPanelProps {
   artworkRaster: CanonicalRaster;
   clampedOptions: ClampedInImageQrOptions;
   eccLevel: QrErrorCorrectionLevel;
-  verifyBaseUrl: string;
-  estimatedProofTokenChars?: number;
+  previewProofUrl: string | null;
   onChangeX: (x: number) => void;
   onChangeY: (y: number) => void;
   onChangeBoxSize?: (size: number) => void;
@@ -51,8 +50,7 @@ export function InImageQrStudioPanel({
   artworkRaster,
   clampedOptions,
   eccLevel,
-  verifyBaseUrl,
-  estimatedProofTokenChars = 310,
+  previewProofUrl,
   onChangeX,
   onChangeY,
   onChangeBoxSize,
@@ -72,21 +70,13 @@ export function InImageQrStudioPanel({
     offsetY: 0,
   });
 
-  const cleanBase = (verifyBaseUrl || DEFAULT_VERIFY_BASE_URL).replace(/#.*$/, '');
-  const tokenLen = Math.max(260, Math.min(2800, Math.round(estimatedProofTokenChars)));
-  const samplePreviewText = `${cleanBase}#proof=${'A'.repeat(tokenLen)}`;
-
-  const previewQrMatrix = useMemo(() => {
-    try {
-      return generateQrMatrix(samplePreviewText, eccLevel);
-    } catch {
-      try {
-        return generateQrMatrix(`${cleanBase}#proof=${'A'.repeat(260)}`, eccLevel);
-      } catch {
-        return generateQrMatrix('https://www.certified-handmade.com/verify', 'M');
-      }
-    }
-  }, [cleanBase, samplePreviewText, eccLevel]);
+  // Reuse the sizing estimator's encoded placeholder proof. Repeated characters
+  // let the QR encoder choose different segments and understate the true density.
+  const samplePreviewText = previewProofUrl ?? DEFAULT_VERIFY_BASE_URL;
+  const previewQrMatrix = useMemo(
+    () => generateQrMatrix(samplePreviewText, eccLevel),
+    [samplePreviewText, eccLevel],
+  );
 
   const coverageStats = useMemo(
     () =>

@@ -172,16 +172,16 @@ function verifyPsdStructure(bytes: Uint8Array): { width: number; height: number;
   if (parsed.layerCount < 2) {
     throw new SourceProjectVerificationError(
       'PSD_SINGLE_LAYER_REJECTED',
-      `Rejected: PSD file has only ${parsed.layerCount} layer. At least 2 active layers with drawn pixel content (e.g., sketch/lineart + color or signature) are required to verify creation structure and prevent flat photo/AI spoofing.`,
-      `拒絶されました: PSDファイルのレイヤー数が${parsed.layerCount}枚のみです。写真やAI生成1枚絵の偽装を防ぐため、描画ピクセルを含む2枚以上の有効レイヤー（例：線画＋着色、または下書き＋仕上げ・サイン等）が必要です。`,
+      `This PSD has ${parsed.layerCount} layer(s). This signing workflow requires a project with at least two layers containing pixels. A single layer does not indicate how the artwork was made.`,
+      `このPSDには${parsed.layerCount}枚のレイヤーがあります。この署名手順には、ピクセルを含むレイヤーが2枚以上必要です。レイヤーが1枚でも、作品の制作方法を示すものではありません。`,
     );
   }
 
   if (parsed.activePixelLayerCount < 2) {
     throw new SourceProjectVerificationError(
       'PSD_INSUFFICIENT_ACTIVE_LAYERS',
-      `Rejected: Found ${parsed.layerCount} layers, but only ${parsed.activePixelLayerCount} layer contains non-transparent pixel data. Adding an empty transparent layer to a flat photo or AI image is not accepted—at least 2 layers with actual drawn content are required.`,
-      `拒絶されました: レイヤーは${parsed.layerCount}枚ありますが、実際に描画ピクセル（非透明データ）を含むレイヤーは${parsed.activePixelLayerCount}枚のみです。空の透明レイヤーを追加しただけのデータは受け付けられません。`,
+      `Only ${parsed.activePixelLayerCount} of ${parsed.layerCount} PSD layers contain visible pixels. This signing workflow requires at least two. Empty layers do not count.`,
+      `PSDの${parsed.layerCount}枚のレイヤーのうち、非透明のピクセルを含むのは${parsed.activePixelLayerCount}枚です。この署名手順には2枚以上必要です。空のレイヤーは数えません。`,
     );
   }
 

@@ -160,12 +160,12 @@ describe('sourceProjectVerifier', () => {
     const singleLayerPsd = buildMinimalValidPsd(1, 512, 512);
     await expect(
       verifySourceProjectFile(makeFakeFile('flat_single.psd', singleLayerPsd)),
-    ).rejects.toThrow(/At least 2 active layers/);
+    ).rejects.toThrow(/requires a project with at least two layers containing pixels.*does not indicate how the artwork was made/);
 
     const emptySecondLayerPsd = buildMinimalValidPsd(2, 512, 512, [1]);
     await expect(
       verifySourceProjectFile(makeFakeFile('empty_second.psd', emptySecondLayerPsd)),
-    ).rejects.toThrow(/non-transparent pixel data/);
+    ).rejects.toThrow(/Only 1 of 2 PSD layers contain visible pixels.*Empty layers do not count/);
   });
 
   it('verifies valid Procreate and Krita ZIP-based project archives', async () => {

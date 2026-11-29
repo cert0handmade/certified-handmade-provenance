@@ -277,7 +277,6 @@ export async function certifyArtworkInDeck(params: {
           portfolioLinks,
           creationMethod,
           compactBase45Url: true,
-          nostrUltraCompactQr: true,
           qrOptions: (() => {
             const defaultBoxSize = Math.max(
               180,

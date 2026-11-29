@@ -53,7 +53,7 @@ import {
 } from '../core/discord/webhook';
 import { clampInImageQrOptions } from '../core/image/inImageQr';
 import type { InImageQrStyle } from '../core/image/inImageQr';
-import type { CanonicalRaster } from '../core/image/pngCodec';
+import { readImageBytes, type CanonicalRaster } from '../core/image/pngCodec';
 import type { FrameTheme, QrPlacement } from '../core/image/qrBurner';
 import { utf8ByteLength } from '../core/manifest/cborCodec';
 import { createSignedEvidenceExtension } from '../core/manifest/evidenceExtension';
@@ -605,6 +605,7 @@ export function CreateCertificatePage() {
       creationEnvironment: sanitizedCreationEnv,
       evidenceHashes: evidenceHashes.length > 0 ? evidenceHashes : undefined,
       policyNote: policyNote.trim() || undefined,
+      tags: sourceProjectProof ? [buildSourceProjectProofTag(sourceProjectProof)] : undefined,
       region: effectiveRegion,
       license: {
         licenseId,
@@ -675,6 +676,7 @@ export function CreateCertificatePage() {
     sanitizedCreationEnv,
     sanitizedPortfolioLinks,
     sanitizedSnsLinks,
+    sourceProjectProof,
     verifyBaseUrl,
   ]);
 
@@ -872,7 +874,7 @@ export function CreateCertificatePage() {
     setSourceProjectError(null);
     setWorkerProgress({ percent: 15, stage: 'decoding' });
     try {
-      const rawFileBytes = new Uint8Array(await file.arrayBuffer());
+      const rawFileBytes = await readImageBytes(file);
       const { raster, sourceFormat: fmt } = await imageWorkerClient.decodeImage(
         rawFileBytes,
         (percent, stage) => setWorkerProgress({ percent, stage }),
@@ -1481,8 +1483,8 @@ export function CreateCertificatePage() {
                     className="ga-status-success inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium"
                   >
                     {locale === 'ja'
-                      ? `検証済み: ${sourceProjectProof.projectFormat} (${sourceProjectProof.layerCount} レイヤー) · ${sourceProjectFileName ?? ''}`
-                      : `Verified: ${sourceProjectProof.projectFormat} (${sourceProjectProof.layerCount} layers) · ${sourceProjectFileName ?? ''}`}
+                      ? `構造を確認: ${sourceProjectProof.projectFormat} · ${sourceProjectFileName ?? ''}`
+                      : `Structure checked: ${sourceProjectProof.projectFormat} · ${sourceProjectFileName ?? ''}`}
                   </span>
                 )}
               </div>
@@ -2671,8 +2673,7 @@ export function CreateCertificatePage() {
                       artworkRaster={artworkRaster}
                       clampedOptions={clampedStudioOptions}
                       eccLevel={eccLevel}
-                      verifyBaseUrl={verifyBaseUrl}
-                      estimatedProofTokenChars={qrSizing.proofUrlChars}
+                      previewProofUrl={qrSizing.previewUrl}
                       onChangeX={setQrX}
                       onChangeY={setQrY}
                       onChangeBoxSize={setQrBoxSize}

@@ -97,7 +97,9 @@ export function buildWorkingProjectPsd(
   const layerInfoLen = 2 + recsLen + chansLen;
   const layerMaskLen = 4 + layerInfoLen;
 
-  const bytes = new Uint8Array(26 + 4 + 4 + 4 + layerMaskLen);
+  const compositeOffset = 26 + 4 + 4 + 4 + layerMaskLen;
+  const pixels = width * height;
+  const bytes = new Uint8Array(compositeOffset + 2 + 4 * pixels);
   const view = new DataView(bytes.buffer);
   bytes.set([0x38, 0x42, 0x50, 0x53], 0); // '8BPS'
   view.setUint16(4, 1, false);
@@ -120,6 +122,11 @@ export function buildWorkingProjectPsd(
   for (const c of layerChans) {
     bytes.set(c, off);
     off += c.byteLength;
+  }
+  // Uncompressed planar RGBA composite, needed by GalleryDeck's image decoder.
+  for (const [channel, value] of [220, 180, 140, 255].entries()) {
+    const start = compositeOffset + 2 + channel * pixels;
+    bytes.fill(value, start, start + pixels);
   }
   return bytes;
 }

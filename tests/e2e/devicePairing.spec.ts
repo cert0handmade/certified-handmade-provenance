@@ -604,7 +604,7 @@ test.describe('CHM Secure Device Pairing (CHM-DEVICE-PAIRING-v1) E2E', () => {
     }
   });
 
-  test('offline pairing via Service Worker + existing artwork signing v1/v2 & /verify regression + dist/devices.html', async ({
+  test('offline pairing via Service Worker + artwork signing & /verify regression + dist/devices.html', async ({
     browser,
   }, testInfo) => {
     // Two full offline pairing handshakes plus sign + verify round-trips exceed
@@ -641,17 +641,11 @@ test.describe('CHM Secure Device Pairing (CHM-DEVICE-PAIRING-v1) E2E', () => {
       // Warm up SW cache on both browser contexts
       await pagePC.goto('/devices');
       await dismissCookieBannerIfVisible(pagePC);
-      await pagePC.evaluate(async () => {
-        if ('serviceWorker' in navigator) await navigator.serviceWorker.ready;
-      });
-      await pagePC.waitForTimeout(600);
+      await pagePC.waitForFunction(() => navigator.serviceWorker.controller !== null);
 
       await pageTablet.goto('/devices');
       await dismissCookieBannerIfVisible(pageTablet);
-      await pageTablet.evaluate(async () => {
-        if ('serviceWorker' in navigator) await navigator.serviceWorker.ready;
-      });
-      await pageTablet.waitForTimeout(600);
+      await pageTablet.waitForFunction(() => navigator.serviceWorker.controller !== null);
 
       // Go 100% OFFLINE in both contexts
       await contextPC.setOffline(true);
@@ -677,9 +671,7 @@ test.describe('CHM Secure Device Pairing (CHM-DEVICE-PAIRING-v1) E2E', () => {
       await pageTablet.getByTestId('pairing-complete-btn').click();
       await expect(pageTablet.getByTestId('pairing-completed-banner')).toBeVisible();
 
-      // Scenario 18: Verify existing v1/v2 artwork signing & /verify flow still works cleanly
-      await contextPC.setOffline(false);
-      await contextTablet.setOffline(false);
+      // Stay offline for artwork signing and verification as well as pairing.
 
       const artPath = testInfo.outputPath('pairing-regression-art.png');
       const projectPath = testInfo.outputPath('pairing-regression-art.psd');
@@ -754,6 +746,7 @@ test.describe('CHM Secure Device Pairing (CHM-DEVICE-PAIRING-v1) E2E', () => {
       // 1. Create 4 Owner IDs on /keys -> verify ALL 4 appear on /devices (no 2-item truncation!)
       await pageOwner.goto('/keys');
       await dismissCookieBannerIfVisible(pageOwner);
+      await pageOwner.getByTestId('header-mode-toggle-advanced').click();
       for (const label of ['Owner Alpha', 'Owner Beta', 'Owner Gamma', 'Owner Delta']) {
         await pageOwner.getByTestId('keygen-label').fill(label);
         await pageOwner.getByTestId('keygen-submit').click();
@@ -1041,6 +1034,8 @@ test.describe('CHM Secure Device Pairing (CHM-DEVICE-PAIRING-v1) E2E', () => {
       // 1. PC creates My ID on /keys, navigates to /devices -> auto-selects Approve tab!
       await pagePC.goto('/keys');
       await dismissCookieBannerIfVisible(pagePC);
+      await pagePC.getByTestId('header-mode-toggle-advanced').click();
+      await expect(pagePC.getByTestId('keygen-label')).toBeVisible();
       await pagePC.getByTestId('keygen-label').fill('YomiPlush Studio');
       await pagePC.getByTestId('keygen-submit').click();
       await pagePC.getByTestId('keys-manage-devices-link').click();

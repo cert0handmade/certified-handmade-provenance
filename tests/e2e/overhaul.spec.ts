@@ -1,5 +1,7 @@
 import fs from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { buildIllustrationPng, buildWorkingProjectPsd } from '../helpers/artworkFixtures';
+import { createVerifiedKey } from '../helpers/keyOnboarding';
 import { decode as decodePng, encode as encodePng } from 'fast-png';
 
 function buildTestPng(width = 180, height = 140): Buffer {
@@ -16,20 +18,32 @@ function buildTestPng(width = 180, height = 140): Buffer {
   return Buffer.from(encodePng({ width, height, data, depth: 8, channels: 4 }));
 }
 
+async function completeFirstRun(page: Page, testInfo: TestInfo) {
+  await page.goto('/');
+  await page.getByTestId('cookie-reject-btn').click();
+  await createVerifiedKey(page, testInfo, 'Studio Example');
+  await page.getByTestId('simple-keys-start-btn').click();
+  await expect(page.getByTestId('gallerydeck-empty-state')).toBeVisible();
+}
+
+async function uploadProject(page: Page, testInfo: TestInfo) {
+  const path = testInfo.outputPath('working-project.psd');
+  fs.writeFileSync(path, buildWorkingProjectPsd());
+  await page.getByTestId('create-source-project-input').setInputFiles(path);
+  await expect(page.getByTestId('source-project-verified-badge')).toBeVisible();
+}
+
 test.describe('Dual-Mode UX Overhaul, Progressive HelpTips & Tactile Flows', () => {
-  test('first-time Simple Mode signing without pre-created keys, StampCeremony, QR style switch, and post-sign .chkey.json backup', async ({
+  test('first-time Simple Mode signing after verified backup, StampCeremony, and QR style switch', async ({
     page,
   }, testInfo) => {
-    await page.goto('/');
-    await page.getByTestId('cookie-reject-btn').click();
-
-    await page.getByTestId('home-cta-create').click();
-    await expect(page).toHaveURL(/\/create$/);
-    await expect(page.getByTestId('create-auto-key-info')).toBeVisible();
+    await completeFirstRun(page, testInfo);
+    await page.goto('/create');
 
     const artPath = testInfo.outputPath('kid-drawing.png');
-    fs.writeFileSync(artPath, buildTestPng(200, 160));
+    fs.writeFileSync(artPath, buildIllustrationPng(400, 300));
     await page.getByTestId('create-image-input').setInputFiles(artPath);
+    await uploadProject(page, testInfo);
 
     await page.getByTestId('create-author-input').fill('Sakura Kid');
     await page.getByTestId('create-title-input').fill('Sunny Sky');
@@ -53,22 +67,10 @@ test.describe('Dual-Mode UX Overhaul, Progressive HelpTips & Tactile Flows', () 
     const signedDl = await signedDlPromise;
     expect(signedDl.suggestedFilename()).toContain('.certified-handmade.png');
 
-    // Post-sign .chkey.json recovery key reminder card + HelpTip
+    // Keep coverage for contextual backup help while verifying signing reused the key.
     await expect(page.getByTestId('create-post-backup-card')).toBeVisible();
     await page.getByTestId('create-backup-tip-btn').click();
     await expect(page.getByTestId('create-backup-tip-panel')).toHaveAttribute('data-open', 'true');
-
-    // Validation when passphrase < 8 chars, then successful recovery key creation & download
-    await page.getByTestId('create-post-backup-pass').fill('short');
-    await page.getByTestId('create-post-backup-create-btn').click();
-    await expect(page.getByTestId('create-post-backup-card')).toContainText('8');
-
-    const keyDlPromise = page.waitForEvent('download');
-    await page.getByTestId('create-post-backup-pass').fill('sakura-backup-key-2026');
-    await page.getByTestId('create-post-backup-create-btn').click();
-    const keyDl = await keyDlPromise;
-    expect(keyDl.suggestedFilename()).toContain('.chkey.json');
-    await expect(page.getByTestId('create-post-backup-saved')).toBeVisible();
 
     // Reload and confirm Artist Name convenience memory works in localStorage
     await page.reload();
@@ -77,29 +79,22 @@ test.describe('Dual-Mode UX Overhaul, Progressive HelpTips & Tactile Flows', () 
     // Check Advanced Cockpit Ribbon shows live auto-created key metadata
     await page.getByTestId('header-mode-toggle-advanced').click();
     await expect(page.getByTestId('advanced-status-ribbon')).toBeVisible();
-    await expect(page.getByTestId('ribbon-key-count')).toContainText('2');
+    await expect(page.getByTestId('ribbon-key-count')).toContainText('1');
   });
 
-  test('1-click Sample verification from Landing (/verify?demo=sample), ScannerBeam, Pass verdict, and HelpTip mobile safety', async ({
+  test('1-click Sample verification from GalleryDeck, Pass verdict, and HelpTip mobile safety', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 360, height: 800 });
-    await page.goto('/');
+    await page.goto('/gallerydeck?hl=en');
     await page.getByTestId('cookie-reject-btn').click();
+    await expect(page.getByTestId('gallerydeck-empty-state')).toBeVisible();
 
-    await expect(page.getByTestId('home-magic-seal')).toBeVisible();
-
-    // Open local-only HelpTip on 360px viewport and verify zero horizontal overflow
-    await page.getByTestId('home-local-tip-btn').click();
-    await expect(page.getByTestId('home-local-tip-panel')).toHaveAttribute('data-open', 'true');
+    // The sample now lives in the empty deck; keep the narrow-layout assertion.
     const overflowOnHome = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflowOnHome).toBeLessThanOrEqual(1);
-
-    // Outside click closes HelpTip
-    await page.getByTestId('home-tagline').click();
-    await expect(page.getByTestId('home-local-tip-panel')).toHaveAttribute('data-open', 'false');
 
     // Launch 1-click Sample Demo -> sweeps ScannerBeam -> displays Pass Verdict + metadata pills
     await page.getByTestId('home-sample-demo-link').click();
@@ -115,6 +110,8 @@ test.describe('Dual-Mode UX Overhaul, Progressive HelpTips & Tactile Flows', () 
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflowOnVerify).toBeLessThanOrEqual(1);
+    await page.getByTestId('verify-simple-meta-pills').click();
+    await expect(page.getByTestId('verify-verdict-tip-panel')).toHaveAttribute('data-open', 'false');
   });
 
   test('Dual-Mode pill persists across reloads & Japanese browser locale auto-detects cleanly without bilingual DOM blocks', async ({
@@ -125,7 +122,7 @@ test.describe('Dual-Mode UX Overhaul, Progressive HelpTips & Tactile Flows', () 
 
     await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
-    await expect(page.getByTestId('home-tagline')).toContainText('大切な絵に、あなたの証を。');
+    await expect(page.getByTestId('home-first-key-onboarding')).toContainText('あなた専用の鍵をつくります');
     await expect(page.getByTestId('header-mode-toggle-simple')).toHaveAttribute('aria-pressed', 'true');
 
     // Ensure no mixed English/Japanese jargon leaks in Simple Mode home
@@ -171,12 +168,13 @@ test.describe('Dual-Mode UX Overhaul, Progressive HelpTips & Tactile Flows', () 
     });
     const page = await ipadContext.newPage();
 
+    await completeFirstRun(page, testInfo);
     await page.goto('/create');
-    await page.getByTestId('cookie-reject-btn').click();
 
     const artPath = testInfo.outputPath('ipad-drawing.png');
-    fs.writeFileSync(artPath, buildTestPng(360, 280));
+    fs.writeFileSync(artPath, buildIllustrationPng(480, 360));
     await page.getByTestId('create-image-input').setInputFiles(artPath);
+    await uploadProject(page, testInfo);
     await page.getByTestId('create-author-input').fill('ハルカ');
     await page.getByTestId('create-title-input').fill('青空スケッチ');
 
@@ -212,11 +210,18 @@ test.describe('Dual-Mode UX Overhaul, Progressive HelpTips & Tactile Flows', () 
       expect(img.naturalWidth).toBeGreaterThan(0);
     }
 
-    // Sign in-image PNG and verify Step 3 preview + /verify preview render without blob: URLs
+    // Sign a high-contrast, appropriately sized in-image QR for the preview round trip.
+    await page.getByTestId('create-qr-advanced').locator('button[aria-expanded]').click();
+    await page.getByTestId('qrstudio-style-select').selectOption('frosted-light');
+    await page.getByTestId('qrstudio-opacity-number').fill('100');
+    await expect(page.getByTestId('qrstudio-quietzone-select')).toBeVisible();
+    await page.getByTestId('qrstudio-quietzone-select').selectOption('2');
+    await page.getByTestId('qrstudio-optimize-size-btn').click();
     const dlPromise = page.waitForEvent('download');
     await page.getByTestId('create-sign-button').click();
     const dl = await dlPromise;
     await expect(page.getByTestId('create-signed-preview')).toBeVisible();
+    await expect(page.getByTestId('create-qr-readability-warn')).toHaveCount(0);
     const signedImgOk = await page.getByTestId('create-signed-preview').evaluate((el) => {
       if (el instanceof HTMLImageElement) {
         return !el.src.startsWith('blob:') && el.complete && el.naturalWidth > 0;
@@ -252,12 +257,13 @@ test.describe('Dual-Mode UX Overhaul, Progressive HelpTips & Tactile Flows', () 
     });
     const page = await jaContext.newPage();
 
+    await completeFirstRun(page, testInfo);
     await page.goto('/create');
-    await page.getByTestId('cookie-reject-btn').click();
 
     const largeArtPath = testInfo.outputPath('large-canvas-1600x1400.png');
-    fs.writeFileSync(largeArtPath, buildTestPng(1600, 1400));
+    fs.writeFileSync(largeArtPath, buildIllustrationPng(1600, 1400));
     await page.getByTestId('create-image-input').setInputFiles(largeArtPath);
+    await uploadProject(page, testInfo);
     await page.getByTestId('create-author-input').fill('ミキ');
     await page.getByTestId('create-title-input').fill('大型キャンバス作品');
 

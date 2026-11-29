@@ -150,6 +150,7 @@ export function Layout({
           <div className="flex h-14 sm:h-16 items-center justify-between gap-2 min-w-0">
             <Link
               to="/"
+              aria-label={t.appName}
               data-testid="header-brand-link"
               className="flex items-center gap-2 sm:gap-2.5 ga-text font-semibold tracking-tight min-w-0 min-h-[40px] py-1 shrink-0"
             >

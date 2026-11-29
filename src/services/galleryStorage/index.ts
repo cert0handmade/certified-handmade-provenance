@@ -9,6 +9,7 @@ import { IndexedDbGalleryAdapter } from './indexedDbAdapter';
 export {
   mergeCatalogs,
   parseChdeckArchive,
+  prepareChdeckRestore,
   serializeChdeckArchive,
   validateArtworkItem,
   validateCatalog,

@@ -53,7 +53,7 @@ import { getStoredDiscordBinding } from '../core/discord/identityLink';
 import { getSampleSignedArtworkFile } from '../core/demo/sampleArtwork';
 import { comparePerceptualHashes } from '../core/image/perceptualHash';
 import type { PerceptualComparisonResult } from '../core/image/perceptualHash';
-import type { CanonicalRaster } from '../core/image/pngCodec';
+import { readImageBytes, type CanonicalRaster } from '../core/image/pngCodec';
 import { readFileAsDataUrl } from '../core/image/previewDataUrl';
 import { isLikelyEvidenceExtensionText } from '../core/manifest/evidenceExtension';
 import { PROTOCOL_VERSION_COMPACT } from '../core/manifest/types';
@@ -433,7 +433,6 @@ export function VerifyCertificatePage() {
 
   const handleSignedImageUpload = useCallback(
     async (file: File) => {
-      const rawBytesPromise = file.arrayBuffer().then((buf) => new Uint8Array(buf));
       setAttachedRaster(null);
       setAttachedFallbackDataUrl(null);
       setAttachedFileName(null);
@@ -452,7 +451,7 @@ export function VerifyCertificatePage() {
       setWorkerProgress({ percent: 10, stage: 'decoding' });
       await triggerScannerSweep(async () => {
         try {
-          const rawBytes = await rawBytesPromise;
+          const rawBytes = await readImageBytes(file);
           const res = await imageWorkerClient.verifyImage(
             { fileOrBytes: rawBytes },
             (percent, stage) => setWorkerProgress({ percent, stage }),
@@ -519,7 +518,6 @@ export function VerifyCertificatePage() {
 
   const handleAttachArtworkForProof = useCallback(
     async (file: File) => {
-      const rawBytesPromise = file.arrayBuffer().then((buf) => new Uint8Array(buf));
       setAttachedRaster(null);
       setAttachedFallbackDataUrl(null);
       setAttachedFileName(null);
@@ -528,7 +526,7 @@ export function VerifyCertificatePage() {
       setWorkerProgress({ percent: 15, stage: 'decoding' });
       await triggerScannerSweep(async () => {
         try {
-          const rawBytes = await rawBytesPromise;
+          const rawBytes = await readImageBytes(file);
           const { raster } = await imageWorkerClient.decodeImage(rawBytes, (percent, stage) =>
             setWorkerProgress({ percent, stage }),
           );
@@ -626,7 +624,7 @@ export function VerifyCertificatePage() {
         } catch {
           rawName = rawHeaderName;
         }
-        const rawBytes = new Uint8Array(await blob.arrayBuffer());
+        const rawBytes = await readImageBytes(blob);
         if (!active) return;
 
         try {
@@ -894,7 +892,7 @@ export function VerifyCertificatePage() {
       return;
     }
     try {
-      const rawBytes = new Uint8Array(await file.arrayBuffer());
+      const rawBytes = await readImageBytes(file);
       const { raster: candidateRaster } = await imageWorkerClient.decodeImage(rawBytes);
       await assertArtworkSafeAsync({
         fileName: file.name,
@@ -1574,12 +1572,14 @@ export function VerifyCertificatePage() {
               <div className="min-w-0 space-y-1 text-xs sm:text-sm">
                 <div className="font-semibold">
                   {locale === 'ja'
-                    ? `作業データ検証済み (${srcBadge.projectFormat} / ${srcBadge.layerCount} レイヤー)`
-                    : `Verified Source Project (${srcBadge.projectFormat} / ${srcBadge.layerCount} Layers)`}
+                    ? `署名に記録された作業データ: ${srcBadge.projectFormat}`
+                    : `Source project declared by signer: ${srcBadge.projectFormat}`}
                 </div>
-                <div className="font-mono text-xs opacity-90 break-all">
-                  sourceCommitmentHash: {srcBadge.commitmentHashPrefix}…
-                </div>
+                {isAdvanced && (
+                  <div className="font-mono text-xs opacity-90 break-all">
+                    sourceCommitmentHash: {srcBadge.commitmentHashPrefix}…
+                  </div>
+                )}
               </div>
             </div>
           );
@@ -1758,7 +1758,7 @@ export function VerifyCertificatePage() {
             {result.manifest.creationMethod && (
               <div className="sm:col-span-2 ga-surface-subtle rounded-xl border ga-border px-3.5 py-2.5 space-y-1">
                 <div className="text-[11px] ga-text-muted">
-                  {locale === 'ja' ? '制作証明（制作方法）' : 'Creation Proof (Method)'}
+                  {locale === 'ja' ? '署名者が申告した制作方法' : 'Creation method declared by signer'}
                 </div>
                 <div className="text-xs sm:text-sm font-medium ga-text">
                   {formatCreationMethod(result.manifest.creationMethod)}
@@ -2100,7 +2100,7 @@ export function VerifyCertificatePage() {
         </section>
       )}
 
-      {hasV3SelfContainedMetadata && result.manifest && Boolean(0) && (
+      {isAdvanced && hasV3SelfContainedMetadata && result.manifest && (
         <section
           data-testid="verify-v3-metadata-card"
           className="ga-card rounded-2xl p-5 space-y-4"
@@ -2709,7 +2709,7 @@ export function VerifyCertificatePage() {
             {result.manifest.creationMethod && (
               <div className="sm:col-span-2 ga-surface-subtle rounded-xl border ga-border px-3.5 py-2.5 space-y-1">
                 <div className="text-[11px] ga-text-muted">
-                  {locale === 'ja' ? '制作証明（制作方法）' : 'Creation Proof (Method)'}
+                  {locale === 'ja' ? '署名者が申告した制作方法' : 'Creation method declared by signer'}
                 </div>
                 <div className="text-xs sm:text-sm font-medium ga-text">
                   {formatCreationMethod(result.manifest.creationMethod)}
@@ -2908,26 +2908,16 @@ function ArtworkLikeButton({ artworkIdHex, locale }: { artworkIdHex: string; loc
   const [count, setCount] = useState<number | null>(null);
   const [sending, setSending] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    void fetchArtworkLikeStatus(artworkIdHex).then(({ count: n, likedToday }) => {
-      if (!cancelled) {
-        if (likedToday) setLiked(true);
-        setCount(likedToday ? Math.max(n, 1) : n);
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [artworkIdHex]);
-
   const handleLike = async () => {
     if (liked || sending) return;
     setLiked(true);
     setCount((prev) => (prev ?? 0) + 1);
     setSending(true);
     try {
-      await publishArtworkLike(artworkIdHex);
+      if (await publishArtworkLike(artworkIdHex)) {
+        const { count: total } = await fetchArtworkLikeStatus(artworkIdHex);
+        setCount(Math.max(total, 1));
+      }
     } finally {
       setSending(false);
     }
@@ -2961,7 +2951,7 @@ function ArtworkLikeButton({ artworkIdHex, locale }: { artworkIdHex: string; loc
         }`}
         aria-hidden="true"
       />
-      <span>{count !== null ? count : '…'}</span>
+      {count !== null && <span>{count}</span>}
     </button>
   );
 }

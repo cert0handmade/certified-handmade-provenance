@@ -283,12 +283,7 @@ export async function verifyImageWithEmbeddedQr(params: {
   raster: CanonicalRaster;
   verification: VerificationResult;
 }> {
-  const rawBytes =
-    params.fileOrBytes instanceof Uint8Array
-      ? params.fileOrBytes
-      : new Uint8Array(await params.fileOrBytes.arrayBuffer());
-
-  const { raster, sourceFormat } = await decodeImageFileToCanonicalRgba8(rawBytes);
+  const { raster, sourceFormat } = await decodeImageFileToCanonicalRgba8(params.fileOrBytes);
   const qr = decodeQrFromCanonicalRaster(raster);
   if (!qr) {
     throw new Error('No readable Certified Handmade QR code found in this image.');

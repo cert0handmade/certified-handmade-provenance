@@ -243,25 +243,19 @@ export function extractRegionFromRaster(
   return { width: rw, height: rh, data: out };
 }
 
+export async function readImageBytes(fileOrBytes: Blob | Uint8Array): Promise<Uint8Array> {
+  const length = fileOrBytes instanceof Uint8Array ? fileOrBytes.byteLength : fileOrBytes.size;
+  if (length === 0) throw new Error('Empty image file');
+  if (length > MAX_FILE_BYTES) {
+    throw new Error(`File exceeds ${Math.round(MAX_FILE_BYTES / (1024 * 1024))} MB safety limit`);
+  }
+  return fileOrBytes instanceof Uint8Array ? fileOrBytes : new Uint8Array(await fileOrBytes.arrayBuffer());
+}
+
 export async function decodeImageFileToCanonicalRgba8(
   fileOrBytes: File | Blob | Uint8Array,
 ): Promise<{ raster: CanonicalRaster; sourceFormat: 'png' | 'browser-raster' }> {
-  let bytes: Uint8Array;
-  if (fileOrBytes instanceof Uint8Array) {
-    bytes = fileOrBytes;
-  } else {
-    if (fileOrBytes.size > MAX_FILE_BYTES) {
-      throw new Error(`File exceeds ${Math.round(MAX_FILE_BYTES / (1024 * 1024))} MB safety limit`);
-    }
-    bytes = new Uint8Array(await fileOrBytes.arrayBuffer());
-  }
-
-  if (bytes.byteLength === 0) {
-    throw new Error('Empty image file');
-  }
-  if (bytes.byteLength > MAX_FILE_BYTES) {
-    throw new Error(`File exceeds ${Math.round(MAX_FILE_BYTES / (1024 * 1024))} MB safety limit`);
-  }
+  const bytes = await readImageBytes(fileOrBytes);
 
   if (hasPngSignature(bytes)) {
     return {

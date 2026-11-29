@@ -1,30 +1,90 @@
+import { writeFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-
-// Minimal valid 2x2 RGBA PNG (base64)
-const TINY_PNG_BASE64 =
-  'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEklEQVR42mP8z8BQz0AEYBxVSF+FABJADveWkH6oAAAAAElFTkSuQmCC';
+import { buildWorkingProjectPsd } from '../helpers/artworkFixtures';
+import { createVerifiedKey } from '../helpers/keyOnboarding';
 
 test.describe('GalleryDeck (/gallerydeck)', () => {
+  test('in-image signing keeps proof data local by default', async ({ page }, testInfo) => {
+    const relayConnections: string[] = [];
+    await page.routeWebSocket('wss://**', (socket) => {
+      relayConnections.push(socket.url());
+      void socket.close();
+    });
+    await page.goto('/?hl=en');
+    await page.getByTestId('cookie-reject-btn').click();
+    await createVerifiedKey(page, testInfo, 'Private Studio');
+    await page.getByTestId('simple-keys-start-btn').click();
+    const projectPath = testInfo.outputPath('local-study.psd');
+    writeFileSync(projectPath, buildWorkingProjectPsd());
+    await page.getByTestId('gallerydeck-file-input').setInputFiles(projectPath);
+    await page.getByTestId('certify-modal-author-input').fill('Private Studio');
+    await page.getByTestId('certify-modal-title-input').fill('Local Study');
+    await page.getByTestId('certify-modal-next-placement-btn').click();
+    const [signed] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByTestId('qr-placement-confirm-btn').click(),
+    ]);
+    expect(signed.suggestedFilename()).toMatch(/\.png$/);
+    expect(relayConnections).toEqual([]);
+  });
+
+  test('imported artwork cannot be signed before key backup confirmation', async ({ page }, testInfo) => {
+    await page.goto('/gallerydeck?hl=en');
+    await page.getByTestId('cookie-reject-btn').click();
+    const projectPath = testInfo.outputPath('ink-study.psd');
+    writeFileSync(projectPath, buildWorkingProjectPsd());
+    await page.getByTestId('gallerydeck-file-input').setInputFiles(projectPath);
+    await page.getByTestId('certify-modal-author-input').fill('Studio Example');
+    await page.getByTestId('certify-modal-title-input').fill('Ink Study');
+    await page.getByTestId('certify-modal-qrmode-outer-border').click();
+    await page.getByTestId('certify-modal-confirm-outer-btn').click();
+    await expect(page.getByTestId('gallerydeck-backup-gate-cta')).toHaveAttribute('href', '/keys');
+  });
+
   test('renders empty state, imports artwork, navigates with keyboard, certifies, and exports/restores .chdeck', async ({
     page,
-  }) => {
-    await page.goto('/gallerydeck');
+  }, testInfo) => {
+    await page.goto('/keys?hl=en');
+    await page.getByTestId('cookie-reject-btn').click();
+    await page.getByTestId('header-mode-toggle-advanced').click();
+    await page.getByTestId('keygen-label').fill('GalleryDeck Test Key');
+    await page.getByTestId('keygen-passphrase').fill('gallery-test-passphrase');
+    await page.getByTestId('keygen-passphrase-confirm').fill('gallery-test-passphrase');
+    await page.getByTestId('keygen-submit').click();
+    await expect(page.getByTestId('keys-unbacked-alert')).toBeVisible();
+    const backupPromise = page.waitForEvent('download');
+    await page.getByTestId('download-pending-backup').click();
+    const backup = await backupPromise;
+    expect(backup.suggestedFilename()).toMatch(/\.chkey\.json$/);
+    const backupPath = testInfo.outputPath('gallery.chkey.json');
+    await backup.saveAs(backupPath);
+    await page.getByTestId('header-mode-toggle-simple').click();
+    await page.locator('#simple-verify-pass').fill('gallery-test-passphrase');
+    await page.getByTestId('simple-keys-verify-file-input').setInputFiles(backupPath);
+    await page.getByTestId('simple-keys-verify-btn').click();
+    await expect(page.getByTestId('simple-keys-start-btn')).toBeVisible();
 
-    // Dismiss cookie banner if present
-    const acceptBtn = page.getByRole('button', { name: /accept|ok|agree|同意/i });
-    if (await acceptBtn.isVisible().catch(() => false)) {
-      await acceptBtn.click();
-    }
+    await page.goto('/gallerydeck?hl=en');
 
     await expect(page.getByTestId('gallerydeck-page')).toBeVisible();
     await expect(page.getByTestId('gallerydeck-empty-state')).toBeVisible();
 
-    // Import two PNG artworks
-    const pngBuffer = Buffer.from(TINY_PNG_BASE64, 'base64');
-    await page.getByTestId('gallerydeck-file-input').setInputFiles([
-      { name: 'alpha-sketch.png', mimeType: 'image/png', buffer: pngBuffer },
-      { name: 'beta-illustration.png', mimeType: 'image/png', buffer: pngBuffer },
-    ]);
+    // Import native artwork, then dismiss the automatic certification prompt to browse.
+    const projects = ['alpha-sketch.psd', 'beta-illustration.psd'].map((name) => {
+      const projectPath = testInfo.outputPath(name);
+      writeFileSync(projectPath, buildWorkingProjectPsd());
+      return projectPath;
+    });
+    const input = page.getByTestId('gallerydeck-file-input');
+    if (await input.getAttribute('multiple') === null) {
+      for (const project of projects.toReversed()) {
+        await input.setInputFiles(project);
+        await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+      }
+    } else {
+      await input.setInputFiles(projects);
+      await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    }
 
     await expect(page.getByTestId('gallerydeck-carousel')).toBeVisible();
     await expect(page.getByTestId('gallerydeck-card-0')).toHaveAttribute('data-focused', 'true');
@@ -42,6 +102,10 @@ test.describe('GalleryDeck (/gallerydeck)', () => {
 
     // Certify Now via existing Ed25519 + QR pipeline
     await page.getByTestId('gallerydeck-certify-btn').click();
+    await page.getByTestId('certify-modal-author-input').fill('Studio Example');
+    await page.getByTestId('certify-modal-title-input').fill('Beta Illustration');
+    await page.getByTestId('certify-modal-qrmode-outer-border').click();
+    await page.getByTestId('certify-modal-confirm-outer-btn').click();
     await expect(page.getByTestId('detail-status-signed')).toBeVisible({ timeout: 15_000 });
 
     // Verify signed artwork
@@ -52,7 +116,8 @@ test.describe('GalleryDeck (/gallerydeck)', () => {
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('gallerydeck-detail-drawer')).toBeHidden();
 
-    // Open Storage & Sync modal and verify export/import controls
+    // Portable archives are exposed in Advanced mode.
+    await page.getByTestId('header-mode-toggle-advanced').click();
     await page.getByTestId('gallerydeck-open-sync-btn').click();
     await expect(page.getByTestId('gallerydeck-sync-modal')).toBeVisible();
 
@@ -60,5 +125,9 @@ test.describe('GalleryDeck (/gallerydeck)', () => {
     await page.getByTestId('gallerydeck-export-archive-btn').click();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/\.chdeck$/);
+    const archivePath = testInfo.outputPath('gallery.chdeck');
+    await download.saveAs(archivePath);
+    await page.getByTestId('gallerydeck-archive-file-input').setInputFiles(archivePath);
+    await expect(page.getByTestId('gallerydeck-toast')).toContainText(/restored/i);
   });
 });

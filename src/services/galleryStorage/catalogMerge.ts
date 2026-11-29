@@ -202,6 +202,27 @@ export function serializeChdeckArchive(
   return JSON.stringify(archive, null, 2);
 }
 
+/** Plan archive restoration without ever writing to an existing local blob key. */
+export function prepareChdeckRestore(local: GalleryDeckCatalog, archive: GalleryDeckArchive) {
+  const localById = new Map(local.items.map((item) => [item.id, item]));
+  // Backup references are local to the exporting device, not valid write targets.
+  const incoming = { ...archive.catalog, items: archive.catalog.items.map((item) => ({
+    ...item,
+    blobRef: undefined,
+  })) };
+  const catalog = mergeCatalogs(local, incoming);
+  const assets: Array<{ key: string; mimeType: string; base64: string }> = [];
+  catalog.items = catalog.items.map((item) => {
+    if (item.deleted || item === localById.get(item.id) || !archive.assets ||
+        !Object.hasOwn(archive.assets, item.id)) return item;
+    const asset = archive.assets[item.id];
+    const key = `blob:${crypto.randomUUID()}`;
+    assets.push({ key, ...asset });
+    return { ...item, blobRef: key };
+  });
+  return { catalog, assets };
+}
+
 export function parseChdeckArchive(rawJson: string): GalleryDeckArchive {
   const parsed = JSON.parse(rawJson) as unknown;
   if (!isPlainRecord(parsed)) {
@@ -210,7 +231,7 @@ export function parseChdeckArchive(rawJson: string): GalleryDeckArchive {
   // Support importing either a full .chdeck archive or a plain gallerydeck-catalog.json
   if (parsed.format === 'chdeck-v1' && parsed.catalog) {
     const catalog = validateCatalog(parsed.catalog);
-    const assets: Record<string, { mimeType: string; base64: string }> = {};
+    const assets: NonNullable<GalleryDeckArchive['assets']> = Object.create(null);
     if (isPlainRecord(parsed.assets)) {
       for (const [key, val] of Object.entries(parsed.assets)) {
         if (

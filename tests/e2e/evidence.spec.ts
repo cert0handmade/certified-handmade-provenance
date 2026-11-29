@@ -1,20 +1,7 @@
 import fs from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
-import { encode as encodePng } from 'fast-png';
-
-function buildSamplePng(width = 160, height = 120): Buffer {
-  const data = new Uint8Array(width * height * 4);
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const i = (y * width + x) * 4;
-      data[i] = (x * 7 + y) & 0xff;
-      data[i + 1] = (x * 3 + y * 5) & 0xff;
-      data[i + 2] = (x + y * 9) & 0xff;
-      data[i + 3] = 255;
-    }
-  }
-  return Buffer.from(encodePng({ width, height, data, depth: 8, channels: 4 }));
-}
+import { buildIllustrationPng, buildWorkingProjectPsd } from '../helpers/artworkFixtures';
+import { createVerifiedKey } from '../helpers/keyOnboarding';
 
 async function enableAdvancedMode(page: Page): Promise<void> {
   await page.getByTestId('header-mode-toggle-advanced').click();
@@ -51,9 +38,10 @@ test.describe('Protocol v3 Self-Contained Metadata, Profiles, Creation Evidence 
 
     await page.goto('/');
     await page.getByTestId('cookie-reject-btn').click();
+    await createVerifiedKey(page, testInfo, 'Evidence Test Key');
 
     const artPath = testInfo.outputPath('detail-art.png');
-    fs.writeFileSync(artPath, buildSamplePng());
+    fs.writeFileSync(artPath, buildIllustrationPng());
 
     const sketchPath = testInfo.outputPath('rough-sketch.kra');
     fs.writeFileSync(sketchPath, Buffer.from('KRITA-SKETCH-EVIDENCE-TEST-PAYLOAD-123456'));
@@ -61,12 +49,14 @@ test.describe('Protocol v3 Self-Contained Metadata, Profiles, Creation Evidence 
     const wrongFilePath = testInfo.outputPath('wrong-file.png');
     fs.writeFileSync(wrongFilePath, Buffer.from('NOT-THE-RECORDED-SKETCH'));
 
-    // 1. Open /create -> enable Advanced Mode -> generate quick key -> upload image -> inspect live QR sizing card
+    // 1. Open /create -> enable Advanced Mode -> upload image and project -> inspect live QR sizing card
     await page.goto('/create');
     await enableAdvancedMode(page);
-    await page.getByTestId('create-quick-keygen').click();
-    await expect(page.getByTestId('create-key-select')).toBeVisible();
     await page.getByTestId('create-image-input').setInputFiles(artPath);
+    const projectPath = testInfo.outputPath('detail-art.psd');
+    fs.writeFileSync(projectPath, buildWorkingProjectPsd());
+    await page.getByTestId('create-source-project-input').setInputFiles(projectPath);
+    await expect(page.getByTestId('source-project-verified-badge')).toBeVisible();
     await expect(page.getByTestId('create-qr-sizing-card')).toBeVisible();
 
     // Expand Author, Artwork, Profile & Policy panel with multilingual & XSS-probe strings
@@ -109,7 +99,6 @@ test.describe('Protocol v3 Self-Contained Metadata, Profiles, Creation Evidence 
 
     // Check mobile viewport (375x667) horizontal overflow while expanded on /create
     await page.setViewportSize({ width: 375, height: 667 });
-    await page.waitForTimeout(80);
     const createOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
@@ -154,14 +143,20 @@ test.describe('Protocol v3 Self-Contained Metadata, Profiles, Creation Evidence 
     // 3. Attach ONLY the signed PNG (no .chmevidence) -> Protocol v3 self-contained QR metadata & Mode C verification!
     await page.getByTestId('verify-image-input').setInputFiles(signedPngPath);
     await expect(page.getByTestId('status-signature')).toContainText('Valid');
-    await expect(page.getByTestId('verify-simple-verdict')).toHaveAttribute('data-verdict','pass');
+    await page.getByTestId('header-mode-toggle-simple').click();
+    await expect(page.getByTestId('verify-simple-verdict')).toHaveAttribute('data-verdict', 'pass');
+    const projectClaim = page.getByTestId('verify-source-project-badge');
+    await expect(projectClaim).toContainText('Source project declared by signer: PSD');
+    await expect(projectClaim).not.toContainText('sourceCommitmentHash');
+    await enableAdvancedMode(page);
+    await expect(projectClaim).toContainText('sourceCommitmentHash');
     await expect(page.getByTestId('verify-standalone-evidence-error')).toHaveCount(0);
     await expect(page.getByTestId('verify-artwork-details-panel')).toHaveCount(0);
 
     const v3Card = page.getByTestId('verify-v3-metadata-card');
     await expect(v3Card).toBeVisible();
-    await expect(page.getByTestId('verify-v3-description')).toContainText('<img src=x onerror=alert(2)>');
-    await expect(page.getByTestId('verify-v3-website')).toHaveAttribute(
+    await expect(v3Card.getByTestId('verify-v3-description')).toContainText('<img src=x onerror=alert(2)>');
+    await expect(v3Card.getByTestId('verify-v3-website')).toHaveAttribute(
       'href',
       'https://certified-handmade.com/',
     );
@@ -177,9 +172,12 @@ test.describe('Protocol v3 Self-Contained Metadata, Profiles, Creation Evidence 
     await expect(page.getByTestId('verify-v3-evidence-mismatched-files')).toContainText(
       'wrong-file.png',
     );
-    await page.getByTestId('verify-local-evidence-files-input').setInputFiles(sketchPath);
+    await page.getByTestId('verify-local-evidence-files-input').setInputFiles([projectPath, sketchPath]);
     await expect(page.getByTestId('verify-v3-evidence-mismatched-files')).toHaveCount(0);
-    await expect(page.getByTestId('verify-v3-evidence-record-0')).toContainText('Hash verified');
+    for (const name of ['detail-art.psd', 'rough-sketch.kra']) {
+      const record = v3Card.getByRole('listitem').filter({ hasText: name });
+      await expect(record).toContainText('Hash verified');
+    }
 
     // Clear supplied files and test Mode B + Mode C with .chmevidence extension
     await page.getByTestId('verify-clear-local-files-btn').click();
@@ -218,7 +216,6 @@ test.describe('Protocol v3 Self-Contained Metadata, Profiles, Creation Evidence 
 
     // Check mobile viewport overflow on /verify with rich details open
     await page.setViewportSize({ width: 375, height: 667 });
-    await page.waitForTimeout(80);
     const verifyOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );

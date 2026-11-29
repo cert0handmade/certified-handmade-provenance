@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { MAX_FILE_BYTES } from '../../src/core/image/pngCodec';
 import {
   base64UrlEncode,
   computePublicKeyFingerprint,
@@ -59,6 +60,13 @@ async function makeTestAuthorKey(seedHex: string, label = 'Test Artist'): Promis
 }
 
 describe('End-to-end signing, QR burning, PNG encoding, QR decoding & verification', () => {
+  it('checks the image size before reading the file into memory', async () => {
+    const file = new Blob();
+    vi.spyOn(file, 'size', 'get').mockReturnValue(MAX_FILE_BYTES + 1);
+    const read = vi.spyOn(file, 'arrayBuffer').mockResolvedValue(new ArrayBuffer(0));
+    await expect(verifyImageWithEmbeddedQr({ fileOrBytes: file })).rejects.toThrow(/50 MB safety limit/);
+    expect(read).not.toHaveBeenCalled();
+  });
   const seedHex = '9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60';
   const otherSeedHex = '4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb';
 
