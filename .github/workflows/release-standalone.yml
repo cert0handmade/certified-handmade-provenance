@@ -152,7 +152,10 @@ jobs:
           CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o ../../release/chm-verify-darwin-arm64 .
           CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o ../../release/chm-verify-darwin-amd64 .
           cd ../..
-          cp tools/chm-verify.mjs release/chm-verify.mjs
+          # Bundle the Node verifier so the published chm-verify.mjs runs with zero npm
+          # dependencies (no node_modules needed next to the download).
+          npx --no-install rolldown tools/chm-verify.mjs --format esm --platform node --file release/chm-verify.mjs
+          test -s release/chm-verify.mjs
 
       - name: Write pinned self-test proof tokens
         run: |
@@ -353,8 +356,8 @@ jobs:
           chmod +x ./certified-handmade-darwin-arm64 ./certified-handmade-darwin-amd64 ./chm-verify-darwin-arm64 ./chm-verify-darwin-amd64
           file -b ./certified-handmade-darwin-arm64 > "$work/file-arm64.txt"
           file -b ./certified-handmade-darwin-amd64 > "$work/file-amd64.txt"
-          grep -q 'Mach-O 64-bit arm64' "$work/file-arm64.txt"
-          grep -q 'Mach-O 64-bit x86_64' "$work/file-amd64.txt"
+          grep -q 'Mach-O 64-bit.*arm64' "$work/file-arm64.txt"
+          grep -q 'Mach-O 64-bit.*x86_64' "$work/file-amd64.txt"
 
           "$BIN" --version
           "$BIN" --no-browser --port="$SMOKE_PORT" > "$work/server.log" 2>&1 &
@@ -472,6 +475,9 @@ jobs:
           } finally {
             if ($proc -and -not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
           }
+
+          # The tampered-proof assertion intentionally ran a native command with exit code 1.
+          exit 0
 
       - name: Summarise verified platform
         if: always()

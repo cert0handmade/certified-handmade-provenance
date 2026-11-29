@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.3.3] - 2026-11-30
 
 ### Added
-- Standalone (offline) Edition releases now ship the independent offline verifiers as first-class assets: `chm-verify` built for Linux (`amd64`/`arm64`), Windows (`amd64`) and macOS (`arm64`/`amd64`), plus the dependency-free Node.js verifier `chm-verify.mjs`.
+- Standalone (offline) Edition releases now ship the independent offline verifiers as first-class assets: `chm-verify` built for Linux (`amd64`/`arm64`), Windows (`amd64`) and macOS (`arm64`/`amd64`), plus the self-contained (bundled) Node.js verifier `chm-verify.mjs`, which runs with no `node_modules` next to it.
 - `release-standalone.yml` now gates publication on real execution on Ubuntu, Windows and macOS: `SHA256SUMS.txt` verification, the embedded SPA served over loopback on `127.0.0.1:43777`, CSP / `X-Frame-Options` / `X-Content-Type-Options` / `Referrer-Policy` headers, path-traversal and DNS-rebinding rejection, and the native verifier accepting pinned valid v1/v3 proofs while rejecting a tampered proof with exit code `1`.
 - The release build proves byte-identical rebuilds of every binary and archive, asserts archive layout and executable modes, verifies ELF / Mach-O / PE formats, and publishes release notes generated from the verified checksum manifest.
 - Documented Protocol v3 `key 18` (`tags`) in `SPEC.md` and `docs/CHM-COMPACT-PROOF-V3.md`, including the 1..15 entry, 48-byte, leading-`#`, and non-empty constraints.
