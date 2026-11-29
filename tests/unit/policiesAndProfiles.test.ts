@@ -144,6 +144,16 @@ describe('Policy Presets & Multi-Profile Management', () => {
     expect(trySanitizeProfileUrl('example.com/artist')).toBe('https://example.com/artist');
     expect(inferSnsPlatformFromUrl('https://bsky.app/profile/yomi.bsky.social')).toBe('bluesky');
     expect(inferSnsPlatformFromUrl('https://skeb.jp/@yomi')).toBe('skeb');
+    expect(inferSnsPlatformFromUrl('https://x.com/yomi')).toBe('x');
+    expect(inferSnsPlatformFromUrl('https://www.pixiv.net/users/1')).toBe('pixiv');
+    expect(inferSnsPlatformFromUrl('https://mastodon.art/@yomi')).toBe('mastodon');
+    expect(inferSnsPlatformFromUrl('https://mstdn.jp/@yomi')).toBe('mastodon');
+    // Regression (js/incomplete-url-substring-sanitization): a URL that merely
+    // contains a platform name must not be inferred as that platform.
+    expect(inferSnsPlatformFromUrl('https://example.invalid/?next=https://x.com/yomi')).toBe('custom');
+    expect(inferSnsPlatformFromUrl('https://x.com.attacker.invalid/yomi')).toBe('custom');
+    expect(inferSnsPlatformFromUrl('https://evil-pixiv.net/users/1')).toBe('custom');
+    expect(inferSnsPlatformFromUrl('javascript:alert(1)')).toBe('custom');
 
     const p1 = await saveAuthorProfile({
       profileName: 'Main Commercial Pen Name',

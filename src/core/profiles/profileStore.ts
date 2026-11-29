@@ -2,6 +2,11 @@ import { base64UrlEncode, bytesToHex, sha256Sync } from '../crypto/sha256';
 import type { CreatorProfileLink, PolicySignal } from '../manifest/types';
 import type { VaultTombstoneRecord } from '../policies/policyStore';
 import {
+  hostFirstLabel,
+  hostMatchesAnyDomain,
+  parseHostname,
+} from '../security/hostMatch';
+import {
   type CreatorProfileDefaultsRecord,
   STORE_CREATOR_PROFILES,
   STORE_VAULT_TOMBSTONES,
@@ -69,25 +74,45 @@ export function trySanitizeProfileUrl(rawUrl: string | undefined): string | unde
   }
 }
 
+/**
+ * Trusted platform domains, matched against parsed hostnames only. Subdomains
+ * match (`accounts.pixiv.net`), lookalikes never do (`evil-pixiv.net`).
+ */
+const SNS_PLATFORM_DOMAINS: ReadonlyArray<{ platform: SnsPlatformId; domains: readonly string[] }> = [
+  { platform: 'x', domains: ['x.com', 'twitter.com'] },
+  { platform: 'bluesky', domains: ['bsky.app'] },
+  { platform: 'pixiv', domains: ['pixiv.net'] },
+  { platform: 'skeb', domains: ['skeb.jp'] },
+  { platform: 'booth', domains: ['booth.pm'] },
+  { platform: 'vgen', domains: ['vgen.co'] },
+  {
+    platform: 'mastodon',
+    domains: ['mastodon.social', 'mstdn.jp', 'pawoo.net', 'baraag.net', 'fedibird.com'],
+  },
+  { platform: 'misskey', domains: ['nijimiss.moe', 'sushi.ski'] },
+  { platform: 'nostr', domains: ['njump.me', 'snort.social', 'primal.net'] },
+  { platform: 'furaffinity', domains: ['furaffinity.net'] },
+  { platform: 'deviantart', domains: ['deviantart.com'] },
+  { platform: 'tumblr', domains: ['tumblr.com'] },
+  { platform: 'instagram', domains: ['instagram.com'] },
+  { platform: 'youtube', domains: ['youtube.com', 'youtu.be'] },
+  { platform: 'github', domains: ['github.com'] },
+];
+
 export function inferSnsPlatformFromUrl(url: string): SnsPlatformId {
-  const lower = url.toLowerCase();
-  if (lower.includes('x.com/') || lower.includes('twitter.com/')) return 'x';
-  if (lower.includes('bsky.app/')) return 'bluesky';
-  if (lower.includes('pixiv.net/')) return 'pixiv';
-  if (lower.includes('skeb.jp/')) return 'skeb';
-  if (lower.includes('booth.pm/')) return 'booth';
-  if (lower.includes('vgen.co/')) return 'vgen';
-  if (lower.includes('mastodon')) return 'mastodon';
-  if (lower.includes('misskey')) return 'misskey';
-  if (lower.includes('njump.me/') || lower.includes('snort.social/') || lower.includes('primal.net/')) {
-    return 'nostr';
+  const host = parseHostname(url);
+  if (!host) return 'custom';
+
+  for (const entry of SNS_PLATFORM_DOMAINS) {
+    if (hostMatchesAnyDomain(host, entry.domains)) return entry.platform;
   }
-  if (lower.includes('furaffinity.net/')) return 'furaffinity';
-  if (lower.includes('deviantart.com/')) return 'deviantart';
-  if (lower.includes('tumblr.com')) return 'tumblr';
-  if (lower.includes('instagram.com/')) return 'instagram';
-  if (lower.includes('youtube.com/') || lower.includes('youtu.be/')) return 'youtube';
-  if (lower.includes('github.com/')) return 'github';
+
+  // Self-hosted and platform-named fediverse instances: `mastodon.art`,
+  // `misskey.design`, ... — the whole first label must match exactly.
+  const firstLabel = hostFirstLabel(host);
+  if (firstLabel === 'mastodon') return 'mastodon';
+  if (firstLabel === 'misskey') return 'misskey';
+
   return 'custom';
 }
 

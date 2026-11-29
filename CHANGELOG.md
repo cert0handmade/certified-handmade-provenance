@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - QR "not found" verification failures now show the QR-specific plain-language message instead of the generic image-decode error.
 - WCAG 2.1 AA contrast on sponsor links, active workspace navigation, and pending three-step progress labels; axe-core E2E audits pass again on all primary routes.
 - E2E flows now assert the correct Simple vs Advanced result surface, verify the downloaded signed PNG offline, and cover the reduced-motion homepage in Advanced Mode.
+- Cleared every open CodeQL code-scanning alert: SNS platform inference and support-link labels now compare parsed hostnames against whole-label domain matches (`src/core/security/hostMatch.ts`) instead of URL substrings, so lookalike and embedded hosts are never misclassified; Google Drive `q` values are built by `src/core/google/driveQuery.ts`, which escapes backslashes before quotes so a value ending in `\` can no longer terminate the query literal early.
 
 ## [1.3.2] - 2026-11-28
 

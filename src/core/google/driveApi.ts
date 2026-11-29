@@ -1,4 +1,5 @@
 import { GOOGLE_DRIVE_API_BASE, GOOGLE_DRIVE_UPLOAD_BASE } from './config';
+import { appPropertyClause, driveParentsClause } from './driveQuery';
 
 export const DRIVE_FOLDER_NAME = 'Certified Handmade';
 export const DRIVE_FOLDER_MIME = 'application/vnd.google-apps.folder';
@@ -220,9 +221,9 @@ export class GoogleDriveClient {
     folderId: string;
     vaultId?: string;
   }): Promise<DriveFileMetadata[]> {
-    let q = `'${params.folderId.replace(/'/g, "\\'")}' in parents and trashed=false and appProperties has { key='chmApp' and value='${CHM_APP_PROPERTY_VALUE}' }`;
+    let q = `${driveParentsClause(params.folderId)} and trashed=false and ${appPropertyClause('chmApp', CHM_APP_PROPERTY_VALUE)}`;
     if (params.vaultId) {
-      q += ` and appProperties has { key='chmVaultId' and value='${params.vaultId.replace(/'/g, "\\'")}' }`;
+      q += ` and ${appPropertyClause('chmVaultId', params.vaultId)}`;
     }
     return this.listAppFiles({
       accessToken: params.accessToken,

@@ -8,6 +8,7 @@ import type { InImageQrStyle } from '../../core/image/inImageQr';
 import { LICENSE_DEFINITIONS } from '../../core/manifest/types';
 import type { CompactSnsLink, CreationMethod, CreatorProfileLink, LicenseId } from '../../core/manifest/types';
 import { validateTrustedSnsUrl, validateTrustedWebsiteUrl } from '../../core/security/urlGuard';
+import { supportPlatformLabel } from './supportPlatforms';
 import { inspectAuthorName } from '../../core/security/authorNameGuard';
 import { useI18n } from '../../i18n/context';
 import type { GalleryArtworkItem } from '../../types/gallerydeck';
@@ -224,35 +225,7 @@ function InImageQrPlacementModalBody({
       .filter((s) => s.length > 0)
       .slice(0, 4);
     if (urls.length === 0) return undefined;
-    return urls.map((url) => {
-      try {
-        const host = new URL(url).hostname.toLowerCase().replace(/^www\./, '');
-        if (host.includes('ko-fi.com')) return { url, label: 'Ko-fi' };
-        if (host.includes('patreon.com')) return { url, label: 'Patreon' };
-        if (host.includes('subscribestar.')) return { url, label: 'SubscribeStar' };
-        if (host.includes('fanbox.cc')) return { url, label: 'FANBOX' };
-        if (host.includes('fantia.jp')) return { url, label: 'Fantia' };
-        if (host.includes('booth.pm')) return { url, label: 'BOOTH' };
-        if (host.includes('skeb.jp')) return { url, label: 'Skeb' };
-        if (host.includes('skima.jp')) return { url, label: 'SKIMA' };
-        if (host.includes('coconala.com')) return { url, label: 'ココナラ' };
-        if (host.includes('tsunagu.cloud')) return { url, label: 'つなぐ' };
-        if (host.includes('ci-en.')) return { url, label: 'Ci-en' };
-        if (host.includes('dlsite.com')) return { url, label: 'DLsite' };
-        if (host.includes('suzuri.jp')) return { url, label: 'SUZURI' };
-        if (host.includes('vgen.co')) return { url, label: 'VGen' };
-        if (host.includes('buymeacoffee.com')) return { url, label: 'Buy Me a Coffee' };
-        if (host.includes('gumroad.com')) return { url, label: 'Gumroad' };
-        if (host.includes('boosty.to')) return { url, label: 'Boosty' };
-        if (host.includes('throne.com')) return { url, label: 'Throne' };
-        if (host.includes('artistree.io')) return { url, label: 'Artistree' };
-        if (host.includes('ofuse.me')) return { url, label: 'OFUSE' };
-        if (host.includes('doneru.jp')) return { url, label: 'Doneru' };
-        return { url, label: 'Support' };
-      } catch {
-        return { url, label: 'Support' };
-      }
-    });
+    return urls.map((url) => ({ url, label: supportPlatformLabel(url) }));
   };
 
   const parseTags = (raw: string): string[] | undefined => {
