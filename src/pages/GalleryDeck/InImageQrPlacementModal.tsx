@@ -449,6 +449,7 @@ function InImageQrPlacementModalBody({
               onChange={(event) => {
                 const enabled = event.target.checked;
                 setBorderless(enabled);
+                if (enabled) setQrStyle('modules-dark');
                 handleBoxSizeChange(Math.min(minDim, enabled ? MIN_GALLERY_BORDERLESS_QR_PX : MIN_GALLERY_CAMERA_QR_PX));
               }} />
             <span>{isJa ? '小型・フチなし（明るい無地の背景向け）' : 'Small, borderless QR (use on a plain light background)'}</span>
@@ -932,9 +933,17 @@ function InImageQrPlacementModalBody({
                 <select
                   id="certify-modal-qr-style"
                   value={qrStyle}
-                  onChange={(e) => setQrStyle(e.target.value as InImageQrStyle)}
+                  onChange={(e) => {
+                    const next = e.target.value as InImageQrStyle;
+                    setQrStyle(next);
+                    // A plate style and borderless are mutually exclusive; make the
+                    // toggle reflect the choice instead of silently ignoring it.
+                    if (borderless && (next === 'frosted-light' || next === 'frosted-dark')) {
+                      setBorderless(false);
+                      handleBoxSizeChange(Math.min(minDim, MIN_GALLERY_CAMERA_QR_PX));
+                    }
+                  }}
                   data-testid="qr-placement-style-select"
-                   disabled={borderless}
                   className="w-full rounded-xl border border-sky-400/30 bg-[#04142b]/90 px-3 py-2 text-xs sm:text-sm text-white focus:border-sky-400 focus:outline-none"
                 >
                   <option value="frosted-light">
@@ -1037,6 +1046,7 @@ function InImageQrPlacementModalBody({
                         boxSize,
                         opacity: opacityPct / 100,
                         style: qrStyle,
+                        borderless,
                       },
                     })
                   }

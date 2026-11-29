@@ -1,8 +1,9 @@
 import { mockProofRelays } from '../helpers/mockProofRelays';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { buildWorkingProjectPsd } from '../helpers/artworkFixtures';
 import { createVerifiedKey } from '../helpers/keyOnboarding';
+import { decodePngToCanonicalRgba8 } from '../../src/core/image/pngCodec';
 
 test.beforeEach(async ({ context }) => { await mockProofRelays(context); });
 
@@ -30,6 +31,14 @@ test.describe('GalleryDeck (/gallerydeck)', () => {
     expect(proofStore.size).toBeGreaterThanOrEqual(2);
     const path = testInfo.outputPath('minimum-qr.png');
     await signed.saveAs(path);
+    const raster = decodePngToCanonicalRgba8(new Uint8Array(readFileSync(path)));
+    let whitePixels = 0;
+    for (let i = 0; i < raster.data.length; i += 4) {
+      if (raster.data[i] === 255 && raster.data[i + 1] === 255 && raster.data[i + 2] === 255) whitePixels += 1;
+    }
+    // A bordered QR paints an opaque plate; the borderless mode must not.
+    if (borderless) expect(whitePixels).toBeLessThan(2000);
+    else expect(whitePixels).toBeGreaterThan(10000);
     await page.goto('/verify?hl=en');
     await page.getByTestId('verify-image-input').setInputFiles(path);
     await expect(page.getByTestId('verify-simple-verdict')).toHaveAttribute('data-verdict', 'pass');
