@@ -189,9 +189,9 @@ export function recommendInImageBoxSize(params: {
 }
 
 export const CAMERA_QR_QUIET_MODULES = 4;
-export const BORDERLESS_QR_MIN_OPACITY = 0.6;
-export const BORDERLESS_QR_MAX_OPACITY = 0.85;
-export const BORDERLESS_QR_DEFAULT_OPACITY = 0.85;
+// A baked borderless QR always sits at half opacity: it stays legible but is
+// entangled with the artwork, so cropping it out also destroys its edges.
+export const BORDERLESS_QR_OPACITY = 0.5;
 export const CAMERA_QR_MIN_MODULE_PX = 4;
 
 export function minimumCameraQrBoxSize(qrModules: number, borderless = false): number {
@@ -216,9 +216,8 @@ export function fitCameraQrOverlay(
     quietZoneModules: CAMERA_QR_QUIET_MODULES,
     ...(options.borderless
       ? {
-          // Never fully opaque: a baked QR keeps blending with the art (anti-copy,
-          // and no hard-edged plate that can be cropped out). 60–85% still decodes.
-          opacity: Math.min(BORDERLESS_QR_MAX_OPACITY, Math.max(BORDERLESS_QR_MIN_OPACITY, options.opacity)),
+          // Never fully opaque: a baked QR keeps blending with the art (anti-copy).
+          opacity: BORDERLESS_QR_OPACITY,
           style: options.style === 'modules-light' ? 'modules-light' as const : 'modules-dark' as const,
         }
       : compact ? { opacity: 1, style: 'frosted-light' as const } : {}),
@@ -257,7 +256,7 @@ export function autoQrContrast(backgroundLuma: number): AutoQrContrast {
   // Dark art gets light modules; light art keeps dark modules.
   const style: InImageQrStyle = backgroundLuma < 128 ? 'modules-light' : 'modules-dark';
   // Never fully opaque: a baked QR keeps blending with the art.
-  return { style, opacity: BORDERLESS_QR_DEFAULT_OPACITY, backgroundLuma };
+  return { style, opacity: BORDERLESS_QR_OPACITY, backgroundLuma };
 }
 
 export function clampInImageQrOptions(
