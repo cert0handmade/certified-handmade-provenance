@@ -12,11 +12,12 @@ export interface QrMatrix {
 export function generateQrMatrix(
   text: string,
   errorCorrectionLevel: QrErrorCorrectionLevel = 'M',
+  byteMode = false,
 ): QrMatrix {
   if (!text || text.length === 0) {
     throw new Error('QR payload text must be non-empty');
   }
-  const qr = QRCode.create(text, {
+  const qr = QRCode.create(byteMode ? [{ data: new TextEncoder().encode(text), mode: 'byte' }] : text, {
     errorCorrectionLevel,
   });
   return {

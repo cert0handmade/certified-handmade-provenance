@@ -1,3 +1,4 @@
+import { ONLINE_PROOF_PREVIEW } from '../nostr/onlineProof';
 import { computePublicKeyFingerprint } from '../crypto/ed25519';
 import { hashCanonicalRaster, hashMaskedArtworkRegion } from '../image/canonicalRaster';
 import { clampInImageQrOptions, overlayQrIntoArtwork } from '../image/inImageQr';
@@ -17,7 +18,7 @@ import {
   formatUuidHex,
   generateArtworkId,
 } from './cborCodec';
-import { publishProofToNostrRelays } from '../nostr/proofRelay';
+import { publishOnlineProof, publishProofToNostrRelays } from '../nostr/proofRelay';
 import { buildCompactBase45ProofUrl, buildProofUrl } from './proofUrl';
 import {
   DEFAULT_VERIFY_BASE_URL,
@@ -130,6 +131,7 @@ export async function createSignedArtworkPng(
     verifyBaseUrl?: string;
     compactBase45Url?: boolean;
     nostrUltraCompactQr?: boolean;
+    onlineCompactQr?: boolean;
     issuedAt?: number;
   },
 ): Promise<SignedArtworkResult> {
@@ -140,13 +142,15 @@ export async function createSignedArtworkPng(
     authorName,
     artworkTitle,
     license,
-    burnOptions,
+    burnOptions: requestedBurnOptions,
     verifyBaseUrl = DEFAULT_VERIFY_BASE_URL,
     compactBase45Url = false,
     nostrUltraCompactQr = false,
+    onlineCompactQr = false,
     issuedAt = Math.floor(Date.now() / 1000),
   } = params;
 
+  const burnOptions = onlineCompactQr ? { ...requestedBurnOptions, quietZoneModules: 4 } : requestedBurnOptions;
   assertArtworkInputBounds(artworkRaster);
 
   const effectiveVersion = shouldUseV3(params) ? PROTOCOL_VERSION_COMPACT : PROTOCOL_VERSION;
@@ -181,8 +185,8 @@ export async function createSignedArtworkPng(
     };
     const prelimPayload = encodeUnsignedPayload(prelimManifest);
     const prelimProof = encodeSignedProofEnvelope(prelimPayload, dummySig, effectiveVersion);
-    const prelimUrl = buildProofUrl(prelimProof, verifyBaseUrl);
-    const prelimQr = generateQrMatrix(prelimUrl, 'M');
+    const prelimUrl = onlineCompactQr ? ONLINE_PROOF_PREVIEW : buildProofUrl(prelimProof, verifyBaseUrl);
+    const prelimQr = generateQrMatrix(prelimUrl, 'M', onlineCompactQr);
     const prelimLayout = computeBurnLayout(
       artworkRaster.width,
       artworkRaster.height,
@@ -221,7 +225,9 @@ export async function createSignedArtworkPng(
   const signature = await signWithAuthorKey(authorKey, signingMessage, passphraseIfEncrypted);
   const proofBytes = encodeSignedProofEnvelope(payloadBytes, signature, effectiveVersion);
   let proofUrl: string;
-  if (nostrUltraCompactQr) {
+  if (onlineCompactQr) {
+    proofUrl = await publishOnlineProof(proofBytes);
+  } else if (nostrUltraCompactQr) {
     const published = await publishProofToNostrRelays(proofBytes).catch(() => null);
     proofUrl = published
       ? published.proofUrl
@@ -233,7 +239,7 @@ export async function createSignedArtworkPng(
       ? buildCompactBase45ProofUrl(proofBytes)
       : buildProofUrl(proofBytes, verifyBaseUrl);
   }
-  const qrMatrix = generateQrMatrix(proofUrl, 'M');
+  const qrMatrix = generateQrMatrix(proofUrl, 'M', onlineCompactQr);
 
   // Verify layout matches converged module count
   const convergedLayout = computeBurnLayout(
@@ -243,9 +249,9 @@ export async function createSignedArtworkPng(
     burnOptions,
   );
   if (
-    convergedLayout.artRegion[0] !== currentRegion[0] ||
+    !onlineCompactQr && (convergedLayout.artRegion[0] !== currentRegion[0] ||
     convergedLayout.artRegion[1] !== currentRegion[1] ||
-    qrMatrix.size !== qrModules
+    qrMatrix.size !== qrModules)
   ) {
     // Re-sign once with exact converged region if boundary crossed
     unsignedManifest.region = convergedLayout.artRegion;
@@ -367,6 +373,7 @@ export async function createInImageSignedArtworkPng(
     verifyBaseUrl?: string;
     compactBase45Url?: boolean;
     nostrUltraCompactQr?: boolean;
+    onlineCompactQr?: boolean;
     issuedAt?: number;
   },
 ): Promise<InImageSignedArtworkResult> {
@@ -381,6 +388,7 @@ export async function createInImageSignedArtworkPng(
     verifyBaseUrl = DEFAULT_VERIFY_BASE_URL,
     compactBase45Url = false,
     nostrUltraCompactQr = false,
+    onlineCompactQr = false,
     issuedAt = Math.floor(Date.now() / 1000),
   } = params;
 
@@ -391,7 +399,7 @@ export async function createInImageSignedArtworkPng(
     : PROTOCOL_VERSION_MASKED;
   const v3Fields = effectiveVersion === PROTOCOL_VERSION_COMPACT ? pickOptionalV3Fields(params) : {};
 
-  const clamped = clampInImageQrOptions(artworkRaster.width, artworkRaster.height, qrOptions);
+  const clamped = clampInImageQrOptions(artworkRaster.width, artworkRaster.height, onlineCompactQr ? { ...qrOptions, quietZoneModules: 4 } : qrOptions);
   const region: ArtworkRegion = [0, 0, artworkRaster.width, artworkRaster.height];
   const qrMask: ArtworkRegion = [clamped.x, clamped.y, clamped.boxSize, clamped.boxSize];
 
@@ -418,7 +426,9 @@ export async function createInImageSignedArtworkPng(
   const signature = await signWithAuthorKey(authorKey, signingMessage, passphraseIfEncrypted);
   const proofBytes = encodeSignedProofEnvelope(payloadBytes, signature, effectiveVersion);
   let proofUrl: string;
-  if (nostrUltraCompactQr) {
+  if (onlineCompactQr) {
+    proofUrl = await publishOnlineProof(proofBytes);
+  } else if (nostrUltraCompactQr) {
     const published = await publishProofToNostrRelays(proofBytes).catch(() => null);
     proofUrl = published
       ? published.proofUrl
@@ -430,12 +440,13 @@ export async function createInImageSignedArtworkPng(
       ? buildCompactBase45ProofUrl(proofBytes)
       : buildProofUrl(proofBytes, verifyBaseUrl);
   }
-  const qrMatrix = generateQrMatrix(proofUrl, clamped.eccLevel);
+  const qrMatrix = generateQrMatrix(proofUrl, clamped.eccLevel, onlineCompactQr);
 
   const { raster, clamped: finalClamped } = overlayQrIntoArtwork(
     artworkRaster,
     qrMatrix,
     clamped,
+    !onlineCompactQr,
   );
 
   const decodedCheck = decodeQrFromRegion(raster, qrMask, 8);

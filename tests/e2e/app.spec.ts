@@ -1,3 +1,7 @@
+import { getSampleSignedArtworkFile } from '../../src/core/demo/sampleArtwork';
+import { decodePngToCanonicalRgba8 } from '../../src/core/image/pngCodec';
+import { decodeQrFromCanonicalRaster } from '../../src/core/qr/qrDecoder';
+import { mockProofRelays } from '../helpers/mockProofRelays';
 import fs from 'node:fs';
 import path from 'node:path';
 import { type Page, expect, test } from '@playwright/test';
@@ -38,7 +42,8 @@ test.describe('Certified Handmade E2E suite', () => {
   // The first-run 3D tutorial is a full-screen overlay that intercepts clicks;
   // suppress it so flows under test are reachable. The cookie banner is left
   // alone because this suite asserts its appearance and dismissal.
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(async ({ page, context }) => {
+    await mockProofRelays(context);
     await page.addInitScript(() => {
       try {
         window.localStorage.setItem('chm_interactive_tutorial_seen_v1', 'skipped');
@@ -244,7 +249,7 @@ test.describe('Certified Handmade E2E suite', () => {
 
     // Extract the proof URL route from the Open in Verify link
     const verifyHref = await page.getByTestId('open-local-verify').getAttribute('href');
-    expect(verifyHref).toContain('/verify#proof=');
+    expect(verifyHref).toMatch(/^\/p\/#1[A-Za-z0-9_-]{43}$/);
 
     // 3. Upload signed PNG on /verify -> Simple Mode 3-step & status rows, then Advanced Mode details + history log
     await page.goto('/verify');
@@ -494,7 +499,8 @@ test.describe('Certified Handmade E2E suite', () => {
     await page.getByTestId('qrstudio-preset-topLeft').click();
     await page.locator('[data-testid="create-qr-advanced"] > button').click();
     await page.getByTestId('qrstudio-opacity-slider').fill('75');
-    await page.getByTestId('qrstudio-quietzone-select').selectOption('0');
+    await expect(page.getByTestId('qrstudio-quietzone-select')).toHaveValue('4');
+    await expect(page.getByTestId('qrstudio-quietzone-select')).toBeDisabled();
     await expect(page.getByTestId('qrstudio-readability-badge')).toContainText(
       'Scannable in live preview',
     );
@@ -546,7 +552,7 @@ test.describe('Certified Handmade E2E suite', () => {
     await expect(page.getByTestId('create-result-section')).toBeVisible();
 
     const verifyHref = await page.getByTestId('open-local-verify').getAttribute('href');
-    expect(verifyHref).toContain('/verify#proof=');
+    expect(verifyHref).toMatch(/^\/p\/#1[A-Za-z0-9_-]{43}$/);
 
     const signedPath = testInfo.outputPath('mobile-signed.png');
     await dl.saveAs(signedPath);
@@ -712,24 +718,14 @@ test.describe('Certified Handmade E2E suite', () => {
     });
     await page.waitForTimeout(800);
 
-    await page.goto('/keys');
     await enableAdvancedMode(page);
-    await page.getByTestId('keygen-label').fill('Offline Key');
-    await page.getByTestId('keygen-submit').click();
-    await expect(page.getByTestId('author-key-card')).toHaveCount(1);
-
-    const artPath = path.join(testInfo.outputPath('offline-art.png'));
-    fs.writeFileSync(artPath, buildTestArtworkPng(120, 90));
-
-    await page.goto('/create');
-    await uploadArtworkWithProject(page, artPath, testInfo);
-    const dlPromise = page.waitForEvent('download');
-    await page.getByTestId('create-sign-button').click();
-    const dl = await dlPromise;
-    const signedPath = testInfo.outputPath('offline-signed.png');
-    await dl.saveAs(signedPath);
-    const verifyHref = await page.getByTestId('open-local-verify').getAttribute('href');
-    expect(verifyHref).toContain('/verify#proof=');
+    const sample = await getSampleSignedArtworkFile('en');
+    const bytes = new Uint8Array(await sample.arrayBuffer());
+    const signedPath = testInfo.outputPath('legacy-signed.png');
+    fs.writeFileSync(signedPath, bytes);
+    const legacyQr = decodeQrFromCanonicalRaster(decodePngToCanonicalRgba8(bytes));
+    expect(legacyQr?.rawText).toContain('/verify#proof=');
+    const verifyHref = `/verify${new URL(legacyQr!.rawText).hash}`;
 
     await context.setOffline(true);
 

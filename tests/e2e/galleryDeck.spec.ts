@@ -1,15 +1,14 @@
+import { mockProofRelays } from '../helpers/mockProofRelays';
 import { writeFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { buildWorkingProjectPsd } from '../helpers/artworkFixtures';
 import { createVerifiedKey } from '../helpers/keyOnboarding';
 
+test.beforeEach(async ({ context }) => { await mockProofRelays(context); });
+
 test.describe('GalleryDeck (/gallerydeck)', () => {
-  test('in-image signing keeps proof data local by default', async ({ page }, testInfo) => {
-    const relayConnections: string[] = [];
-    await page.routeWebSocket('wss://**', (socket) => {
-      relayConnections.push(socket.url());
-      void socket.close();
-    });
+  test('in-image signing publishes encrypted proof to multiple relays', async ({ page }, testInfo) => {
+    const proofStore = await mockProofRelays(page.context());
     await page.goto('/?hl=en');
     await page.getByTestId('cookie-reject-btn').click();
     await createVerifiedKey(page, testInfo, 'Private Studio');
@@ -25,7 +24,7 @@ test.describe('GalleryDeck (/gallerydeck)', () => {
       page.getByTestId('qr-placement-confirm-btn').click(),
     ]);
     expect(signed.suggestedFilename()).toMatch(/\.png$/);
-    expect(relayConnections).toEqual([]);
+    expect(proofStore.size).toBeGreaterThanOrEqual(2);
   });
 
   test('imported artwork cannot be signed before key backup confirmation', async ({ page }, testInfo) => {

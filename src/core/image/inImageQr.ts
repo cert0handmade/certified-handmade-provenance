@@ -260,6 +260,7 @@ export function overlayQrIntoArtwork(
   artwork: CanonicalRaster,
   qr: QrMatrix,
   options: InImageQrOptions,
+  showEmblem = true,
 ): { raster: CanonicalRaster; clamped: ClampedInImageQrOptions } {
   const clamped = clampInImageQrOptions(artwork.width, artwork.height, options);
   const out = new Uint8Array(artwork.data);
@@ -336,7 +337,7 @@ export function overlayQrIntoArtwork(
 
   // Draw crisp center Shield + Pencil brand emblem when QR is large enough (>= 96px)
   // Keeping emblem within ~14% width preserves full ECC scannability.
-  if (boxSize >= 96 && (style === 'frosted-light' || style === 'frosted-dark')) {
+  if (showEmblem && boxSize >= 96 && (style === 'frosted-light' || style === 'frosted-dark')) {
     const emblemSize = Math.max(14, Math.min(44, Math.round(usedSize * 0.14)));
     const pad = Math.max(2, Math.round(emblemSize * 0.14));
     const totalEmblem = emblemSize + pad * 2;

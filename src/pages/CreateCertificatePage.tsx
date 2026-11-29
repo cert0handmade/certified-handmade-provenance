@@ -1,3 +1,4 @@
+import { ONLINE_PROOF_BASE, ONLINE_PROOF_PREVIEW } from '../core/nostr/onlineProof';
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -326,7 +327,7 @@ export function CreateCertificatePage() {
   const [theme, setTheme] = useState<FrameTheme>('dark-slate');
   const [marginPx, setMarginPx] = useState<number>(12);
   const [moduleScale, setModuleScale] = useState<number>(0); // 0 = Auto
-  const [outerQuietZone, setOuterQuietZone] = useState<number>(1);
+  const outerQuietZone = 4;
   const [showLabel, setShowLabel] = useState<boolean>(true);
 
   // In-Image Semi-Transparent QR Studio options
@@ -336,9 +337,9 @@ export function CreateCertificatePage() {
   const [qrOpacityPct, setQrOpacityPct] = useState<number>(72);
   const [qrStyle, setQrStyle] = useState<InImageQrStyle>('frosted-light');
   const [eccLevel, setEccLevel] = useState<QrErrorCorrectionLevel>('Q');
-  const [qrQuietZone, setQrQuietZone] = useState<number>(1);
+  const qrQuietZone = 4;
 
-  const [verifyBaseUrl, setVerifyBaseUrl] = useState<string>(DEFAULT_VERIFY_BASE_URL);
+  const verifyBaseUrl = DEFAULT_VERIFY_BASE_URL;
 
   const [busy, setBusy] = useState(false);
   const [workerProgress, setWorkerProgress] = useState<{
@@ -627,6 +628,7 @@ export function CreateCertificatePage() {
           qrMask: validQrMask,
         },
         verifyBaseUrl,
+        previewReferenceUrl: ONLINE_PROOF_PREVIEW,
         eccLevel: activeEcc,
       });
     } catch {
@@ -634,6 +636,7 @@ export function CreateCertificatePage() {
         return measureUnsignedQrSizing({
           manifestWithoutCrypto: baseManifest,
           verifyBaseUrl,
+          previewReferenceUrl: ONLINE_PROOF_PREVIEW,
           eccLevel: activeEcc,
         });
       } catch {
@@ -1023,6 +1026,7 @@ export function CreateCertificatePage() {
             artworkTitle: artworkTitle.trim() || undefined,
             license: licensePayload,
             ...v3Metadata,
+            onlineCompactQr: true,
             qrOptions: {
               x: clampedStudioOptions.x,
               y: clampedStudioOptions.y,
@@ -1047,6 +1051,7 @@ export function CreateCertificatePage() {
             artworkTitle: artworkTitle.trim() || undefined,
             license: licensePayload,
             ...v3Metadata,
+            onlineCompactQr: true,
             burnOptions: {
               placement,
               theme,
@@ -1276,7 +1281,9 @@ export function CreateCertificatePage() {
   };
 
   const localVerifyRoute = signedResult
-    ? `/verify#proof=${signedResult.proofUrl.split('#proof=')[1] ?? ''}`
+    ? signedResult.proofUrl.startsWith(ONLINE_PROOF_BASE)
+      ? `/p/${new URL(signedResult.proofUrl).hash}`
+      : `/verify#proof=${signedResult.proofUrl.split('#proof=')[1] ?? ''}`
     : '/verify';
 
   const outerFrameColors =
@@ -2673,7 +2680,7 @@ export function CreateCertificatePage() {
                       artworkRaster={artworkRaster}
                       clampedOptions={clampedStudioOptions}
                       eccLevel={eccLevel}
-                      previewProofUrl={qrSizing.previewUrl}
+                      previewProofUrl={ONLINE_PROOF_PREVIEW}
                       onChangeX={setQrX}
                       onChangeY={setQrY}
                       onChangeBoxSize={setQrBoxSize}
@@ -2781,7 +2788,7 @@ export function CreateCertificatePage() {
                           <select
                             id="outerQuietZone"
                             value={outerQuietZone}
-                            onChange={(e) => setOuterQuietZone(Number(e.target.value))}
+                            disabled
                             data-testid="create-outer-quietzone-select"
                             className="ga-input w-full rounded-xl px-3 py-2.5 text-sm min-h-[44px]"
                           >
@@ -2819,26 +2826,9 @@ export function CreateCertificatePage() {
                       onChangeOpacityPct={setQrOpacityPct}
                       onChangeStyle={setQrStyle}
                       onChangeEcc={setEccLevel}
-                      onChangeQuietZone={setQrQuietZone}
                     />
                   )}
 
-                  <div className="pt-2 border-t ga-border">
-                    <label
-                      htmlFor="verifyBaseUrl"
-                      className="block text-xs font-medium ga-text-secondary mb-1"
-                    >
-                      {t.create.verifyUrlLabel}
-                    </label>
-                    <input
-                      id="verifyBaseUrl"
-                      type="url"
-                      value={verifyBaseUrl}
-                      onChange={(e) => setVerifyBaseUrl(e.target.value)}
-                      className="ga-input w-full rounded-xl px-3 py-2 text-xs font-mono min-h-[44px]"
-                    />
-                    <p className="text-[11px] ga-text-muted mt-1">{t.create.verifyUrlHint}</p>
-                  </div>
                 </AdvancedSettings>
               </div>
             </div>
@@ -2860,8 +2850,14 @@ export function CreateCertificatePage() {
             />
           )}
 
-          <div className="pt-2">
+          <div className="pt-2 space-y-2">
+            <p className="text-xs ga-text-secondary" id="create-online-qr-note">
+              {locale === 'ja'
+                ? '新規QRの発行・確認には通信が必要です。無料リレーに送るのは暗号化された署名付き証明だけです。画像と秘密鍵は送信しません。'
+                : 'Internet is required to issue and open a new QR. Only the encrypted signed proof is sent to free relays, never the image or private key.'}
+            </p>
             <button
+              aria-describedby="create-online-qr-note"
               type="submit"
               disabled={busy || !artworkRaster || qrSizing.tier === 'capacity-exceeded'}
               data-testid="create-sign-button"

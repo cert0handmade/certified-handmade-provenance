@@ -267,6 +267,7 @@ function AppRoutes() {
               <Route path="/create" element={<CreateCertificatePage />} />
               <Route path="/qr-studio" element={<Navigate to="/create?mode=studio" replace />} />
               <Route path="/verify" element={<VerifyCertificatePage />} />
+              <Route path="/p" element={<VerifyCertificatePage />} />
               <Route path="/v" element={<VerifyCertificatePage />} />
               <Route path="/V" element={<VerifyCertificatePage />} />
               <Route path="/n/:nostrId" element={<VerifyCertificatePage />} />

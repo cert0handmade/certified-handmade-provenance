@@ -1,3 +1,4 @@
+import { FriendlyErrorAlert } from '../../components/ui/FriendlyErrorAlert';
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { ArrowLeft, ArrowRight, Check, FileSignature, Globe, Hash, HeartHandshake, HelpCircle, Move, QrCode, Share2, Sparkles, X } from 'lucide-react';
@@ -40,6 +41,8 @@ interface InImageQrPlacementModalProps {
   initialLicenseId: LicenseId;
   initialQrMode: 'in-image' | 'outer-border';
   busy: boolean;
+  error: string | null;
+  onDismissError: () => void;
   onCancel: () => void;
   onConfirm: (submission: CertifyModalSubmission) => Promise<void>;
 }
@@ -126,6 +129,8 @@ function InImageQrPlacementModalBody({
   initialLicenseId,
   initialQrMode,
   busy,
+  error,
+  onDismissError,
   onCancel,
   onConfirm,
 }: Omit<InImageQrPlacementModalProps, 'item'> & { item: GalleryArtworkItem }) {
@@ -427,6 +432,12 @@ function InImageQrPlacementModalBody({
       <div
         className="relative z-10 w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-2xl border border-sky-400/35 bg-gradient-to-b from-[#071c38]/95 to-[#041328]/98 text-sky-50 shadow-[0_24px_80px_rgba(3,18,42,0.75)] p-4 sm:p-6 space-y-5"
       >
+        <p className="px-4 pt-3 text-xs text-sky-100">
+          {isJa
+            ? 'QRの発行・確認には通信が必要です。無料リレーには暗号化した証明だけを送ります。画像と秘密鍵は送りません。'
+            : 'Internet is required to issue and open this QR. Only the encrypted proof is sent to free relays, never the image or private key.'}
+        </p>
+        {error && <FriendlyErrorAlert error={error} onDismiss={onDismissError} testId="gallerydeck-certify-error" /> }
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="text-base sm:text-lg font-semibold text-white flex items-center gap-2">

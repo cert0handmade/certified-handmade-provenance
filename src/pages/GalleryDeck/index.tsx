@@ -103,6 +103,7 @@ export function GalleryDeckPage() {
   const [hasAuthorKey, setHasAuthorKey] = useState<boolean | null>(null);
   const [fullscreenOpen, setFullscreenOpen] = useState(false);
   const [fullscreenVisible, setFullscreenVisible] = useState(false);
+  const [certifyError, setCertifyError] = useState<string | null>(null);
   const [pendingQrPlacement, setPendingQrPlacement] = useState<{
     item: GalleryArtworkItem;
     licenseId: LicenseId;
@@ -357,6 +358,7 @@ export function GalleryDeckPage() {
     item: GalleryArtworkItem,
     submission: CertifyModalSubmission,
   ) => {
+    setCertifyError(null);
     setBusyAction('certify');
     try {
       const [primaryKey] = await listAuthorKeys();
@@ -391,7 +393,7 @@ export function GalleryDeckPage() {
       void handleDownload(updated);
     } catch (err) {
       const safetyMsg = formatArtworkSafetyError(err, locale === 'ja' ? 'ja' : 'en');
-      showToast(safetyMsg ?? (err instanceof Error ? err.message : gd.toastCertifyFailed));
+      setCertifyError(safetyMsg ?? (err instanceof Error ? err.message : gd.toastCertifyFailed));
     } finally {
       setBusyAction(null);
     }
@@ -1294,7 +1296,9 @@ export function GalleryDeckPage() {
         initialLicenseId={pendingQrPlacement?.licenseId ?? 'ARR'}
         initialQrMode={pendingQrPlacement?.qrMode ?? 'in-image'}
         busy={busyAction === 'certify'}
-        onCancel={() => setPendingQrPlacement(null)}
+        error={certifyError}
+        onDismissError={() => setCertifyError(null)}
+        onCancel={() => { setCertifyError(null); setPendingQrPlacement(null); }}
         onConfirm={async (submission) => {
           if (!pendingQrPlacement) return;
           await executeCertify(pendingQrPlacement.item, submission);

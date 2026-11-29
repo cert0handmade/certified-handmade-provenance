@@ -62,6 +62,7 @@ export function measureUnsignedQrSizing(params: {
   manifestWithoutCrypto?: Partial<UnsignedManifest>;
   manifest?: UnsignedManifest;
   verifyBaseUrl?: string;
+  previewReferenceUrl?: string;
   eccLevel?: QrErrorCorrectionLevel;
 }): QrSizingMetrics & { previewUrl: string | null } {
   const eccLevel = params.eccLevel ?? 'M';
@@ -113,7 +114,7 @@ export function measureUnsignedQrSizing(params: {
   );
 
   const cleanBase = sanitizeVerifyBaseUrl(params.verifyBaseUrl ?? DEFAULT_VERIFY_BASE_URL);
-  const previewUrl = `${cleanBase}#proof=${base64UrlEncode(envelopeBytes)}`;
+  const previewUrl = params.previewReferenceUrl ?? `${cleanBase}#proof=${base64UrlEncode(envelopeBytes)}`;
   const savingsBytes = Math.max(0, payloadBytes.length - compressedPayloadBytes);
   const savingsPct =
     payloadBytes.length > 0 ? Math.round((savingsBytes / payloadBytes.length) * 1000) / 10 : 0;
@@ -136,7 +137,7 @@ export function measureUnsignedQrSizing(params: {
   }
 
   try {
-    const qr = generateQrMatrix(previewUrl, eccLevel);
+    const qr = generateQrMatrix(previewUrl, eccLevel, Boolean(params.previewReferenceUrl));
     return {
       uncompressedPayloadBytes: payloadBytes.length,
       compressedPayloadBytes,

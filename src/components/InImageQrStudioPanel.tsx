@@ -74,7 +74,7 @@ export function InImageQrStudioPanel({
   // let the QR encoder choose different segments and understate the true density.
   const samplePreviewText = previewProofUrl ?? DEFAULT_VERIFY_BASE_URL;
   const previewQrMatrix = useMemo(
-    () => generateQrMatrix(samplePreviewText, eccLevel),
+    () => generateQrMatrix(samplePreviewText, eccLevel, true),
     [samplePreviewText, eccLevel],
   );
 
@@ -740,7 +740,7 @@ export function InImageAdvancedControls({
           </select>
         </div>
 
-        {onChangeQuietZone && (
+        {(onChangeQuietZone || qrQuietZone === 4) && (
           <div className="sm:col-span-2">
             <label htmlFor="qrQuietZone" className="block text-xs ga-text-secondary mb-1">
               {t.minimal.create.quietZoneLabel}
@@ -748,13 +748,15 @@ export function InImageAdvancedControls({
             <select
               id="qrQuietZone"
               value={qrQuietZone}
-              onChange={(e) => onChangeQuietZone(Number(e.target.value))}
+              disabled={!onChangeQuietZone}
+              onChange={(e) => onChangeQuietZone?.(Number(e.target.value))}
               data-testid="qrstudio-quietzone-select"
               className="ga-input w-full rounded-xl px-3 py-2 text-xs sm:text-sm min-h-[44px]"
             >
               <option value={0}>{t.minimal.create.quietZoneNone}</option>
               <option value={1}>{t.minimal.create.quietZoneMinimal}</option>
               <option value={2}>{t.minimal.create.quietZoneCompact}</option>
+              <option value={4}>{t.minimal.create.quietZoneStandard}</option>
             </select>
           </div>
         )}

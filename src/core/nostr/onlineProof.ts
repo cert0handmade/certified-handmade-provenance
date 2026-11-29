@@ -1,0 +1,55 @@
+import { base64UrlDecode, base64UrlEncode, sha256Hex } from '../crypto/sha256';
+import { MAX_PROOF_BYTES } from '../manifest/types';
+
+export const ONLINE_PROOF_BASE = 'https://www.certified-handmade.com/p/';
+export const ONLINE_PROOF_PREVIEW = `${ONLINE_PROOF_BASE}#1${'a'.repeat(43)}`;
+const AAD = new TextEncoder().encode('CHM-ONLINE-PROOF-v1');
+const NONCE_BYTES = 12;
+const TAG_BYTES = 16;
+export const MAX_ONLINE_CONTENT_CHARS = Math.ceil((MAX_PROOF_BYTES + NONCE_BYTES + TAG_BYTES) * 4 / 3);
+
+export function parseOnlineProofUrl(input: string): Uint8Array | null {
+  if (input.length > 256) return null;
+  try {
+    const url = new URL(input.trim());
+    if (`${url.origin}${url.pathname}` !== ONLINE_PROOF_BASE || url.search || url.username || url.password) return null;
+    const match = /^#1([A-Za-z0-9_-]{43})$/.exec(url.hash);
+    if (!match) return null;
+    const key = base64UrlDecode(match[1]);
+    return key.length === 32 && base64UrlEncode(key) === match[1] ? key : null;
+  } catch {
+    return null;
+  }
+}
+
+export function onlineProofLookup(key: Uint8Array): Promise<string> {
+  return sha256Hex(new TextEncoder().encode(`CHM-ONLINE-LOOKUP-v1:${base64UrlEncode(key)}`));
+}
+
+export async function sealOnlineProof(proof: Uint8Array): Promise<{ url: string; lookup: string; content: string }> {
+  if (!proof.length || proof.length > MAX_PROOF_BYTES) throw new Error('Invalid proof size');
+  const key = crypto.getRandomValues(new Uint8Array(32));
+  try {
+    const nonce = crypto.getRandomValues(new Uint8Array(NONCE_BYTES));
+    const cipherKey = await crypto.subtle.importKey('raw', key, 'AES-GCM', false, ['encrypt']);
+    const ciphertext = new Uint8Array(await crypto.subtle.encrypt(
+      { name: 'AES-GCM', iv: nonce, additionalData: AAD }, cipherKey, Uint8Array.from(proof),
+    ));
+    const envelope = new Uint8Array(nonce.length + ciphertext.length);
+    envelope.set(nonce);
+    envelope.set(ciphertext, nonce.length);
+    return { url: `${ONLINE_PROOF_BASE}#1${base64UrlEncode(key)}`, lookup: await onlineProofLookup(key), content: base64UrlEncode(envelope) };
+  } finally {
+    key.fill(0);
+  }
+}
+
+export async function openOnlineProof(content: string, key: Uint8Array): Promise<Uint8Array> {
+  if (key.length !== 32 || content.length > MAX_ONLINE_CONTENT_CHARS || !/^[A-Za-z0-9_-]+$/.test(content)) throw new Error('Invalid encrypted proof');
+  const envelope = Uint8Array.from(base64UrlDecode(content));
+  if (envelope.length <= NONCE_BYTES + TAG_BYTES || envelope.length > MAX_PROOF_BYTES + NONCE_BYTES + TAG_BYTES) throw new Error('Invalid encrypted proof');
+  const cipherKey = await crypto.subtle.importKey('raw', Uint8Array.from(key), 'AES-GCM', false, ['decrypt']);
+  return new Uint8Array(await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: envelope.subarray(0, NONCE_BYTES), additionalData: AAD }, cipherKey, envelope.subarray(NONCE_BYTES),
+  ));
+}

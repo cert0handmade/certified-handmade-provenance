@@ -1,3 +1,4 @@
+import { mockProofRelays } from '../helpers/mockProofRelays';
 import fs from 'node:fs';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { buildIllustrationPng, buildWorkingProjectPsd } from '../helpers/artworkFixtures';
@@ -32,6 +33,8 @@ async function uploadProject(page: Page, testInfo: TestInfo) {
   await page.getByTestId('create-source-project-input').setInputFiles(path);
   await expect(page.getByTestId('source-project-verified-badge')).toBeVisible();
 }
+
+test.beforeEach(async ({ context }) => { await mockProofRelays(context); });
 
 test.describe('Dual-Mode UX Overhaul, Progressive HelpTips & Tactile Flows', () => {
   test('first-time Simple Mode signing after verified backup, StampCeremony, and QR style switch', async ({
@@ -118,6 +121,7 @@ test.describe('Dual-Mode UX Overhaul, Progressive HelpTips & Tactile Flows', () 
     browser,
   }, testInfo) => {
     const jaContext = await browser.newContext({ locale: 'ja-JP' });
+    await mockProofRelays(jaContext);
     const page = await jaContext.newPage();
 
     await page.goto('/');
@@ -166,6 +170,7 @@ test.describe('Dual-Mode UX Overhaul, Progressive HelpTips & Tactile Flows', () 
       viewport: { width: 820, height: 1180 },
       hasTouch: true,
     });
+    await mockProofRelays(ipadContext);
     const page = await ipadContext.newPage();
 
     await completeFirstRun(page, testInfo);
@@ -215,7 +220,8 @@ test.describe('Dual-Mode UX Overhaul, Progressive HelpTips & Tactile Flows', () 
     await page.getByTestId('qrstudio-style-select').selectOption('frosted-light');
     await page.getByTestId('qrstudio-opacity-number').fill('100');
     await expect(page.getByTestId('qrstudio-quietzone-select')).toBeVisible();
-    await page.getByTestId('qrstudio-quietzone-select').selectOption('2');
+    await expect(page.getByTestId('qrstudio-quietzone-select')).toHaveValue('4');
+    await expect(page.getByTestId('qrstudio-quietzone-select')).toBeDisabled();
     await page.getByTestId('qrstudio-optimize-size-btn').click();
     const dlPromise = page.waitForEvent('download');
     await page.getByTestId('create-sign-button').click();
@@ -255,6 +261,7 @@ test.describe('Dual-Mode UX Overhaul, Progressive HelpTips & Tactile Flows', () 
       viewport: { width: 820, height: 1180 },
       hasTouch: true,
     });
+    await mockProofRelays(jaContext);
     const page = await jaContext.newPage();
 
     await completeFirstRun(page, testInfo);

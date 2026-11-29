@@ -1,3 +1,4 @@
+import { ONLINE_PROOF_BASE } from '../core/nostr/onlineProof';
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import {
@@ -326,6 +327,11 @@ export function VerifyCertificatePage() {
           (percent, stage) => setWorkerProgress({ percent, stage }),
         );
         setResult(res);
+        if (rawProof.trim().startsWith(ONLINE_PROOF_BASE) && res.proofBytes) {
+          const token = base64UrlEncode(res.proofBytes);
+          setActiveProofRaw(token);
+          setProofInput(token);
+        }
         if (!skipLog) {
           recordLog(res, sourceLabel);
         }
@@ -350,6 +356,21 @@ export function VerifyCertificatePage() {
       t.artworkDetails.verifyStandaloneError,
     ],
   );
+
+  useEffect(() => {
+    if (location.pathname.replace(/\/$/, '') !== '/p') return;
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (!active) return;
+      setLaunchedWithHashProof(true);
+      setActiveTab('proof');
+      setResult(null);
+      return runProofVerify(`${ONLINE_PROOF_BASE}${location.hash}`, null, 'Online QR');
+    });
+    return () => { active = false; };
+    // The link is consumed once per navigation, not on evidence form updates.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname, location.hash]);
 
   // Automatically verify #proof= / ?proof= when QR link opens or URL changes
   useEffect(() => {
@@ -1301,7 +1322,7 @@ export function VerifyCertificatePage() {
         </p>
       )}
 
-      {errorMsg && !isAdvanced && !scannerSweeping && (
+      {errorMsg && !/online proof/i.test(errorMsg) && !isAdvanced && !scannerSweeping && (
         <div
           data-testid="verify-simple-verdict"
           data-verdict="no-seal"

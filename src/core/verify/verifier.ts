@@ -1,3 +1,5 @@
+import { fetchOnlineProof } from '../nostr/proofRelay';
+import { ONLINE_PROOF_BASE } from '../nostr/onlineProof';
 import { computePublicKeyFingerprint, verifyEd25519Signature } from '../crypto/ed25519';
 import { bytesToHex, constantTimeEqual } from '../crypto/sha256';
 import {
@@ -48,9 +50,10 @@ export async function verifyProofAndArtwork(params: {
   const errors: string[] = [];
   const warnings: string[] = [];
 
+  const remoteProof = proofInput.trim().startsWith(ONLINE_PROOF_BASE) ? await fetchOnlineProof(proofInput) : null;
   let proofBytes: Uint8Array;
   try {
-    proofBytes = extractProofBytesFromInput(proofInput);
+    proofBytes = remoteProof ?? extractProofBytesFromInput(proofInput);
   } catch (err) {
     return {
       protocolVersion: null,

@@ -1,0 +1,66 @@
+import { describe, expect, it, vi } from 'vitest';
+import { fetchOnlineProof, publishOnlineProof } from '../../src/core/nostr/proofRelay';
+import type { NostrEvent } from '../../src/core/nostr/nip01';
+import { openOnlineProof, parseOnlineProofUrl, sealOnlineProof } from '../../src/core/nostr/onlineProof';
+
+describe('online proof envelope', () => {
+  it('requires matching read-back from two distinct relays before returning a URL', async () => {
+    const relays = ['wss://one.example', 'wss://two.example'];
+    const stored = new Map<string, NostrEvent>();
+    let readable = false;
+    class Socket {
+      static OPEN = 1;
+      readyState = 1;
+      onopen?: () => void;
+      onmessage?: (msg: { data: string }) => void;
+      constructor(readonly url: string) { queueMicrotask(() => this.onopen?.()); }
+      close() {}
+      send(data: string) {
+        const [type, value, filter] = JSON.parse(data);
+        const reply = (frame: unknown[]) => queueMicrotask(() => this.onmessage?.({ data: JSON.stringify(frame) }));
+        if (type === 'EVENT') {
+          stored.set(this.url, value);
+          reply(['OK', value.id, true, '']);
+        } else if (type === 'REQ') {
+          const event = stored.get(this.url);
+          if (event && (readable || this.url === relays[0]) && filter['#d']?.includes(event.tags[0][1])) {
+            reply(['EVENT', value, event]);
+          }
+          reply(['EOSE', value]);
+        }
+      }
+    }
+    vi.stubGlobal('WebSocket', Socket);
+    try {
+      const proof = Uint8Array.of(10, 20, 30);
+      await expect(publishOnlineProof(proof, relays)).rejects.toThrow(/two relays/);
+      readable = true;
+      const url = await publishOnlineProof(proof, relays);
+      expect(stored.get(relays[0])?.content).not.toBe('ChQe');
+      expect(await fetchOnlineProof(url, relays)).toEqual(proof);
+      stored.delete(relays[0]);
+      expect(await fetchOnlineProof(url, relays)).toEqual(proof);
+      stored.clear();
+      await expect(fetchOnlineProof(url, relays)).rejects.toThrow(/unavailable/);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+  it('round trips with the fragment key, rejecting a different key', async () => {
+    const proof = Uint8Array.of(1, 2, 3);
+    const sealed = await sealOnlineProof(proof);
+    const other = await sealOnlineProof(proof);
+    const key = parseOnlineProofUrl(sealed.url)!;
+    expect(new URL(sealed.url).pathname).toBe('/p/');
+    expect(new URL(sealed.url).hash).toHaveLength(45);
+    expect(await openOnlineProof(sealed.content, key)).toEqual(proof);
+    expect(other.lookup).not.toBe(sealed.lookup);
+    await expect(openOnlineProof(sealed.content, parseOnlineProofUrl(other.url)!)).rejects.toThrow();
+  });
+
+  it('rejects missing, unknown-version and foreign fragments', () => {
+    expect(parseOnlineProofUrl('https://www.certified-handmade.com/p/')).toBeNull();
+    expect(parseOnlineProofUrl(`https://www.certified-handmade.com/p/#2${'A'.repeat(43)}`)).toBeNull();
+    expect(parseOnlineProofUrl(`https://example.com/p/#1${'A'.repeat(43)}`)).toBeNull();
+  });
+});

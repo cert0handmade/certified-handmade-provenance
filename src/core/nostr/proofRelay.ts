@@ -17,6 +17,7 @@ import { MAX_PROOF_BYTES } from '../manifest/types';
 import { createSignedNostrEvent, verifyNostrEvent } from './nip01';
 import type { NostrEvent } from './nip01';
 import { generateNostrKeypair, wipeBytes } from './secp256k1';
+import { MAX_ONLINE_CONTENT_CHARS, onlineProofLookup, openOnlineProof, parseOnlineProofUrl, sealOnlineProof } from './onlineProof';
 
 export const NOSTR_PROOF_RELAYS = [
   'wss://relay.damus.io',
@@ -117,7 +118,7 @@ function publishToSingleRelay(relayUrl: string, event: NostrEvent): Promise<bool
     const finish = (ok: boolean) => {
       if (settled) return;
       settled = true;
-      window.clearTimeout(timer);
+      globalThis.clearTimeout(timer);
       try {
         ws.close();
       } catch {
@@ -134,7 +135,7 @@ function publishToSingleRelay(relayUrl: string, event: NostrEvent): Promise<bool
       return;
     }
 
-    const timer = window.setTimeout(() => finish(false), RELAY_TIMEOUT_MS);
+    const timer = globalThis.setTimeout(() => finish(false), RELAY_TIMEOUT_MS);
 
     ws.onopen = () => {
       try {
@@ -148,7 +149,7 @@ function publishToSingleRelay(relayUrl: string, event: NostrEvent): Promise<bool
       try {
         const parsed = JSON.parse(String(msg.data)) as unknown[];
         if (Array.isArray(parsed) && parsed[0] === 'OK' && parsed[1] === event.id) {
-          const accepted = Boolean(parsed[2]);
+          const accepted = parsed[2] === true;
           const reason = typeof parsed[3] === 'string' ? parsed[3] : '';
           if (!accepted && isPaidOrRestrictedNotice(reason)) {
             rejectedRelays.add(relayUrl);
@@ -165,7 +166,11 @@ function publishToSingleRelay(relayUrl: string, event: NostrEvent): Promise<bool
   });
 }
 
-function fetchFromSingleRelay(relayUrl: string, eventIdHex: string): Promise<NostrEvent | null> {
+function fetchFromSingleRelay(
+  relayUrl: string,
+  eventIdHex: string,
+  lookup?: string,
+): Promise<NostrEvent | null> {
   return new Promise((resolve) => {
     if (typeof WebSocket === 'undefined') {
       resolve(null);
@@ -176,7 +181,7 @@ function fetchFromSingleRelay(relayUrl: string, eventIdHex: string): Promise<Nos
     const finish = (ev: NostrEvent | null) => {
       if (settled) return;
       settled = true;
-      window.clearTimeout(timer);
+      globalThis.clearTimeout(timer);
       try {
         if (ws.readyState === WebSocket.OPEN) {
           ws.send(JSON.stringify(['CLOSE', subId]));
@@ -196,7 +201,7 @@ function fetchFromSingleRelay(relayUrl: string, eventIdHex: string): Promise<Nos
       return;
     }
 
-    const timer = window.setTimeout(() => finish(null), RELAY_TIMEOUT_MS);
+    const timer = globalThis.setTimeout(() => finish(null), RELAY_TIMEOUT_MS);
 
     ws.onopen = () => {
       try {
@@ -204,7 +209,9 @@ function fetchFromSingleRelay(relayUrl: string, eventIdHex: string): Promise<Nos
           JSON.stringify([
             'REQ',
             subId,
-            { ids: [eventIdHex.toLowerCase()], limit: 1 },
+            lookup
+              ? { kinds: [NOSTR_PROOF_EVENT_KIND], '#d': [lookup], limit: 4 }
+              : { ids: [eventIdHex.toLowerCase()], limit: 1 },
           ]),
         );
       } catch {
@@ -214,12 +221,18 @@ function fetchFromSingleRelay(relayUrl: string, eventIdHex: string): Promise<Nos
 
     ws.onmessage = (msg) => {
       try {
-        const parsed = JSON.parse(String(msg.data)) as unknown[];
+        if (typeof msg.data !== 'string' || msg.data.length > MAX_ONLINE_CONTENT_CHARS + 8192) return;
+        const parsed = JSON.parse(msg.data) as unknown[];
         if (!Array.isArray(parsed)) return;
         if (parsed[0] === 'EVENT' && parsed[1] === subId && parsed[2]) {
           const candidate = parsed[2] as NostrEvent;
           if (
-            candidate.id?.toLowerCase() === eventIdHex.toLowerCase() &&
+            (lookup
+              ? candidate.kind === NOSTR_PROOF_EVENT_KIND &&
+                typeof candidate.content === 'string' && candidate.content.length <= MAX_ONLINE_CONTENT_CHARS &&
+                candidate.tags.some((tag) => tag[0] === 'd' && tag[1] === lookup) &&
+                (!eventIdHex || candidate.id === eventIdHex)
+              : candidate.id?.toLowerCase() === eventIdHex.toLowerCase()) &&
             verifyNostrEvent(candidate)
           ) {
             finish(candidate);
@@ -281,6 +294,64 @@ export async function publishProofToNostrRelays(
     eventId: event.id,
     proofUrl: `${NOSTR_PROOF_URL_PREFIX}${event.id.toUpperCase()}`,
   };
+}
+
+export async function publishOnlineProof(
+  proof: Uint8Array,
+  relays: readonly string[] = NOSTR_PROOF_RELAYS,
+): Promise<string> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    throw new Error('An internet connection is required to issue a QR code.');
+  }
+  const { url, lookup, content } = await sealOnlineProof(proof);
+  const keypair = generateNostrKeypair();
+  let event: NostrEvent;
+  try {
+    event = createSignedNostrEvent({
+      kind: NOSTR_PROOF_EVENT_KIND,
+      created_at: Math.floor(Date.now() / 1000),
+      tags: [['d', lookup], ['t', 'certified-handmade-online-v1']],
+      content,
+    }, keypair.secretKey);
+  } finally {
+    wipeBytes(keypair.secretKey);
+  }
+  // Only use the shared relay list; per-device custom relays may be invisible to readers.
+  const results = await Promise.all([...new Set(relays.map(normalizeWssRelayUrl).filter((r): r is string => Boolean(r)))].map(async (relay) => {
+    if (rejectedRelays.has(relay) || !await publishToSingleRelay(relay, event)) return false;
+    return Boolean(await fetchFromSingleRelay(relay, event.id, lookup));
+  }));
+  if (results.filter(Boolean).length < 2) {
+    throw new Error('Could not confirm proof storage on two relays. Please try again.');
+  }
+  return url;
+}
+
+export async function fetchOnlineProof(
+  input: string,
+  relays: readonly string[] = NOSTR_PROOF_RELAYS,
+): Promise<Uint8Array> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    throw new Error('Online proof unavailable while offline.');
+  }
+  const key = parseOnlineProofUrl(input);
+  if (!key) throw new Error('Invalid online proof link');
+  try {
+    const lookup = await onlineProofLookup(key);
+    // Each request owns a key copy because slower relays may finish after Promise.any.
+    return await Promise.any([...new Set(relays)].map(async (relay) => {
+      const copy = Uint8Array.from(key);
+      try {
+        const event = await fetchFromSingleRelay(relay, '', lookup);
+        if (!event) throw new Error('Proof not found');
+        return await openOnlineProof(event.content, copy);
+      } finally {
+        copy.fill(0);
+      }
+    })).catch(() => { throw new Error('Online proof unavailable or unreadable. Please try again later.'); });
+  } finally {
+    key.fill(0);
+  }
 }
 
 /**

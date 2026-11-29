@@ -1,3 +1,4 @@
+import { mockProofRelays } from '../helpers/mockProofRelays';
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
@@ -671,7 +672,9 @@ test.describe('CHM Secure Device Pairing (CHM-DEVICE-PAIRING-v1) E2E', () => {
       await pageTablet.getByTestId('pairing-complete-btn').click();
       await expect(pageTablet.getByTestId('pairing-completed-banner')).toBeVisible();
 
-      // Stay offline for artwork signing and verification as well as pairing.
+      // New QR issuance explicitly requires connectivity; pairing above remains offline.
+      await contextPC.setOffline(false);
+      await mockProofRelays(contextPC);
 
       const artPath = testInfo.outputPath('pairing-regression-art.png');
       const projectPath = testInfo.outputPath('pairing-regression-art.psd');

@@ -1,3 +1,4 @@
+import { mockProofRelays } from '../helpers/mockProofRelays';
 import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { MockNostrRelay } from '../helpers/mockNostrRelay';
@@ -63,6 +64,7 @@ test.describe('Zero-Cost Decentralized Device Auth Sync & Strict Nostr Isolation
 
     const context1 = await browser.newContext({ ignoreHTTPSErrors: true });
     const context2 = await browser.newContext({ ignoreHTTPSErrors: true });
+    await mockProofRelays(context1);
     const page1 = await context1.newPage();
     const page2 = await context2.newPage();
 

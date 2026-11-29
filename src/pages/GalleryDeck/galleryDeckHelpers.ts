@@ -247,6 +247,7 @@ export async function certifyArtworkInDeck(params: {
     qrMode === 'outer-border'
       ? await createSignedArtworkPng({
           artworkRaster: raster,
+          onlineCompactQr: true,
           authorKey,
           license: buildLicenseDeclaration(licenseId),
           authorName: authorName || item.authorName || authorKey.label,
@@ -266,6 +267,7 @@ export async function certifyArtworkInDeck(params: {
         })
       : await createInImageSignedArtworkPng({
           artworkRaster: raster,
+          onlineCompactQr: true,
           authorKey,
           license: buildLicenseDeclaration(licenseId),
           authorName: authorName || item.authorName || authorKey.label,
@@ -276,7 +278,6 @@ export async function certifyArtworkInDeck(params: {
           snsLinks,
           portfolioLinks,
           creationMethod,
-          compactBase45Url: true,
           qrOptions: (() => {
             const defaultBoxSize = Math.max(
               180,

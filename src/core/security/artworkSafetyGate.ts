@@ -1,4 +1,5 @@
 import jsQR from 'jsqr';
+import { parseOnlineProofUrl } from '../nostr/onlineProof';
 import type { CanonicalRaster } from '../image/pngCodec';
 
 export type ArtworkSafetyCategory =
@@ -229,6 +230,12 @@ const QR_TRANSACTION_KEYWORD_PATTERN =
 export function isLegitimateCertifiedHandmadePayload(rawText: string): boolean {
   const trimmed = rawText.trim();
   if (!trimmed) return false;
+
+  const onlineKey = parseOnlineProofUrl(trimmed);
+  if (onlineKey) {
+    onlineKey.fill(0);
+    return true;
+  }
 
   // Compact Base45 proof payload
   if (trimmed.startsWith('45:') && trimmed.length > 20) {

@@ -1,3 +1,4 @@
+import { mockProofRelays } from '../helpers/mockProofRelays';
 import fs from 'node:fs';
 import { type BrowserContext, type Page, expect, test } from '@playwright/test';
 import { buildIllustrationPng, buildWorkingProjectPsd } from '../helpers/artworkFixtures';
@@ -268,6 +269,7 @@ test.describe('Personal Google Drive Encrypted Vault Sync E2E', () => {
     await mockGoogle.installOnContext(context1);
     await mockGoogle.installOnContext(context2);
 
+    await mockProofRelays(context1);
     const page1 = await context1.newPage();
     const page2 = await context2.newPage();
     const unexpectedExternalRequests: string[] = [];

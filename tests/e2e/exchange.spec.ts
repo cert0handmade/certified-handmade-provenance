@@ -1,3 +1,4 @@
+import { mockProofRelays } from '../helpers/mockProofRelays';
 import fs from 'node:fs';
 import path from 'node:path';
 import { type Page, expect, test } from '@playwright/test';
@@ -16,20 +17,14 @@ test.describe('CHM-Exchange Critical End-to-End Integration', () => {
     const contextA = await browser.newContext();
     const contextB = await browser.newContext();
 
+    const proofStore = await mockProofRelays(contextA);
+    await mockProofRelays(contextB, { events: proofStore });
     const pageA = await contextA.newPage();
     const pageB = await contextB.newPage();
 
     const consoleErrors: string[] = [];
     const pageErrors: string[] = [];
     const externalRequests: string[] = [];
-    const relayConnections: string[] = [];
-    for (const context of [contextA, contextB]) {
-      await context.routeWebSocket('wss://**', (socket) => {
-        relayConnections.push(socket.url());
-        void socket.close();
-      });
-    }
-
     for (const p of [pageA, pageB]) {
       p.on('console', (msg) => {
         if (msg.type() === 'error') consoleErrors.push(msg.text());
@@ -186,7 +181,7 @@ test.describe('CHM-Exchange Critical End-to-End Integration', () => {
       expect(consoleErrors).toEqual([]);
       expect(pageErrors).toEqual([]);
       expect(externalRequests).toEqual([]);
-      expect(relayConnections).toEqual([]);
+      expect(proofStore.size).toBeGreaterThanOrEqual(2);
     } finally {
       await contextA.close();
       await contextB.close();

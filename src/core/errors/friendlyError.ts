@@ -14,12 +14,16 @@ type ErrorCategory =
   | 'image-size'
   | 'qr-not-found'
   | 'google-auth'
+  | 'online-issue'
+  | 'online-read'
   | 'network'
   | 'storage'
   | 'unknown';
 
 function detectCategory(raw: string): ErrorCategory {
   const lower = raw.toLowerCase();
+  if (lower.includes('confirm proof storage') || lower.includes('required to issue a qr code')) return 'online-issue';
+  if (lower.includes('online proof unavailable')) return 'online-read';
   if (
     lower.includes('passphrase') ||
     lower.includes('decrypt') ||
@@ -107,10 +111,22 @@ const JA_COPY: Record<ErrorCategory, Omit<FriendlyErrorCopy, 'technicalDetail'>>
     dataSafe: 'お使いの端末にある署名鍵や作品証明はすべてそのまま安全に残っています。',
     nextAction: 'インターネット接続を確認のうえ、必要なときに再度「Googleで接続」をお試しください。',
   },
+  'online-issue': {
+    title: '証明の保存を確認できませんでした',
+    whatHappened: 'QRの発行にはインターネット接続と、2か所のリレーでの保存確認が必要です。',
+    dataSafe: '入力は保持されています。QRは発行されていません。',
+    nextAction: '接続を確認して、もう一度署名してください。',
+  },
+  'online-read': {
+    title: 'オンライン証明を取得できませんでした',
+    whatHappened: 'リレーから読み取れる証明が届かず、署名は未確認です。',
+    dataSafe: '署名が無効だと判定されたわけではありません。',
+    nextAction: '接続を確認し、時間をおいて再試行してください。',
+  },
   network: {
     title: '通信に接続できませんでした',
     whatHappened: '現在オフラインであるか、接続先への通信がタイムアウトしました。',
-    dataSafe: '作品の署名・画像確認などの基本機能はオフラインのまま安全に続けられます。',
+    dataSafe: '端末に保存したデータはそのままです。新規QRの発行や取得には接続が必要です。',
     nextAction: '端末のネット接続を確認するか、ローカル機能のまま作業を続けてください。',
   },
   storage: {
@@ -158,10 +174,22 @@ const EN_COPY: Record<ErrorCategory, Omit<FriendlyErrorCopy, 'technicalDetail'>>
     dataSafe: 'All local keys, profiles, and proofs on this device remain safe and untouched.',
     nextAction: 'You can keep signing offline, or reconnect Google Drive whenever you are ready.',
   },
+  'online-issue': {
+    title: 'Could not confirm proof storage',
+    whatHappened: 'An internet connection and two reachable relays are required to issue a QR code.',
+    dataSafe: 'Your draft is still here. No QR was issued.',
+    nextAction: 'Check your connection and try signing again.',
+  },
+  'online-read': {
+    title: 'Online proof could not be retrieved',
+    whatHappened: 'The relays did not return a readable proof. The signature has not been checked.',
+    dataSafe: 'This does not mean the signature is invalid.',
+    nextAction: 'Check your connection and try again later.',
+  },
   network: {
     title: 'Could not reach the network',
     whatHappened: 'You appear to be offline or the remote service did not respond in time.',
-    dataSafe: 'Signing and verification continue to work 100% locally without a connection.',
+    dataSafe: 'Your local data is still available. Online QR issuance and lookup require a connection.',
     nextAction: 'Check your connection to retry syncing, or continue working offline.',
   },
   storage: {

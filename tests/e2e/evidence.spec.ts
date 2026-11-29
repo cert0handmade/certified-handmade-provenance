@@ -1,3 +1,4 @@
+import { mockProofRelays } from '../helpers/mockProofRelays';
 import fs from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
 import { buildIllustrationPng, buildWorkingProjectPsd } from '../helpers/artworkFixtures';
@@ -7,6 +8,8 @@ async function enableAdvancedMode(page: Page): Promise<void> {
   await page.getByTestId('header-mode-toggle-advanced').click();
   await expect(page.getByTestId('advanced-cockpit-bar')).toBeVisible();
 }
+
+test.beforeEach(async ({ context }) => { await mockProofRelays(context); });
 
 test.describe('Protocol v3 Self-Contained Metadata, Profiles, Creation Evidence (.chmevidence), and Compact QR', () => {
   test('full creation, local profile persistence, v3 QR self-contained verification, standalone rejection, Mode B/C verification, XSS safety, and mobile layout', async ({
