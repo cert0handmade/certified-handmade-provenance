@@ -452,7 +452,11 @@ function InImageQrPlacementModalBody({
                 if (enabled && qrStyle !== 'modules-light') setQrStyle('modules-dark');
                 handleBoxSizeChange(Math.min(minDim, enabled ? MIN_GALLERY_BORDERLESS_QR_PX : MIN_GALLERY_CAMERA_QR_PX));
               }} />
-            <span>{isJa ? '小型・フチなし（明るい無地の背景向け）' : 'Small, borderless QR (use on a plain light background)'}</span>
+            <span>
+              {qrStyle === 'modules-light'
+                ? isJa ? '小型・フチなしの白QR（暗い無地の背景向け）' : 'Small borderless white QR (use on a plain dark background)'
+                : isJa ? '小型・フチなしの黒QR（明るい無地の背景向け）' : 'Small borderless black QR (use on a plain light background)'}
+            </span>
           </label>
         )}
         {inImageTooSmall && qrMode === 'in-image' && (

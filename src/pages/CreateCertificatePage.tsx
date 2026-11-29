@@ -2865,7 +2865,11 @@ export function CreateCertificatePage() {
                     setBorderlessQr(enabled);
                     setQrBoxSize(minimumCameraQrBoxSize(onlineQrModules, enabled));
                   }} />
-                <span>{locale === 'ja' ? '小型・フチなし（明るい無地の背景向け）' : 'Small, borderless QR (use on a plain light background)'}</span>
+                <span>
+                  {qrStyle === 'modules-light'
+                    ? locale === 'ja' ? '小型・フチなしの白QR（暗い無地の背景向け）' : 'Small borderless white QR (use on a plain dark background)'
+                    : locale === 'ja' ? '小型・フチなしの黒QR（明るい無地の背景向け）' : 'Small borderless black QR (use on a plain light background)'}
+                </span>
               </label>
             )}
             {qrMode === 'in-image' && inImageTooSmall && (

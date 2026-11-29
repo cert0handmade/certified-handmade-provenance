@@ -338,7 +338,9 @@ export async function certifyArtworkInDeck(params: {
     proofToken,
     proofUrl: signed.proofUrl,
     verifiedAt: now,
-    verificationSummary: 'Ed25519 signature & QR verified',
+    verificationSummary: signed.qrVerifiedReadable
+      ? 'Ed25519 signature & QR verified'
+      : 'Signed. The QR may be hard to scan on this background.',
   };
 }
 
