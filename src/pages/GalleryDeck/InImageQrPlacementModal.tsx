@@ -1,4 +1,4 @@
-import { MIN_GALLERY_CAMERA_QR_PX } from './galleryDeckHelpers';
+import { MIN_GALLERY_BORDERLESS_QR_PX, MIN_GALLERY_CAMERA_QR_PX } from './galleryDeckHelpers';
 import { FriendlyErrorAlert } from '../../components/ui/FriendlyErrorAlert';
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
@@ -17,6 +17,7 @@ export interface InImageQrPlacementSelection {
   y: number;
   boxSize: number;
   opacity: number;
+  borderless?: boolean;
   style?: InImageQrStyle;
 }
 
@@ -323,11 +324,13 @@ function InImageQrPlacementModalBody({
     return true;
   };
 
-  const artWidth = Math.max(120, item.width || 1024);
-  const artHeight = Math.max(120, item.height || 1024);
+  const artWidth = Math.max(1, item.width || 1024);
+  const artHeight = Math.max(1, item.height || 1024);
   const minDim = Math.min(artWidth, artHeight);
-  const inImageTooSmall = minDim < MIN_GALLERY_CAMERA_QR_PX;
-  const minBoxSize = Math.min(minDim, MIN_GALLERY_CAMERA_QR_PX);
+  const [borderless, setBorderless] = useState(true);
+  const minRequested = borderless ? MIN_GALLERY_BORDERLESS_QR_PX : MIN_GALLERY_CAMERA_QR_PX;
+  const inImageTooSmall = minDim < minRequested;
+  const minBoxSize = Math.min(minDim, minRequested);
   const maxBoxSize = Math.min(minDim, Math.max(minBoxSize + 80, Math.min(540, Math.round(minDim * 0.54))));
   const defaultBoxSize = Math.max(minBoxSize, Math.min(maxBoxSize, Math.round(minDim * 0.1)));
 
@@ -439,6 +442,18 @@ function InImageQrPlacementModalBody({
             ? 'QRの発行・確認には通信が必要です。無料リレーには暗号化した証明だけを送ります。画像と秘密鍵は送りません。'
             : 'Internet is required to issue and open this QR. Only the encrypted proof is sent to free relays, never the image or private key.'}
         </p>
+        {qrMode === 'in-image' && (
+          <label className="flex items-start gap-2 px-4 py-2 text-xs text-sky-100">
+            <input type="checkbox" className="mt-0.5" data-testid="gallerydeck-borderless-qr"
+              checked={borderless}
+              onChange={(event) => {
+                const enabled = event.target.checked;
+                setBorderless(enabled);
+                handleBoxSizeChange(Math.min(minDim, enabled ? MIN_GALLERY_BORDERLESS_QR_PX : MIN_GALLERY_CAMERA_QR_PX));
+              }} />
+            <span>{isJa ? '小型・フチなし（明るい無地の背景向け）' : 'Small, borderless QR (use on a plain light background)'}</span>
+          </label>
+        )}
         {inImageTooSmall && qrMode === 'in-image' && (
           <p role="alert" className="px-4 text-xs text-sky-100">
             {isJa ? '作品が小さいため、QRは外枠を選んでください。' : 'The artwork is too small for an in-image QR. Choose the outer frame.'}
@@ -919,6 +934,7 @@ function InImageQrPlacementModalBody({
                   value={qrStyle}
                   onChange={(e) => setQrStyle(e.target.value as InImageQrStyle)}
                   data-testid="qr-placement-style-select"
+                   disabled={borderless}
                   className="w-full rounded-xl border border-sky-400/30 bg-[#04142b]/90 px-3 py-2 text-xs sm:text-sm text-white focus:border-sky-400 focus:outline-none"
                 >
                   <option value="frosted-light">

@@ -7,7 +7,8 @@ import { createVerifiedKey } from '../helpers/keyOnboarding';
 test.beforeEach(async ({ context }) => { await mockProofRelays(context); });
 
 test.describe('GalleryDeck (/gallerydeck)', () => {
-  test('in-image signing publishes encrypted proof to multiple relays', async ({ page }, testInfo) => {
+  for (const borderless of [false, true]) {
+  test(`in-image signing publishes encrypted proof (${borderless ? 'borderless' : 'camera priority'})`, async ({ page }, testInfo) => {
     const proofStore = await mockProofRelays(page.context());
     await page.goto('/?hl=en');
     await page.getByTestId('cookie-reject-btn').click();
@@ -18,8 +19,9 @@ test.describe('GalleryDeck (/gallerydeck)', () => {
     await page.getByTestId('gallerydeck-file-input').setInputFiles(projectPath);
     await page.getByTestId('certify-modal-author-input').fill('Private Studio');
     await page.getByTestId('certify-modal-title-input').fill('Local Study');
+    await page.getByTestId('gallerydeck-borderless-qr').setChecked(borderless);
     await page.getByTestId('certify-modal-next-placement-btn').click();
-    await page.getByRole('button', { name: 'Min (164px)' }).click();
+    await page.getByRole('button', { name: `Min (${borderless ? 82 : 164}px)` }).click();
     const [signed] = await Promise.all([
       page.waitForEvent('download'),
       page.getByTestId('qr-placement-confirm-btn').click(),
@@ -32,6 +34,8 @@ test.describe('GalleryDeck (/gallerydeck)', () => {
     await page.getByTestId('verify-image-input').setInputFiles(path);
     await expect(page.getByTestId('verify-simple-verdict')).toHaveAttribute('data-verdict', 'pass');
   });
+
+  }
 
   test('imported artwork cannot be signed before key backup confirmation', async ({ page }, testInfo) => {
     await page.goto('/gallerydeck?hl=en');

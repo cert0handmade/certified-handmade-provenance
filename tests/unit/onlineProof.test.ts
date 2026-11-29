@@ -3,10 +3,24 @@ import { fetchOnlineProof, publishOnlineProof } from '../../src/core/nostr/proof
 import type { NostrEvent } from '../../src/core/nostr/nip01';
 import { ONLINE_PROOF_PREVIEW, onlineProofLookup, openOnlineProof, parseOnlineProofUrl, sealOnlineProof } from '../../src/core/nostr/onlineProof';
 
-import { fitCameraQrOverlay } from '../../src/core/image/inImageQr';
+import { fitCameraQrOverlay, overlayQrIntoArtwork } from '../../src/core/image/inImageQr';
 import { generateQrMatrix } from '../../src/core/qr/qrGenerator';
 
 describe('online proof envelope', () => {
+  it('renders the same QR at half width without painting its quiet zone', () => {
+    const qr = generateQrMatrix(ONLINE_PROOF_PREVIEW, 'M', true);
+    const source = { width: 240, height: 240, data: new Uint8Array(240 * 240 * 4) };
+    for (let i = 0; i < source.data.length; i += 4) source.data.set([230, 220, 210, 255], i);
+    const clamped = fitCameraQrOverlay(240, 240, qr.size, {
+      x: 12, y: 14, boxSize: 82, opacity: 1, style: 'frosted-light', eccLevel: 'M', borderless: true,
+    });
+    expect(clamped.boxSize).toBe(82);
+    const { raster } = overlayQrIntoArtwork(source, qr, clamped, false);
+    const pixel = (x: number, y: number) => Array.from(raster.data.slice((y * 240 + x) * 4, (y * 240 + x) * 4 + 4));
+    expect(pixel(12, 14)).toEqual([230, 220, 210, 255]);
+    expect(pixel(19, 21)).toEqual([230, 220, 210, 255]);
+    expect(pixel(20, 22)).toEqual([8, 12, 24, 255]);
+  });
   it('retains the original proof format and fits new links into 37 modules at Q', async () => {
     const key = parseOnlineProofUrl('https://www.certified-handmade.com/p/#1BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc')!;
     expect(await onlineProofLookup(key)).toBe('68538724fc916ecb1346584b6ff3eb47ca645186e3524ab511e500272552ecf1');

@@ -89,7 +89,7 @@ export function InImageQrStudioPanel({
     [artworkRaster.width, artworkRaster.height, clampedOptions.x, clampedOptions.y, clampedOptions.boxSize],
   );
 
-  const recommendedBoxSize = minimumCameraQrBoxSize(previewQrMatrix.size);
+  const recommendedBoxSize = minimumCameraQrBoxSize(previewQrMatrix.size, clampedOptions.borderless);
 
   useEffect(() => {
     if (typeof document === 'undefined') {
@@ -154,6 +154,7 @@ export function InImageQrStudioPanel({
       style: clampedOptions.style,
       eccLevel: clampedOptions.eccLevel,
       quietZoneModules: clampedOptions.quietZoneModules,
+      borderless: clampedOptions.borderless,
     }, false);
 
     if (typeof document !== 'undefined') {
@@ -680,6 +681,7 @@ export function InImageAdvancedControls({
                 onChange={(e) => onChangeOpacityPct(Number(e.target.value))}
                 aria-label={t.a11y.qrOpacityNumberAria}
                 data-testid="qrstudio-opacity-number"
+                disabled={clampedOptions?.borderless}
                 className="ga-input w-20 rounded-lg px-2 py-0.5 text-xs font-mono text-end"
               />
               <span className="font-mono ga-text-muted" aria-hidden="true">%</span>
@@ -694,6 +696,7 @@ export function InImageAdvancedControls({
             value={qrOpacityPct}
             onChange={(e) => onChangeOpacityPct(Number(e.target.value))}
             data-testid="qrstudio-opacity-slider"
+            disabled={clampedOptions?.borderless}
             className="w-full accent-[var(--ga-primary-bg)] mt-1"
           />
         </div>
@@ -707,6 +710,7 @@ export function InImageAdvancedControls({
             value={qrStyle}
             onChange={(e) => onChangeStyle(e.target.value as InImageQrStyle)}
             data-testid="qrstudio-style-select"
+            disabled={clampedOptions?.borderless}
             className="ga-input w-full rounded-xl px-3 py-2 text-xs sm:text-sm min-h-[44px]"
           >
             <option value="frosted-light">{t.qrStudio.styles['frosted-light']}</option>

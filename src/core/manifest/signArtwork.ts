@@ -459,6 +459,9 @@ export async function createInImageSignedArtworkPng(
   );
 
   let qrVerifiedReadable = decodeQrFromRegion(raster, qrMask, 8)?.rawText === proofUrl;
+  if (onlineCompactQr && clamped.borderless && !qrVerifiedReadable) {
+    throw new Error('Borderless QR could not be read against this background. Move it to a clearer area, enlarge it, or use camera-priority mode.');
+  }
   if (onlineCompactQr && !qrVerifiedReadable) {
     // Improve contrast without changing the already signed artwork mask.
     ({ raster, clamped: finalClamped } = overlayQrIntoArtwork(

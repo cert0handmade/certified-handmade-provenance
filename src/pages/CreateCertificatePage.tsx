@@ -337,6 +337,7 @@ export function CreateCertificatePage() {
   const [qrOpacityPct, setQrOpacityPct] = useState<number>(72);
   const [qrStyle, setQrStyle] = useState<InImageQrStyle>('frosted-light');
   const [eccLevel, setEccLevel] = useState<QrErrorCorrectionLevel>('M');
+  const [borderlessQr, setBorderlessQr] = useState(false);
   const qrQuietZone = 4;
 
   const verifyBaseUrl = DEFAULT_VERIFY_BASE_URL;
@@ -467,7 +468,7 @@ export function CreateCertificatePage() {
   }, [signedResult, selectedKey, t.discordUx.webhook]);
 
   const onlineQrModules = useMemo(() => generateQrMatrix(ONLINE_PROOF_PREVIEW, eccLevel, true).size, [eccLevel]);
-  const minCameraBox = minimumCameraQrBoxSize(onlineQrModules);
+  const minCameraBox = minimumCameraQrBoxSize(onlineQrModules, borderlessQr);
   const inImageTooSmall = Boolean(artworkRaster && Math.min(artworkRaster.width, artworkRaster.height) < minCameraBox);
   const clampedStudioOptions = useMemo(() => {
     if (!artworkRaster || artworkRaster.width < 21 || artworkRaster.height < 21) return null;
@@ -477,14 +478,15 @@ export function CreateCertificatePage() {
         y: qrY,
         boxSize: qrBoxSize,
         opacity: qrOpacityPct / 100,
-        style: qrStyle,
+        style: borderlessQr ? 'modules-dark' : qrStyle,
+        borderless: borderlessQr,
         eccLevel,
         quietZoneModules: qrQuietZone,
       });
     } catch {
       return null;
     }
-  }, [artworkRaster, qrX, qrY, qrBoxSize, qrOpacityPct, qrStyle, eccLevel, qrQuietZone, onlineQrModules]);
+  }, [artworkRaster, qrX, qrY, qrBoxSize, qrOpacityPct, qrStyle, eccLevel, qrQuietZone, onlineQrModules, borderlessQr]);
 
   const policyWarnings = useMemo(
     () =>
@@ -2854,6 +2856,18 @@ export function CreateCertificatePage() {
           )}
 
           <div className="pt-2 space-y-2">
+            {qrMode === 'in-image' && (
+              <label className="flex items-start gap-2 text-sm ga-text">
+                <input type="checkbox" className="mt-1" data-testid="create-borderless-qr"
+                  checked={borderlessQr}
+                  onChange={(event) => {
+                    const enabled = event.target.checked;
+                    setBorderlessQr(enabled);
+                    setQrBoxSize(minimumCameraQrBoxSize(onlineQrModules, enabled));
+                  }} />
+                <span>{locale === 'ja' ? '小型・フチなし（明るい無地の背景向け）' : 'Small, borderless QR (use on a plain light background)'}</span>
+              </label>
+            )}
             {qrMode === 'in-image' && inImageTooSmall && (
               <p role="alert" className="text-sm ga-status-warning p-2 rounded">
                 {locale === 'ja'

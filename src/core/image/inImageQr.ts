@@ -12,6 +12,7 @@ export interface InImageQrOptions {
   style: InImageQrStyle;
   eccLevel: QrErrorCorrectionLevel;
   quietZoneModules?: number; // Defaults to 1 (minimal border)
+  borderless?: boolean;
 }
 
 export interface ClampedInImageQrOptions {
@@ -22,6 +23,7 @@ export interface ClampedInImageQrOptions {
   style: InImageQrStyle;
   eccLevel: QrErrorCorrectionLevel;
   quietZoneModules: number;
+  borderless?: boolean;
 }
 
 export type QrMaskCoverageTier = 'ok' | 'caution' | 'high';
@@ -189,8 +191,8 @@ export function recommendInImageBoxSize(params: {
 export const CAMERA_QR_QUIET_MODULES = 4;
 export const CAMERA_QR_MIN_MODULE_PX = 4;
 
-export function minimumCameraQrBoxSize(qrModules: number): number {
-  return (qrModules + 2 * CAMERA_QR_QUIET_MODULES) * CAMERA_QR_MIN_MODULE_PX;
+export function minimumCameraQrBoxSize(qrModules: number, borderless = false): number {
+  return (qrModules + 2 * CAMERA_QR_QUIET_MODULES) * (borderless ? 2 : CAMERA_QR_MIN_MODULE_PX);
 }
 
 export function fitCameraQrOverlay(
@@ -199,7 +201,7 @@ export function fitCameraQrOverlay(
   qrModules: number,
   options: InImageQrOptions,
 ): ClampedInImageQrOptions {
-  const minBox = minimumCameraQrBoxSize(qrModules);
+  const minBox = minimumCameraQrBoxSize(qrModules, options.borderless);
   if (Math.min(artWidth, artHeight) < minBox) {
     throw new Error(`The artwork is too small for an in-image camera QR (${minBox}px minimum). Use the outer frame.`);
   }
@@ -209,7 +211,9 @@ export function fitCameraQrOverlay(
     ...options,
     boxSize,
     quietZoneModules: CAMERA_QR_QUIET_MODULES,
-    ...(compact ? { opacity: 1, style: 'frosted-light' as const } : {}),
+    ...(options.borderless
+      ? { opacity: 1, style: options.style === 'modules-light' ? 'modules-light' as const : 'modules-dark' as const }
+      : compact ? { opacity: 1, style: 'frosted-light' as const } : {}),
   });
 }
 
@@ -222,7 +226,7 @@ export function clampInImageQrOptions(
     throw new Error('Artwork dimensions must be at least 21x21 px for in-image QR placement');
   }
   const maxBox = Math.min(artWidth, artHeight);
-  const minBox = Math.min(maxBox, MIN_IN_IMAGE_QR_BOX_PX);
+  const minBox = Math.min(maxBox, options.borderless ? 21 : MIN_IN_IMAGE_QR_BOX_PX);
   const rawBox = Number.isFinite(options.boxSize) ? Math.round(options.boxSize) : minBox;
   const boxSize = Math.max(21, Math.min(maxBox, Math.max(minBox, rawBox)));
 
@@ -247,6 +251,7 @@ export function clampInImageQrOptions(
     style: options.style,
     eccLevel: options.eccLevel,
     quietZoneModules,
+    ...(options.borderless ? { borderless: true } : {}),
   };
 }
 
