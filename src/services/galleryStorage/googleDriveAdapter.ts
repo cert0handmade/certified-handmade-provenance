@@ -3,6 +3,7 @@ import {
   DRIVE_APPDATA_SPACE,
   GoogleDriveClient,
 } from '../../core/google/driveApi';
+import { appPropertyClause, driveParentsClause } from '../../core/google/driveQuery';
 import type { InMemoryGoogleAuthManager } from '../../core/google/gisAuth';
 import {
   GALLERY_DECK_CATALOG_FILENAME,
@@ -69,7 +70,7 @@ export class GoogleDriveGalleryAdapter implements StorageAdapter {
     const files = await this.driveClient.listAppFiles({
       accessToken,
       spaces: DRIVE_APPDATA_SPACE,
-      query: `'${folderId.replace(/'/g, "\\'")}' in parents and trashed=false and appProperties has { key='chmApp' and value='${CHM_APP_PROPERTY_VALUE}' } and appProperties has { key='chmRole' and value='${GALLERY_DECK_DRIVE_ROLE}' }`,
+      query: `${driveParentsClause(folderId)} and trashed=false and ${appPropertyClause('chmApp', CHM_APP_PROPERTY_VALUE)} and ${appPropertyClause('chmRole', GALLERY_DECK_DRIVE_ROLE)}`,
       pageSize: 5,
     });
 
@@ -123,7 +124,7 @@ export class GoogleDriveGalleryAdapter implements StorageAdapter {
       const existing = await this.driveClient.listAppFiles({
         accessToken,
         spaces: DRIVE_APPDATA_SPACE,
-        query: `'${folderId.replace(/'/g, "\\'")}' in parents and trashed=false and appProperties has { key='chmApp' and value='${CHM_APP_PROPERTY_VALUE}' } and appProperties has { key='chmRole' and value='${GALLERY_DECK_ENCRYPTED_BUNDLE_ROLE}' }`,
+        query: `${driveParentsClause(folderId)} and trashed=false and ${appPropertyClause('chmApp', CHM_APP_PROPERTY_VALUE)} and ${appPropertyClause('chmRole', GALLERY_DECK_ENCRYPTED_BUNDLE_ROLE)}`,
         pageSize: 5,
       });
       if (existing.length > 0) {
@@ -160,7 +161,7 @@ export class GoogleDriveGalleryAdapter implements StorageAdapter {
     const files = await this.driveClient.listAppFiles({
       accessToken,
       spaces: DRIVE_APPDATA_SPACE,
-      query: `'${folderId.replace(/'/g, "\\'")}' in parents and trashed=false and appProperties has { key='chmApp' and value='${CHM_APP_PROPERTY_VALUE}' } and appProperties has { key='chmRole' and value='${GALLERY_DECK_ENCRYPTED_BUNDLE_ROLE}' }`,
+      query: `${driveParentsClause(folderId)} and trashed=false and ${appPropertyClause('chmApp', CHM_APP_PROPERTY_VALUE)} and ${appPropertyClause('chmRole', GALLERY_DECK_ENCRYPTED_BUNDLE_ROLE)}`,
       pageSize: 5,
     });
 
