@@ -187,30 +187,6 @@ export function Layout({
               </span>
             </Link>
 
-            {/* Global 4-Pillar Navigation */}
-            <nav
-              aria-label={t.a11y.primaryNavAria}
-              data-testid="primary-4-pillar-nav"
-              className="hidden md:flex flex-wrap items-center gap-1 min-w-0"
-            >
-              <NavLink to="/create" className={cockpitLinkClass} data-testid="nav-pillar-create">
-                <FileSignature className="h-3.5 w-3.5 text-[var(--ga-accent)]" aria-hidden="true" />
-                <span>{t.a11y.navCreate}</span>
-              </NavLink>
-              <NavLink to="/verify" className={cockpitLinkClass} data-testid="nav-pillar-verify">
-                <ShieldCheck className="h-3.5 w-3.5 text-[var(--ga-accent)]" aria-hidden="true" />
-                <span>{t.a11y.navVerify}</span>
-              </NavLink>
-              <NavLink to="/gallerydeck" className={cockpitLinkClass} data-testid="nav-pillar-gallerydeck">
-                <Gamepad2 className="h-3.5 w-3.5 text-[var(--ga-accent)]" aria-hidden="true" />
-                <span>GalleryDeck</span>
-              </NavLink>
-              <NavLink to="/keys" className={cockpitLinkClass} data-testid="nav-pillar-keys-exchange">
-                <KeyRound className="h-3.5 w-3.5 text-[var(--ga-accent)]" aria-hidden="true" />
-                <span>{t.a11y.navKeysExchange}</span>
-              </NavLink>
-            </nav>
-
             <div className="flex flex-wrap justify-end items-center gap-1.5 sm:gap-2.5 md:shrink-0 min-w-0">
               {!isOnline && (
                 <span
@@ -270,6 +246,34 @@ export function Layout({
             </div>
           </div>
         </div>
+
+        {/* Simple Mode Navigation: same second-row pattern as Advanced, no duplicate top links */}
+        {!isAdvanced && (
+          <div data-testid="simple-nav-bar" className="border-t ga-border bg-[var(--ga-surface-subtle)]">
+            <nav
+              aria-label={t.a11y.primaryNavAria}
+              data-testid="primary-4-pillar-nav"
+              className="mx-auto max-w-5xl px-3 sm:px-6 py-1.5 flex flex-nowrap md:flex-wrap items-center gap-1 overflow-x-auto chm-no-scrollbar min-w-0"
+            >
+              <NavLink to="/create" className={cockpitLinkClass} data-testid="nav-pillar-create">
+                <FileSignature className="h-3.5 w-3.5 text-[var(--ga-accent)] shrink-0" aria-hidden="true" />
+                <span>{t.a11y.navCreate}</span>
+              </NavLink>
+              <NavLink to="/verify" className={cockpitLinkClass} data-testid="nav-pillar-verify">
+                <ShieldCheck className="h-3.5 w-3.5 text-[var(--ga-accent)] shrink-0" aria-hidden="true" />
+                <span>{t.a11y.navVerify}</span>
+              </NavLink>
+              <NavLink to="/gallerydeck" className={cockpitLinkClass} data-testid="nav-pillar-gallerydeck">
+                <Gamepad2 className="h-3.5 w-3.5 text-[var(--ga-accent)] shrink-0" aria-hidden="true" />
+                <span>GalleryDeck</span>
+              </NavLink>
+              <NavLink to="/keys" className={cockpitLinkClass} data-testid="nav-pillar-keys-exchange">
+                <KeyRound className="h-3.5 w-3.5 text-[var(--ga-accent)] shrink-0" aria-hidden="true" />
+                <span>{t.a11y.navKeysExchange}</span>
+              </NavLink>
+            </nav>
+          </div>
+        )}
 
         {/* Advanced Mode Unfolded Cockpit Bar & Live Status Ribbon */}
         {isAdvanced && (

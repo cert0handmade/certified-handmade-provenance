@@ -460,10 +460,26 @@ export async function createInImageSignedArtworkPng(
 
   let qrVerifiedReadable = decodeQrFromRegion(raster, qrMask, 8)?.rawText === proofUrl;
   if (onlineCompactQr && clamped.borderless && !qrVerifiedReadable) {
-    throw new Error('Borderless QR could not be read against this background. Move it to a clearer area, enlarge it, or use camera-priority mode.');
+    // Artwork behind the mask varies, so try the opposite polarity and a tighter
+    // quiet zone before touching pixels outside the already-signed mask.
+    const variants: Array<Partial<typeof clamped>> = [
+      { style: clamped.style === 'modules-light' ? 'modules-dark' : 'modules-light' },
+      { quietZoneModules: 2 },
+      { style: clamped.style === 'modules-light' ? 'modules-light' : 'modules-dark', quietZoneModules: 2 },
+    ];
+    for (const variant of variants) {
+      const retried = overlayQrIntoArtwork(artworkRaster, qrMatrix, { ...clamped, ...variant }, false);
+      if (decodeQrFromRegion(retried.raster, qrMask, 8)?.rawText === proofUrl) {
+        raster = retried.raster;
+        finalClamped = retried.clamped;
+        qrVerifiedReadable = true;
+        break;
+      }
+    }
   }
   if (onlineCompactQr && !qrVerifiedReadable) {
-    // Improve contrast without changing the already signed artwork mask.
+    // Last resort: a plate inside the signed mask keeps a dark or busy artwork
+    // readable. Only pixels inside the mask change, so the signed hash stands.
     ({ raster, clamped: finalClamped } = overlayQrIntoArtwork(
       artworkRaster, qrMatrix, { ...clamped, opacity: 1, style: 'frosted-light' }, false,
     ));

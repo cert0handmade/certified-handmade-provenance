@@ -8,15 +8,10 @@ for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [820, 1180],
     await page.getByTestId('header-mode-toggle-advanced').click();
     await expect(page.getByTestId('advanced-cockpit-bar')).toBeVisible();
     const layout = await page.getByRole('banner').evaluate((header) => {
-      const brand = header.querySelector('[data-testid="header-brand-link"]')!.getBoundingClientRect();
       const language = header.querySelector('[data-testid="lang-select"]')!.getBoundingClientRect();
       const main = document.querySelector('#main-content')!.getBoundingClientRect();
-      const nav = header.querySelector('[data-testid="primary-4-pillar-nav"]')!;
-      const visibleLinks = Array.from(nav.querySelectorAll('a')).filter((link) => link.getClientRects().length);
-      const navFits = visibleLinks.every((link) => {
-        const box = link.getBoundingClientRect();
-        return box.left >= brand.right - 1 && box.right <= language.left;
-      });
+      const nav = document.querySelector('[data-testid="primary-4-pillar-nav"]');
+      const navFits = nav ? nav.getBoundingClientRect().bottom <= main.top + 1 : true;
       return { fits: document.documentElement.scrollWidth <= innerWidth + 1 && language.right <= innerWidth,
         navFits, contentBelowHeader: main.top >= header.getBoundingClientRect().bottom,
         sticky: getComputedStyle(header).position === 'sticky' };
