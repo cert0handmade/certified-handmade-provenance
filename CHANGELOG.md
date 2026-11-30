@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Native Affinity document support: `.af` (Affinity v3 unified), `.afdesign`, `.afphoto` and `.afpub` are now parsed by a real container reader instead of the binary fallback. The reader validates the `00 FF 4B 41` signature, archive version, document persona, the `#Inf` index and the `#FAT`/`#FT2`/`#FT3`/`#FT4` allocation chain, resolves the `doc.dat` member, inflates its zstd payload locally, and reads canvas size (`SprB`) plus per-object visibility (`Visi`) from the document tree. The merged raster is the lossless preview bitmap embedded in the document, so signed proofs bind real document pixels rather than placeholder fills.
+- Affinity working files are accepted by `/create` source-project verification (`.af` maps to the `AF` format tag in `chm-src:` commitments) as well as the native project picker and gallery.
+
+### Fixed
+- The previous binary fallback claimed a fixed 2-layer 1024×1024 structure for `.afdesign`/`.afphoto` files without reading them; Affinity files are now verified structurally and never report invented layer counts or canvas sizes.
+
+
 ## [1.3.3] - 2026-11-30
 
 ### Added

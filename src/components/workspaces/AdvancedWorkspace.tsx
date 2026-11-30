@@ -188,8 +188,8 @@ export function AdvancedWorkspace({
           ) : (
             <p className="text-xs ga-text-muted py-8 text-center">
               {isJa
-                ? 'ネイティブ作業ファイル（.psd, .clip, .procreate 等）を読み込んでください。'
-                : 'Load a native project file (.psd, .clip, .procreate, .kra, etc.) to inspect.'}
+                ? 'ネイティブ作業ファイル（.psd, .clip, .procreate, .af 等）を読み込んでください。'
+                : 'Load a native project file (.psd, .clip, .procreate, .kra, .af, etc.) to inspect.'}
             </p>
           )}
         </div>

@@ -200,7 +200,7 @@ const enSimple: SimpleTranslations = {
     pageSubtitle: 'Pick an image, enter your name, and stamp your seal.',
     step1Title: '1. Choose your drawing',
     step1Prompt: 'Tap or drop your drawing here',
-    step1Hint: 'Multi-layer working file (.psd, .clip, .procreate, .kra) — merged 100% locally, never uploaded.',
+    step1Hint: 'Multi-layer working file (.psd, .clip, .procreate, .kra, .af) — merged 100% locally, never uploaded.',
     step2Title: '2. Your name & seal style',
     artistNameLabel: 'Artist Name',
     artistNamePlaceholder: 'e.g. Sakura',

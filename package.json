@@ -33,6 +33,7 @@
     "@yomiplush/chm-exchange": "git+https://github.com/yomiplush/CHM-Exchange.git#703f367832c412a424bc42ab229197496492c4f2",
     "cborg": "^7.0.0",
     "fast-png": "^8.0.0",
+    "fzstd": "^0.1.1",
     "jsqr": "^1.4.0",
     "lucide-react": "^1.77.0",
     "qrcode": "^1.5.4",

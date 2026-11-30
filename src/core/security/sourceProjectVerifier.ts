@@ -5,8 +5,14 @@ import {
   parsePsdLayerRecords,
 } from '../parsers/psdParser';
 import { ProjectParseError } from '../parsers/base';
+import {
+  AffinityFormatError,
+  extractAffinityMember,
+  parseAffinityContainer,
+  readAffinityDocumentMetrics,
+} from '../parsers/affinityFormat';
 
-export type SourceProjectFormat = 'PSD' | 'CLIP' | 'PROCREATE' | 'KRA' | 'SAI2';
+export type SourceProjectFormat = 'PSD' | 'CLIP' | 'PROCREATE' | 'KRA' | 'SAI2' | 'AF';
 
 export interface SourceProjectVerificationResult {
   verified: true;
@@ -47,9 +53,13 @@ export const SUPPORTED_SOURCE_PROJECT_EXTENSIONS = [
   '.procreate',
   '.kra',
   '.sai2',
+  '.af',
+  '.afdesign',
+  '.afphoto',
 ] as const;
 
-export const SOURCE_PROJECT_ACCEPT_ATTR = '.psd,.clip,.procreate,.kra,.sai2';
+export const SOURCE_PROJECT_ACCEPT_ATTR =
+  '.psd,.clip,.procreate,.kra,.sai2,.af,.afdesign,.afphoto';
 
 function hasBytesAt(haystack: Uint8Array, offset: number, needle: number[]): boolean {
   if (offset < 0 || offset + needle.length > haystack.byteLength) return false;
@@ -266,6 +276,48 @@ function verifyZipProjectStructure(
   return { layerCount: Math.max(2, Math.min(500, layerEntries || 2)) };
 }
 
+function verifyAffinityStructure(bytes: Uint8Array): {
+  layerCount: number;
+  width?: number;
+  height?: number;
+} {
+  let container;
+  try {
+    container = parseAffinityContainer(bytes);
+  } catch (error) {
+    if (error instanceof AffinityFormatError) {
+      throw new SourceProjectVerificationError(
+        error.code,
+        `Invalid Affinity document: ${error.message}`,
+        '無効なAffinityドキュメントです: コンテナ構造を検証できませんでした。',
+      );
+    }
+    throw error;
+  }
+
+  if (!container.docDat) {
+    throw new SourceProjectVerificationError(
+      'MISSING_AFFINITY_DOCUMENT',
+      'Invalid Affinity document: the archive has no doc.dat document payload.',
+      '無効なAffinityドキュメントです: doc.dat が見つかりません。',
+    );
+  }
+
+  const metrics = (() => {
+    try {
+      return readAffinityDocumentMetrics(extractAffinityMember(bytes, container.docDat));
+    } catch {
+      return null;
+    }
+  })();
+
+  return {
+    layerCount: Math.max(metrics?.objectCount ?? 1, 1),
+    width: metrics?.width,
+    height: metrics?.height,
+  };
+}
+
 function verifySai2Structure(bytes: Uint8Array): { layerCount: number } {
   const hasSai2Header =
     indexOfAscii(bytes, 'SAI-CANVAS-TYPE0', 64) === 0 ||
@@ -281,7 +333,7 @@ function verifySai2Structure(bytes: Uint8Array): { layerCount: number } {
 }
 
 /**
- * Verifies a local source working project file (.psd, .clip, .procreate, .kra, .sai2)
+ * Verifies a local source working project file (.psd, .clip, .procreate, .kra, .sai2, .af)
  * 100% client-side in memory and immediately releases the raw binary buffer.
  * Never persists or transmits the working project file itself.
  */
@@ -295,12 +347,19 @@ export async function verifySourceProjectFile(
   else if (lowerName.endsWith('.procreate')) expectedFormat = 'PROCREATE';
   else if (lowerName.endsWith('.kra')) expectedFormat = 'KRA';
   else if (lowerName.endsWith('.sai2')) expectedFormat = 'SAI2';
+  else if (
+    lowerName.endsWith('.af') ||
+    lowerName.endsWith('.afdesign') ||
+    lowerName.endsWith('.afphoto')
+  ) {
+    expectedFormat = 'AF';
+  }
 
   if (!expectedFormat) {
     throw new SourceProjectVerificationError(
       'UNSUPPORTED_SOURCE_FORMAT',
-      'Unsupported source project format. Please select a genuine .psd, .clip, .procreate, .kra, or .sai2 working file.',
-      '未対応の作業データ形式です。.psd / .clip / .procreate / .kra / .sai2 のいずれかの作業ファイルを選択してください。',
+      'Unsupported source project format. Please select a genuine .psd, .clip, .procreate, .kra, .sai2, or Affinity (.af/.afdesign/.afphoto) working file.',
+      '未対応の作業データ形式です。.psd / .clip / .procreate / .kra / .sai2 / .af（Affinity）のいずれかの作業ファイルを選択してください。',
     );
   }
 
@@ -344,6 +403,11 @@ export async function verifySourceProjectFile(
     } else if (expectedFormat === 'SAI2') {
       const sai2 = verifySai2Structure(bytes);
       layerCount = sai2.layerCount;
+    } else if (expectedFormat === 'AF') {
+      const affinity = verifyAffinityStructure(bytes);
+      layerCount = affinity.layerCount;
+      width = affinity.width;
+      height = affinity.height;
     }
 
     // Compute raw SHA-256 for automatic Protocol v3 evidenceHashes (CBOR key 16) binding
@@ -403,7 +467,7 @@ export interface ParsedSourceProjectBadge {
 export function parseSourceProjectProofTag(tags?: string[]): ParsedSourceProjectBadge | null {
   if (!tags || tags.length === 0) return null;
   for (const tag of tags) {
-    const m = /^chm-src:(PSD|CLIP|PROCREATE|KRA|SAI2):(\d+):([0-9a-f]{8,64})$/i.exec(tag.trim());
+    const m = /^chm-src:(PSD|CLIP|PROCREATE|KRA|SAI2|AF):(\d+):([0-9a-f]{8,64})$/i.exec(tag.trim());
     if (m) {
       return {
         projectFormat: m[1].toUpperCase() as SourceProjectFormat,

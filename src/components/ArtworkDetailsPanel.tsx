@@ -442,7 +442,7 @@ function guessCategory(label: string, mime?: string): EvidenceCategory {
   if (mime?.startsWith('video/') || /\.(mp4|mov|webm|mkv|avi)$/i.test(lower)) {
     return 'timelapse';
   }
-  if (/\.(psd|psb|clip|kra|procreate|ora|xcf|sai|sai2|csp|afdesign|afphoto)$/i.test(lower)) {
+  if (/\.(psd|psb|clip|kra|procreate|ora|xcf|sai|sai2|csp|af|afdesign|afphoto|afpub)$/i.test(lower)) {
     return 'project-file';
   }
   if (lower.includes('sketch') || lower.includes('rough') || lower.includes('draft')) {

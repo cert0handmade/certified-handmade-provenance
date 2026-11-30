@@ -45,7 +45,7 @@ export interface GalleryArtworkItem {
   /** False when signing could not machine-verify the burned QR against the artwork. */
   qrReadable?: boolean;
   /** Lightweight source working project verification metadata (NEVER stores raw .psd/.clip bytes). */
-  sourceProjectFormat?: 'PSD' | 'CLIP' | 'PROCREATE' | 'KRA' | 'SAI2';
+  sourceProjectFormat?: 'PSD' | 'CLIP' | 'PROCREATE' | 'KRA' | 'SAI2' | 'AF';
   sourceLayerCount?: number;
   sourceCommitmentHash?: string;
   /** Soft tombstone for timestamp-based multi-tier merge. */

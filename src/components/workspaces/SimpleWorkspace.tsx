@@ -113,13 +113,13 @@ export function SimpleWorkspace({
               testId="help-tip-why-native-project-files"
               text={
                 isJa
-                  ? 'AI生成や盗用を防ぐため、.psd / .clip / .procreate などのレイヤー付き作業ファイルのみ受け付けます。'
-                  : 'Only native multi-layer project files (.psd, .clip, .procreate, .kra) are accepted to prevent flat-image spoofing.'
+                  ? 'AI生成や盗用を防ぐため、.psd / .clip / .procreate / .af などのレイヤー付き作業ファイルのみ受け付けます。'
+                  : 'Only native multi-layer project files (.psd, .clip, .procreate, .kra, .af) are accepted to prevent flat-image spoofing.'
               }
             />
           </div>
 
-          <p className="text-xs font-mono ga-text-muted">.psd · .clip · .procreate · .kra · .sai2</p>
+          <p className="text-xs font-mono ga-text-muted">.psd · .clip · .procreate · .kra · .sai2 · .af</p>
 
           <input
             ref={inputRef}

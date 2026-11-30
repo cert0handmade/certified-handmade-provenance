@@ -15,6 +15,7 @@ export type NativeProjectFormat =
   | 'SAI'
   | 'SAI2'
   | 'MDP'
+  | 'AF'
   | 'AFDESIGN'
   | 'AFPHOTO'
   | 'XCF';

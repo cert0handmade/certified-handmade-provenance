@@ -15,19 +15,14 @@ import {
 
 /**
  * Binary header & magic-number fallback parser for proprietary native formats:
- * .sai, .sai2, .mdp (FireAlpaca/MediBang), .afdesign, .afphoto, .xcf (GIMP).
+ * .sai, .sai2, .mdp (FireAlpaca/MediBang), .xcf (GIMP).
+ *
+ * Affinity documents are handled by AffinityProjectParser, which validates the real archive.
  */
 export class BinaryFallbackProjectParser implements BaseProjectParser {
   readonly id = 'binary-fallback-parser';
-  readonly supportedExtensions = [
-    '.sai',
-    '.sai2',
-    '.mdp',
-    '.afdesign',
-    '.afphoto',
-    '.xcf',
-  ] as const;
-  readonly supportedFormats = ['SAI', 'SAI2', 'MDP', 'AFDESIGN', 'AFPHOTO', 'XCF'] as const;
+  readonly supportedExtensions = ['.sai', '.sai2', '.mdp', '.xcf'] as const;
+  readonly supportedFormats = ['SAI', 'SAI2', 'MDP', 'XCF'] as const;
   readonly mergeMethod = 'structural-composite-extract' as const;
 
   canParse(fileName: string): boolean {
@@ -89,12 +84,6 @@ export class BinaryFallbackProjectParser implements BaseProjectParser {
           '無効なXCFファイルです: GIMP XCFヘッダが見つかりません。',
         );
       }
-    } else if (lower.endsWith('.afdesign')) {
-      format = 'AFDESIGN';
-      softwareSignature = 'Affinity Designer (.afdesign)';
-    } else if (lower.endsWith('.afphoto')) {
-      format = 'AFPHOTO';
-      softwareSignature = 'Affinity Photo (.afphoto)';
     }
 
     return {

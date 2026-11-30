@@ -7,6 +7,7 @@ import {
   type ProjectMergeResult,
   type StreamingHashProgress,
 } from './base';
+import { AffinityProjectParser } from './affinityParser';
 import { BinaryFallbackProjectParser } from './binaryFallbackParser';
 import { ClipProjectParser } from './clipParser';
 import { PsdProjectParser } from './psdParser';
@@ -16,10 +17,12 @@ export * from './base';
 export { PsdProjectParser } from './psdParser';
 export { ClipProjectParser } from './clipParser';
 export { ZipProjectParser } from './zipProjectParser';
+export { AffinityProjectParser } from './affinityParser';
 export { BinaryFallbackProjectParser } from './binaryFallbackParser';
+export * from './affinityFormat';
 
 export const NATIVE_PROJECT_ACCEPT =
-  '.psd,.psb,.clip,.procreate,.kra,.ora,.sai,.sai2,.mdp,.afdesign,.afphoto,.xcf';
+  '.psd,.psb,.clip,.procreate,.kra,.ora,.sai,.sai2,.mdp,.af,.afdesign,.afphoto,.afpub,.xcf';
 
 export interface NativeProjectPickerConfig {
   accept: string | undefined;
@@ -59,6 +62,7 @@ const DEFAULT_PARSERS: readonly BaseProjectParser[] = [
   new PsdProjectParser(),
   new ClipProjectParser(),
   new ZipProjectParser(),
+  new AffinityProjectParser(),
   new BinaryFallbackProjectParser(),
 ];
 
@@ -68,8 +72,8 @@ export async function resolveProjectParser(file: ProjectFileInput): Promise<Base
   if (STANDALONE_RASTER_EXTENSIONS.some((ext) => lower.endsWith(ext))) {
     throw new ProjectParseError(
       'STANDALONE_RASTER_REJECTED',
-      'Standalone raster images (PNG/JPEG/WebP/GIF/BMP) are no longer accepted. Please submit your native multi-layer project file (.psd, .clip, .procreate, .kra, etc.).',
-      '1枚絵画像（PNG/JPEG/WebP等）は提出できません。レイヤー構造を含むネイティブ作業ファイル（.psd, .clip, .procreate, .kra等）をドロップしてください。',
+      'Standalone raster images (PNG/JPEG/WebP/GIF/BMP) are no longer accepted. Please submit your native multi-layer project file (.psd, .clip, .procreate, .kra, .af, etc.).',
+      '1枚絵画像（PNG/JPEG/WebP等）は提出できません。レイヤー構造を含むネイティブ作業ファイル（.psd, .clip, .procreate, .kra, .af等）をドロップしてください。',
     );
   }
 
