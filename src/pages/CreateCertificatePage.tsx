@@ -938,8 +938,8 @@ export function CreateCertificatePage() {
     if (!sourceProjectProof) {
       setErrorMsg(
         locale === 'ja'
-          ? '署名を発行するには、対応する作業データ（.psd / .clip / .procreate / .kra / .sai2）を選択してローカル構造検証を完了してください（作業データ本体は一切保存・送信されません）。'
-          : 'Please select the matching working project file (.psd / .clip / .procreate / .kra / .sai2) for local structure verification before signing (the project file is never saved or uploaded).',
+          ? '署名を発行するには、対応する作業データ（.psd / .clip / .procreate / .kra / .sai2 / .af）を選択してローカル構造検証を完了してください（作業データ本体は一切保存・送信されません）。'
+          : 'Please select the matching working project file (.psd / .clip / .procreate / .kra / .sai2 / .af) for local structure verification before signing (the project file is never saved or uploaded).',
       );
       return;
     }
