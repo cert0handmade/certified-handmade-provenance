@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Google Drive could not be connected on portrait phones and tablets (iPhone, iPad, Android): the sync panel and the Drive risk-consent dialog were rendered inside the page column, because a persistent `transform` left by the page-enter animation made that wrapper the containing block for `position: fixed`. On short portrait viewports the consent controls fell outside the viewport and the OAuth flow never started. Both dialogs now render through a portal into `document.body`, scroll inside the viewport (`100dvh`, safe-area insets, `overscroll-contain`), and the consent card keeps its checkbox and confirm button on screen at 320×568 while only the warnings scroll.
+- Google sign-in popups no longer get blocked by iOS/iPadOS Safari: GIS was fetched *after* the connect tap, which discarded the user gesture Safari requires for `window.open()`. Google Identity Services is now warmed when the Drive UI opens (and on pointer-down / pointer-enter / focus of the Drive card), `requestAccessToken()` runs inside the original click task, the `GisOAuth2Global` instance is cached for the session, and a popup that is still blocked now says the next tap opens instantly instead of failing silently.
+- Google Drive `files.list` now follows `nextPageToken`. Previously everything past the first page was ignored, so vaults with more than one page of Drive files lost remote proof chunks on pull and re-uploaded equivalents on push.
+- The Google Drive tier header now stacks on narrow screens instead of squeezing its description into one-word lines, and the sync panel explains that Google sign-in is session-only (reconnect after a reload).
+- "Sync All" no longer reports success when a tier failed: it now shows the Google Drive error, and the toast wraps inside the mobile viewport instead of overflowing it.
+
+### Tests
+- Added `tests/unit/googleOAuthGestureAndPagination.test.ts` (gesture-preserving `requestAccessToken`, cached GIS loading, actionable blocked-popup error, `files.list` pagination) and `tests/e2e/googleDrivePortrait.spec.ts` (320×568 iPhone portrait: dialogs fill the viewport, the consent gate is usable without scrolling, and the OAuth popup keeps the tap gesture on both `/gallerydeck?sync=1` and `/storage`).
+
 ## [1.4.0] - 2026-11-30
 
 ### Added

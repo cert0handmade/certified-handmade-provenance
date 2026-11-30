@@ -296,7 +296,10 @@ describe('Google OAuth 2.0 Memory-Only Auth, Drive Folder Recovery & Encrypted S
 
     nextTokenOutcome = 'ok';
     const sessionA = await auth.connectInteractive({ origin: 'https://www.certified-handmade.com' });
-    expect(gisLoadCalls).toBe(4);
+    // The GIS instance is cached after the first load, guaranteeing that every
+    // later connect click can call requestAccessToken() without awaiting.
+    expect(gisLoadCalls).toBe(1);
+    expect(auth.getLoadedGis()).toBe(mockGis);
     expect(sessionA.connected).toBe(true);
     expect(sessionA.switchedAccount).toBe(false);
     // Serialization MUST NOT leak the RAM token

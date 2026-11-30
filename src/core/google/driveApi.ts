@@ -6,6 +6,9 @@ export const DRIVE_FOLDER_MIME = 'application/vnd.google-apps.folder';
 export const DRIVE_APPDATA_SPACE = 'appDataFolder' as const;
 export const CHM_APP_PROPERTY_VALUE = 'certified-handmade';
 
+/** Hard stop for `files.list` pagination (50 × 1000 files) to bound runaway loops. */
+const MAX_LIST_PAGES = 50;
+
 export type DriveFileRole =
   | 'root'
   | 'keyring'
@@ -123,15 +126,37 @@ export class GoogleDriveClient {
   }): Promise<DriveFileMetadata[]> {
     const fields =
       params.fields ??
-      'files(id,name,mimeType,parents,appProperties,modifiedTime,size,trashed)';
-    const url = new URL(`${GOOGLE_DRIVE_API_BASE}/files`);
-    url.searchParams.set('q', params.query);
-    url.searchParams.set('spaces', params.spaces ?? DRIVE_APPDATA_SPACE);
-    url.searchParams.set('fields', fields);
-    url.searchParams.set('pageSize', String(params.pageSize ?? 100));
-    const res = await this.requestWithRetry(url.toString(), { method: 'GET' }, params.accessToken);
-    const data = (await res.json()) as { files?: DriveFileMetadata[] };
-    return (data.files ?? []).filter((f) => !f.trashed);
+      'nextPageToken,files(id,name,mimeType,parents,appProperties,modifiedTime,size,trashed)';
+    const pageSize = params.pageSize ?? 100;
+    const results: DriveFileMetadata[] = [];
+    let pageToken: string | undefined;
+    // Google Drive caps `files.list` at one page per request. Ignoring
+    // `nextPageToken` silently hides every file past the first page, so a Vault
+    // with more proof chunks than `pageSize` loses those chunks on pull and
+    // re-uploads equivalents on push. Follow the token until exhausted.
+    for (let page = 0; page < MAX_LIST_PAGES; page++) {
+      const url = new URL(`${GOOGLE_DRIVE_API_BASE}/files`);
+      url.searchParams.set('q', params.query);
+      url.searchParams.set('spaces', params.spaces ?? DRIVE_APPDATA_SPACE);
+      url.searchParams.set('fields', fields);
+      url.searchParams.set('pageSize', String(pageSize));
+      if (pageToken) {
+        url.searchParams.set('pageToken', pageToken);
+      }
+      const res = await this.requestWithRetry(
+        url.toString(),
+        { method: 'GET' },
+        params.accessToken,
+      );
+      const data = (await res.json()) as {
+        files?: DriveFileMetadata[];
+        nextPageToken?: string;
+      };
+      results.push(...(data.files ?? []));
+      pageToken = data.nextPageToken;
+      if (!pageToken) break;
+    }
+    return results.filter((f) => !f.trashed);
   }
 
   async getFileMetadata(params: {

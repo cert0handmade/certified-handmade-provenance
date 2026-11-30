@@ -171,6 +171,14 @@ export function GalleryDeckPage() {
     };
   }, []);
 
+  // Start loading Google Identity Services as soon as the Drive UI opens.
+  // The OAuth popup must be requested inside the original click task, so the
+  // script cannot be fetched during the Connect tap itself on iOS/iPadOS.
+  useEffect(() => {
+    if (!syncModalOpen && !driveRiskModalOpen) return;
+    void googleAuthManager.preloadGis();
+  }, [syncModalOpen, driveRiskModalOpen]);
+
   // Subscribe to Google Auth state
   useEffect(() => {
     const auth = googleAuthManager;
@@ -524,7 +532,11 @@ export function GalleryDeckPage() {
           lastSyncedAt: result.syncedTiers.includes('gdrive') ? now : prev.gdrive.lastSyncedAt,
         },
       }));
-      showToast(gd.toastSynced);
+      // Never report success when a tier failed: on flaky mobile networks the
+      // Google Drive push/pull is the tier that fails most often, and silently
+      // showing "synced" made the integration look broken with no explanation.
+      const failed = result.errors.find((entry) => entry.tier === 'gdrive') ?? result.errors[0];
+      showToast(failed ? `${gd.toastSyncFailed}: ${failed.message}` : gd.toastSynced);
     } finally {
       setSyncing(false);
     }
@@ -534,6 +546,7 @@ export function GalleryDeckPage() {
     const auth = googleAuthManager;
     if (!auth.getState().connected) {
       try {
+        void auth.preloadGis();
         await auth.connectInteractive({ prompt: 'consent' });
       } catch (err) {
         showToast(err instanceof Error ? err.message : gd.toastSyncFailed);
@@ -1254,7 +1267,7 @@ export function GalleryDeckPage() {
         <div
           role="status"
           data-testid="gallerydeck-toast"
-          className="fixed bottom-16 right-5 z-50 rounded-xl ga-surface-solid border ga-border-strong px-4 py-2.5 text-xs font-medium ga-text shadow-[var(--ga-shadow-lg)]"
+          className="fixed bottom-16 right-3 left-3 z-50 break-words rounded-xl border ga-border-strong ga-surface-solid px-4 py-2.5 text-xs font-medium ga-text shadow-[var(--ga-shadow-lg)] sm:left-auto sm:right-5 sm:max-w-sm"
         >
           {statusToast}
         </div>

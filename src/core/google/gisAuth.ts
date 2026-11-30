@@ -72,6 +72,8 @@ export class InMemoryGoogleAuthManager {
   private grantedScopes: string[] = [];
   private account: GoogleAccountProfile | null = null;
   private gisScriptLoaded = false;
+  private gisInstance: GisOAuth2Global | null = null;
+  private gisLoadPromise: Promise<GisOAuth2Global> | null = null;
   private lastError: string | null = null;
   private readonly listeners = new Set<() => void>();
   private readonly hooks: GoogleAuthHooks;
@@ -142,18 +144,71 @@ export class InMemoryGoogleAuthManager {
   }
 
   async ensureGisLoaded(): Promise<GisOAuth2Global> {
-    if (this.hooks.loadGisScript) {
-      const gis = await this.hooks.loadGisScript();
+    const ready = this.getLoadedGis();
+    if (ready) {
+      return ready;
+    }
+    if (!this.gisLoadPromise) {
+      this.gisLoadPromise = this.loadGisInternal()
+        .then((gis) => {
+          this.gisInstance = gis;
+          this.gisScriptLoaded = true;
+          this.emit();
+          return gis;
+        })
+        .catch((error: unknown) => {
+          // Allow a later retry after a transient offline / blocked load.
+          this.gisLoadPromise = null;
+          throw error;
+        });
+    }
+    return this.gisLoadPromise;
+  }
+
+  /**
+   * Warms Google Identity Services **without** touching the network at rest.
+   *
+   * Call this from a user-initiated moment that precedes the connect click
+   * (opening the Drive panel / consent dialog, pointer-down on Connect). Safari
+   * on iOS and iPadOS only opens an OAuth popup while the original click event
+   * is still the current task, so waiting for the GIS script *inside* the click
+   * handler makes `requestAccessToken()` lose the gesture and the popup is
+   * blocked. Loading the script a moment earlier keeps the click path synchronous.
+   */
+  async preloadGis(): Promise<boolean> {
+    try {
+      await this.ensureGisLoaded();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Synchronous check used to keep the connect click inside the user gesture. */
+  getLoadedGis(): GisOAuth2Global | null {
+    if (this.gisInstance) {
+      return this.gisInstance;
+    }
+    const existing = (
+      globalThis as unknown as { google?: { accounts?: { oauth2?: GisOAuth2Global } } }
+    ).google?.accounts?.oauth2;
+    if (existing) {
+      this.gisInstance = existing;
       this.gisScriptLoaded = true;
-      this.emit();
-      return gis;
+      return existing;
+    }
+    return null;
+  }
+
+  private async loadGisInternal(): Promise<GisOAuth2Global> {
+    if (this.hooks.loadGisScript) {
+      return await this.hooks.loadGisScript();
     }
 
     const existing = (
       globalThis as unknown as { google?: { accounts?: { oauth2?: GisOAuth2Global } } }
     ).google?.accounts?.oauth2;
     if (existing) {
-      this.gisScriptLoaded = true;
       return existing;
     }
 
@@ -199,8 +254,6 @@ export class InMemoryGoogleAuthManager {
     if (!loaded) {
       throw new Error('Google Identity Services OAuth2 API unavailable after script load');
     }
-    this.gisScriptLoaded = true;
-    this.emit();
     return loaded;
   }
 
@@ -256,10 +309,19 @@ export class InMemoryGoogleAuthManager {
       throw new Error(env.message);
     }
 
-    const gis = await this.ensureGisLoaded();
+    // Keep `requestAccessToken()` in the same task as the click that started
+    // this call. iOS/iPadOS Safari (and hardened Android browsers) refuse a
+    // popup that is opened after an awaited network round-trip, which used to
+    // make the very first "Connect Google Account" tap fail silently there.
+    let gis = this.getLoadedGis();
+    const loadedDuringThisCall = gis === null;
+    if (!gis) {
+      gis = await this.ensureGisLoaded();
+    }
+    const gisClient = gis;
 
     const tokenResp = await new Promise<GisTokenResponse>((resolve, reject) => {
-      const client = gis.initTokenClient({
+      const client = gisClient.initTokenClient({
         client_id: env.clientId,
         scope: GOOGLE_DRIVE_APPDATA_SCOPE,
         include_granted_scopes: false,
@@ -279,7 +341,13 @@ export class InMemoryGoogleAuthManager {
           if (err.type === 'popup_closed') {
             reject(new Error('Google sign-in popup was closed before authorization completed.'));
           } else if (err.type === 'popup_failed_to_open') {
-            reject(new Error('Popup window was blocked by the browser. Allow popups for this site and try again.'));
+            reject(
+              new Error(
+                loadedDuringThisCall
+                  ? 'Google Identity Services finished loading while the sign-in window was starting, so the browser blocked it. Tap "Connect Google Account" once more — the window now opens instantly.'
+                  : 'Popup window was blocked by the browser. Allow popups for this site and try again.',
+              ),
+            );
           } else {
             reject(new Error(err.message || `Google Identity popup error (${err.type})`));
           }
@@ -294,8 +362,8 @@ export class InMemoryGoogleAuthManager {
       throw new Error('Google OAuth response did not include an access token');
     }
     const hasScope =
-      typeof gis.hasGrantedAllScopes === 'function'
-        ? gis.hasGrantedAllScopes(tokenResp, GOOGLE_DRIVE_APPDATA_SCOPE)
+      typeof gisClient.hasGrantedAllScopes === 'function'
+        ? gisClient.hasGrantedAllScopes(tokenResp, GOOGLE_DRIVE_APPDATA_SCOPE)
         : (tokenResp.scope ?? '').split(/\s+/).includes(GOOGLE_DRIVE_APPDATA_SCOPE);
     if (!hasScope) {
       throw new Error(

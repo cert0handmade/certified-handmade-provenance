@@ -304,8 +304,18 @@
   }
 }
 
+/*
+ * `fill-mode: backwards` (deliberately NOT `both`): a forwards fill keeps
+ * `transform: matrix(...)` / `filter: blur(0)` applied forever, and any
+ * non-`none` transform makes this wrapper the containing block for every
+ * `position: fixed` descendant. Modals rendered inside it would then be
+ * squeezed into the page column instead of the viewport — on portrait phones
+ * that pushed the Google Drive consent buttons below the visible area so the
+ * OAuth flow could never start. The 100% frame equals the natural state, so
+ * dropping the fill after the animation is visually identical.
+ */
 .chm-page-enter {
-  animation: chmPageEnter 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: chmPageEnter 0.38s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @keyframes chmSpotlightEnter {

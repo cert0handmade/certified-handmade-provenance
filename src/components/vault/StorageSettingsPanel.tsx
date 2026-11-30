@@ -207,10 +207,23 @@ export function StorageSettingsPanel({ onVaultChanged }: StorageSettingsPanelPro
   };
 
   // Google Drive handlers
+  /**
+   * Warm Google Identity Services as soon as the artist shows intent to use
+   * Drive (touch / hover / keyboard focus on the Drive card, or pressing
+   * Connect). Without this the first tap on iOS and iPadOS had to wait for the
+   * GIS script inside the click handler, which costs the user gesture and makes
+   * Safari block the OAuth popup.
+   */
+  const preloadGoogleGis = useCallback(() => {
+    if (!envSupport.supported) return;
+    void defaultGoogleDriveProvider.getAuthManager().preloadGis();
+  }, [envSupport.supported]);
+
   const handleConnectDrive = async (prompt: 'select_account' | 'consent' = 'select_account') => {
     setDriveError(null);
     setDriveMsg(null);
     setDriveBusy(true);
+    preloadGoogleGis();
     try {
       await defaultGoogleDriveProvider.connectAccount(prompt);
       await refreshAll();
@@ -591,6 +604,10 @@ export function StorageSettingsPanel({ onVaultChanged }: StorageSettingsPanelPro
       {/* 3. Google Drive Encrypted Vault Sync (appDataFolder) */}
       <div
         data-testid="storage-provider-google-drive"
+        onPointerDown={preloadGoogleGis}
+        onPointerEnter={preloadGoogleGis}
+        onFocusCapture={preloadGoogleGis}
+        onTouchStart={preloadGoogleGis}
         className="ga-card-solid rounded-2xl border ga-border-strong p-4 sm:p-5 space-y-4 min-w-0"
       >
         <div className="flex flex-wrap items-start justify-between gap-2 min-w-0">

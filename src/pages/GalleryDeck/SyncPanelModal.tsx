@@ -13,6 +13,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { ModalShell } from '../../components/ui/ModalShell';
 import { useAppPreferences } from '../../components/useAppPreferences';
 import {
   getCustomNostrProofRelays,
@@ -80,26 +81,17 @@ export function SyncPanelModal({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={gd.syncModalTitle}
-      data-testid="gallerydeck-sync-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md p-4"
+    <ModalShell
+      open={open}
+      testId="gallerydeck-sync-modal"
+      ariaLabel={gd.syncModalTitle}
+      backdropLabel={gd.closeDetails}
+      onBackdropClick={() => {
+        setDriveResetStep(0);
+        onClose();
+      }}
     >
-      <button
-        type="button"
-        tabIndex={-1}
-        aria-label={gd.closeDetails}
-        onClick={() => {
-          setDriveResetStep(0);
-          onClose();
-        }}
-        className="fixed inset-0 cursor-default"
-      />
-      <div
-        className="relative z-10 w-full max-w-2xl rounded-2xl border border-slate-700/80 bg-slate-900/95 text-slate-100 shadow-2xl p-5 sm:p-6 space-y-5"
-      >
+      <div className="w-full max-w-2xl rounded-2xl border border-slate-700/80 bg-slate-900/95 text-slate-100 shadow-2xl p-5 sm:p-6 space-y-5">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-lg font-bold text-white">{gd.syncModalTitle}</h2>
@@ -137,10 +129,10 @@ export function SyncPanelModal({
 
           {/* Tier 2: Google Drive Encrypted Full Sync */}
           <div className="rounded-xl border border-sky-500/30 bg-slate-950/70 p-3.5 space-y-3">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <Cloud className="h-5 w-5 text-sky-400 shrink-0" />
-                <div>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex min-w-0 items-start gap-3">
+                <Cloud className="mt-0.5 h-5 w-5 shrink-0 text-sky-400" />
+                <div className="min-w-0">
                   <p className="text-sm font-semibold text-white">
                     {isJa ? 'Google Drive 暗号化フル同期（イラスト＋証明一括）' : 'Google Drive Encrypted Full Sync'}
                   </p>
@@ -151,7 +143,7 @@ export function SyncPanelModal({
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex w-full shrink-0 items-center justify-end gap-2 sm:w-auto">
                 {!driveConnected && (
                   <button
                     type="button"
@@ -177,6 +169,14 @@ export function SyncPanelModal({
                 )}
               </div>
             </div>
+
+            {!driveConnected && (
+              <p className="text-[11px] leading-relaxed text-slate-400">
+                {isJa
+                  ? '※ Google の認証はこのページを開いている間だけ有効です（再読み込み後はもう一度接続してください）。'
+                  : 'Sign-in lasts only while this page stays open; reconnect after a reload.'}
+              </p>
+            )}
 
             {driveConnected && (
               <div className="rounded-xl border border-sky-400/20 bg-sky-950/25 p-3 space-y-2.5">
@@ -466,6 +466,6 @@ export function SyncPanelModal({
           </button>
         </div>
       </div>
-    </div>
+    </ModalShell>
   );
 }

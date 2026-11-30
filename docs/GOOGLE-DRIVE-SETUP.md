@@ -33,7 +33,7 @@ Certified Handmade uses Google Identity Services (`https://accounts.google.com/g
 
 ### CSP & Popup Headers (`public/_headers` & `index.html`)
 
-- `script-src 'self' https://accounts.google.com/gsi/client` (GIS `<script>` is injected dynamically **only** when the user explicitly clicks **Connect Google Account**)
+- `script-src 'self' https://accounts.google.com/gsi/client` (GIS `<script>` is injected dynamically **only** after the artist starts the Drive flow — opening the Drive panel or consent dialog, touching/hovering the Drive card, or pressing **Connect Google Account** — so nothing is requested at rest)
 - `style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style`
 - `frame-src https://accounts.google.com/gsi/`
 - `connect-src 'self' wss: https:`
@@ -42,6 +42,25 @@ Certified Handmade uses Google Identity Services (`https://accounts.google.com/g
 > **Standalone Edition Note (`http://127.0.0.1:43777`):** `checkGoogleDriveEnvironmentSupport()` detects loopback Standalone origins (`standalone-loopback`) and intentionally disables Google OAuth. Standalone users exchange data offline using `.chmvault.json` encrypted files.
 
 ---
+
+### Mobile Popup Gesture (`preloadGis()`)
+
+iOS/iPadOS Safari (and WebKit-based in-app browsers) only allows `window.open()`
+while the original tap is still the current task. Fetching the GIS script
+*inside* the click handler therefore loses the user gesture and the sign-in
+window is blocked — the classic "nothing happens when I tap Connect" on a
+portrait iPhone or iPad. `InMemoryGoogleAuthManager` handles this in two ways:
+
+1. `preloadGis()` warms GIS when the Drive panel or consent dialog opens, and on
+   pointer-down / pointer-enter / focus of the Drive card, so the click path is
+   already synchronous.
+2. `connectInteractive()` calls `requestAccessToken()` without awaiting when the
+   GIS instance is cached, and caches one `GisOAuth2Global` for the whole
+   session, so only a single script load is ever needed.
+
+If the popup is still blocked (cold first tap while the script was loading, or a
+browser that blocks all popups), the error message asks the artist to tap
+**Connect** once more; the retry is instant because GIS is now cached.
 
 ## 3. OAuth Session Lifecycle & Security (`src/core/google/gisAuth.ts`)
 

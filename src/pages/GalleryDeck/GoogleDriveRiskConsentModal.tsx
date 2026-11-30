@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { AlertTriangle, ShieldAlert, X } from 'lucide-react';
+import { ModalShell } from '../../components/ui/ModalShell';
 import { useI18n } from '../../i18n/context';
 
 interface GoogleDriveRiskConsentModalProps {
@@ -26,24 +27,17 @@ function GoogleDriveRiskConsentModalBody({
   const [agreed, setAgreed] = useState(false);
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="gdrive-risk-modal-title"
-      data-testid="gdrive-risk-consent-modal"
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/85 backdrop-blur-md p-4"
+    <ModalShell
+      open
+      testId="gdrive-risk-consent-modal"
+      ariaLabelledBy="gdrive-risk-modal-title"
+      zIndexClassName="z-[60]"
+      backdropClassName="bg-slate-950/85 backdrop-blur-md"
+      backdropLabel={gd.closeDetails}
+      onBackdropClick={onCancel}
     >
-      <button
-        type="button"
-        tabIndex={-1}
-        aria-label={gd.closeDetails}
-        onClick={onCancel}
-        className="fixed inset-0 cursor-default"
-      />
-      <div
-        className="relative z-10 w-full max-w-xl rounded-2xl border border-rose-500/50 bg-slate-900 text-slate-100 shadow-2xl p-5 sm:p-6 space-y-5"
-      >
-        <div className="flex items-start justify-between gap-3">
+      <div className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-xl flex-col gap-3 rounded-2xl border border-rose-500/50 bg-slate-900 p-4 text-slate-100 shadow-2xl sm:gap-4 sm:p-6">
+        <div className="flex shrink-0 items-start justify-between gap-3">
           <div className="flex items-center gap-2.5 text-rose-400">
             <AlertTriangle className="h-6 w-6 shrink-0" />
             <h2 id="gdrive-risk-modal-title" className="text-base sm:text-lg font-bold text-white">
@@ -60,7 +54,9 @@ function GoogleDriveRiskConsentModalBody({
           </button>
         </div>
 
-        <div className="rounded-xl border border-rose-500/35 bg-rose-950/35 p-4 space-y-3 text-xs sm:text-sm leading-relaxed text-rose-100">
+        {/* Only the warnings scroll: the consent checkbox and decision buttons
+            must stay on screen even on a 320x568 portrait phone. */}
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain rounded-xl border border-rose-500/35 bg-rose-950/35 p-3.5 text-xs leading-relaxed text-rose-100 sm:p-4 sm:text-sm">
           <div className="flex items-start gap-2.5">
             <ShieldAlert className="h-4 w-4 text-rose-400 shrink-0 mt-0.5" />
             <p>{gd.driveRiskWarning1}</p>
@@ -77,7 +73,7 @@ function GoogleDriveRiskConsentModalBody({
 
         <label
           htmlFor="gdrive-risk-consent-checkbox"
-          className="flex items-start gap-3 rounded-xl border border-slate-700/80 bg-slate-950/70 p-3.5 cursor-pointer select-none"
+          className="flex shrink-0 cursor-pointer select-none items-start gap-3 rounded-xl border border-slate-700/80 bg-slate-950/70 p-3"
         >
           <input
             id="gdrive-risk-consent-checkbox"
@@ -92,7 +88,7 @@ function GoogleDriveRiskConsentModalBody({
           </span>
         </label>
 
-        <div className="flex flex-col-reverse sm:flex-row items-center justify-end gap-2.5 pt-2 border-t border-slate-800">
+        <div className="flex shrink-0 flex-col-reverse items-center justify-end gap-2.5 border-t border-slate-800 pt-3 sm:flex-row">
           <button
             type="button"
             onClick={onCancel}
@@ -115,6 +111,6 @@ function GoogleDriveRiskConsentModalBody({
           </button>
         </div>
       </div>
-    </div>
+    </ModalShell>
   );
 }
