@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-01
+
+### Fixed
+- The Portable Standalone Edition's copy still called itself a Linux/Windows build: the download card on `/` and `/offline` showed "(Linux & Windows)" in 11 locales even though its own platform list, and every release since `v1.3.0`, includes macOS (Apple Silicon and Intel), the offline help panel said "Linux and Windows", and the README edition table omitted macOS. All of them now name the three supported platforms.
+
+### Changed
+- Playwright's `expect` timeout is now 15s instead of the 5s default. On the 2-core CI runner, a modal that mounts after an IndexedDB write (the sync relay list, the pairing dialogs) could exceed 5s while a second browser context competed for the CPU, so `decentralizedSync` and `devicePairing` failed intermittently on `mobile-chromium` despite passing locally. A genuinely broken flow still fails at 15s.
+
 ## [1.4.1] - 2026-12-01
 
 ### Fixed

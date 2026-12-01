@@ -20,7 +20,7 @@ import (
 )
 
 // appVersion is overridden at release build time via -ldflags "-X main.appVersion=...".
-var appVersion = "1.4.1-standalone"
+var appVersion = "1.4.2-standalone"
 
 var errPortConflict = errors.New("port already in use by another application")
 

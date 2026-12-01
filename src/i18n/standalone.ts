@@ -133,7 +133,7 @@ export const STANDALONE_I18N: Record<SupportedLocale, StandaloneTranslations> = 
   'zh-CN': {
     ...EN_STANDALONE,
     badge: '离线优先 · 无需安装器 · 完全免费',
-    title: '独立离线版 (Linux & Windows)',
+    title: '独立离线版 (Linux / Windows / macOS)',
     subtitle:
       '无需联网（包括首次启动）即可在隔离电脑或 U 盘中运行的便携可执行程序。内置本地回环服务器 (127.0.0.1:43777)，无需安装 Node.js 或 Go。',
     downloadCta: '前往 GitHub Releases 下载',
@@ -142,7 +142,7 @@ export const STANDALONE_I18N: Record<SupportedLocale, StandaloneTranslations> = 
   'zh-TW': {
     ...EN_STANDALONE,
     badge: '離線優先 · 無需安裝程式 · 完全免費',
-    title: '獨立離線版 (Linux & Windows)',
+    title: '獨立離線版 (Linux / Windows / macOS)',
     subtitle:
       '無需網路連線（包含首次啟動）即可在離線電腦或隨身碟執行的可攜式程式。內建本機迴環伺服器 (127.0.0.1:43777)，免安裝 Node.js 或 Go。',
     downloadCta: '前往 GitHub Releases 下載',
@@ -151,7 +151,7 @@ export const STANDALONE_I18N: Record<SupportedLocale, StandaloneTranslations> = 
   ko: {
     ...EN_STANDALONE,
     badge: '오프라인 우선 · 설치 불필요 · 100% 무료',
-    title: '스탠드얼론 에디션 (Linux & Windows)',
+    title: '스탠드얼론 에디션 (Linux / Windows / macOS)',
     subtitle:
       '첫 실행부터 인터넷 연결 없이 USB 또는 오프라인 PC에서 실행되는 휴대용 바이너리입니다. 로컬 루프백 서버(127.0.0.1:43777)를 내장해 Node.js나 Go 설치가 필요 없습니다.',
     downloadCta: 'GitHub Releases에서 다운로드',
@@ -160,7 +160,7 @@ export const STANDALONE_I18N: Record<SupportedLocale, StandaloneTranslations> = 
   ru: {
     ...EN_STANDALONE,
     badge: 'Офлайн-первый · Без установщика · Бесплатно',
-    title: 'Автономная версия (Linux и Windows)',
+    title: 'Автономная версия (Linux, Windows и macOS)',
     subtitle:
       'Портативный бинарный файл для работы без интернета с первого запуска (включая USB и изолированные ПК). Использует локальный loopback-сервер 127.0.0.1:43777 без установки Node.js или Go.',
     downloadCta: 'Скачать на GitHub Releases',
@@ -169,7 +169,7 @@ export const STANDALONE_I18N: Record<SupportedLocale, StandaloneTranslations> = 
   uk: {
     ...EN_STANDALONE,
     badge: 'Офлайн-перший · Без інсталятора · Безкоштовно',
-    title: 'Автономна версія (Linux та Windows)',
+    title: 'Автономна версія (Linux, Windows та macOS)',
     subtitle:
       'Портативний виконуваний файл для роботи без інтернету з першого запуску. Локальний loopback-сервер 127.0.0.1:43777 не потребує встановлення Node.js чи Go.',
     downloadCta: 'Завантажити з GitHub Releases',
@@ -178,7 +178,7 @@ export const STANDALONE_I18N: Record<SupportedLocale, StandaloneTranslations> = 
   es: {
     ...EN_STANDALONE,
     badge: 'Offline primero · Sin instalador · 100% Gratis',
-    title: 'Edición Standalone (Linux y Windows)',
+    title: 'Edición Standalone (Linux, Windows y macOS)',
     subtitle:
       'Ejecutable portátil que funciona sin internet desde el primer inicio. Servidor local 127.0.0.1:43777 integrado sin necesidad de Node.js ni Go.',
     downloadCta: 'Descargar en GitHub Releases',
@@ -187,7 +187,7 @@ export const STANDALONE_I18N: Record<SupportedLocale, StandaloneTranslations> = 
   fr: {
     ...EN_STANDALONE,
     badge: 'Hors ligne · Sans installateur · 100% Gratuit',
-    title: 'Édition Standalone (Linux & Windows)',
+    title: 'Édition Standalone (Linux, Windows et macOS)',
     subtitle:
       'Exécutable portable fonctionnant sans connexion dès le premier lancement sur 127.0.0.1:43777, sans installer Node.js ni Go.',
     downloadCta: 'Télécharger sur GitHub Releases',
@@ -196,7 +196,7 @@ export const STANDALONE_I18N: Record<SupportedLocale, StandaloneTranslations> = 
   de: {
     ...EN_STANDALONE,
     badge: 'Offline-First · Ohne Installer · 100% Kostenlos',
-    title: 'Standalone-Edition (Linux & Windows)',
+    title: 'Standalone-Edition (Linux, Windows & macOS)',
     subtitle:
       'Portables Programm für den Betrieb ohne Internetverbindung ab dem ersten Start über 127.0.0.1:43777 — ohne Node.js oder Go.',
     downloadCta: 'Auf GitHub Releases herunterladen',
@@ -205,7 +205,7 @@ export const STANDALONE_I18N: Record<SupportedLocale, StandaloneTranslations> = 
   pt: {
     ...EN_STANDALONE,
     badge: 'Offline-First · Sem instalador · 100% Gratuito',
-    title: 'Edição Standalone (Linux e Windows)',
+    title: 'Edição Standalone (Linux, Windows e macOS)',
     subtitle:
       'Executável portátil que funciona sem internet desde a primeira execução em 127.0.0.1:43777, sem exigir Node.js ou Go.',
     downloadCta: 'Baixar no GitHub Releases',
@@ -214,7 +214,7 @@ export const STANDALONE_I18N: Record<SupportedLocale, StandaloneTranslations> = 
   it: {
     ...EN_STANDALONE,
     badge: 'Offline-First · Senza installer · 100% Gratuito',
-    title: 'Edizione Standalone (Linux e Windows)',
+    title: 'Edizione Standalone (Linux, Windows e macOS)',
     subtitle:
       'Eseguibile portatile utilizzabile senza connessione internet fin dal primo avvio su 127.0.0.1:43777, senza Node.js o Go.',
     downloadCta: 'Scarica da GitHub Releases',
@@ -223,7 +223,7 @@ export const STANDALONE_I18N: Record<SupportedLocale, StandaloneTranslations> = 
   ar: {
     ...EN_STANDALONE,
     badge: 'دون اتصال أولاً · بدون مثبّت · مجاني 100%',
-    title: 'الإصدار المستقل (Linux و Windows)',
+    title: 'الإصدار المستقل (Linux و Windows و macOS)',
     subtitle:
       'ملف تنفيذي محمول يعمل دون إنترنت منذ التشغيل الأول عبر العنوان المحلي 127.0.0.1:43777 دون الحاجة لتثبيت Node.js أو Go.',
     downloadCta: 'التنزيل من GitHub Releases',

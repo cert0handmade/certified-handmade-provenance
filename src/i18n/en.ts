@@ -382,7 +382,7 @@ export const en = {
       },
       {
         title: '4. Offline PWA & Standalone Edition',
-        body: 'Once loaded in a browser, the Service Worker caches all JS, CSS, HTML, and icons so signing and verification work 100% offline. For completely air-gapped or zero-first-load-network usage on Linux and Windows, Certified Handmade Standalone Edition bundles the entire application inside a self-contained local binary serving strictly on 127.0.0.1:43777.',
+        body: 'Once loaded in a browser, the Service Worker caches all JS, CSS, HTML, and icons so signing and verification work 100% offline. For completely air-gapped or zero-first-load-network usage on Linux, Windows and macOS, Certified Handmade Standalone Edition bundles the entire application inside a self-contained local binary serving strictly on 127.0.0.1:43777.',
       },
       {
         title: '5. Independent Open Specification & Zero Lock-In',

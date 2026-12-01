@@ -7,6 +7,10 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   workers: 2,
   timeout: 60_000,
+  // Two workers share a 2-core runner, so a modal that mounts after an IndexedDB
+  // write can take well over Playwright's 5s default on the second browser
+  // context. 15s still fails a genuinely broken flow, without flaking on load.
+  expect: { timeout: 15_000 },
   reporter: 'list',
   use: {
     baseURL: 'http://127.0.0.1:4173',

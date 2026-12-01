@@ -37,7 +37,7 @@ All key generation, Ed25519 signing, canonical RGBA8 pixel hashing, PNG encoding
 | Edition | Target | Internet Required? | Storage & OAuth Origin |
 | --- | --- | --- | --- |
 | **Web / PWA Edition** | Desktop, iPhone, iPad, Android browsers | PWA supports cached local tools; new artwork QR issuance and lookup require internet | `https://www.certified-handmade.com` |
-| **Standalone Edition** | **Linux x86_64** & **Windows x86_64** | No installation-time connection; new artwork QR issuance and lookup require internet | `http://127.0.0.1:43777` (uses Local IndexedDB + Portable `.chmvault.json`; Google OAuth intentionally disabled on loopback) |
+| **Standalone Edition** | **Linux x86_64**, **Windows x86_64**, **macOS (Apple Silicon / Intel)** | No installation-time connection; new artwork QR issuance and lookup require internet | `http://127.0.0.1:43777` (uses Local IndexedDB + Portable `.chmvault.json`; Google OAuth intentionally disabled on loopback) |
 | **Independent CLI Verifiers** | `tools/chm-verify` (Go) & `tools/chm-verify.mjs` (Node.js) | **No** — stateless verification importing zero files from `src/` | CLI / JSON stdout (`v1`, `v2`, and `v3` supported) |
 
 > **Moving keys & vaults between Web, Standalone, and other devices:** Export a passphrase-encrypted `.chkey.json` backup in **Identity / Keys** (`/keys`) and a `.chmvault.json` backup (or sync via Personal Google Drive on Web) in **Proof Vault & Storage** (`/vault`, `/storage`).
