@@ -37,7 +37,7 @@ interface LayoutProps {
 }
 
 const GITHUB_REPO_URL = 'https://github.com/yomiplush/hand-drawing-art-DRM-Toolkit';
-const GITHUB_SPONSORS_URL = 'https://github.com/sponsors/yomiplush';
+const SPONSOR_URL = 'https://www.yomiplush.dev/sponsor';
 
 export function Layout({
   offlineReady,
@@ -314,7 +314,7 @@ export function Layout({
                     GitHub
                   </a>
                   <a
-                    href={GITHUB_SPONSORS_URL}
+                    href={SPONSOR_URL}
                     target="_blank"
                     rel="noopener noreferrer"
                     data-testid="header-sponsor-link"
@@ -452,7 +452,7 @@ export function Layout({
               GitHub
             </a>
             <a
-              href={GITHUB_SPONSORS_URL}
+              href={SPONSOR_URL}
               target="_blank"
               rel="noopener noreferrer"
               data-testid="footer-sponsor-link"
