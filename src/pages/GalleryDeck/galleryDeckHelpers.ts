@@ -1,8 +1,11 @@
 import { minimumCameraQrBoxSize } from '../../core/image/inImageQr';
 import { ONLINE_PROOF_PREVIEW } from '../../core/nostr/onlineProof';
 import { generateQrMatrix } from '../../core/qr/qrGenerator';
+import { decodeQrFromCanonicalRaster } from '../../core/qr/qrDecoder';
 import { computePublicKeyFingerprint } from '../../core/crypto/ed25519';
 import { base64UrlEncode, bytesToHex } from '../../core/crypto/sha256';
+import { extractProofBytesFromInput } from '../../core/manifest/proofUrl';
+import { parseOnlineProofUrl } from '../../core/nostr/onlineProof';
 import { fetchProofFromNostrRelays } from '../../core/nostr/proofRelay';
 import { hashCanonicalRaster } from '../../core/image/canonicalRaster';
 import { decodeImageFileToCanonicalRgba8 } from '../../core/image/pngCodec';
@@ -29,6 +32,60 @@ import type { GalleryArtworkItem, GalleryDeckCatalog } from '../../types/gallery
 export const MIN_GALLERY_CAMERA_QR_PX = minimumCameraQrBoxSize(generateQrMatrix(ONLINE_PROOF_PREVIEW, 'M', true).size);
 export const MIN_GALLERY_BORDERLESS_QR_PX = minimumCameraQrBoxSize(generateQrMatrix(ONLINE_PROOF_PREVIEW, 'M', true).size, true);
 const HIGH_CORRECTION_QR_MIN_PX = minimumCameraQrBoxSize(generateQrMatrix(ONLINE_PROOF_PREVIEW, 'H', true).size);
+
+export interface RecoveredArtworkProof {
+  /** base64url-encoded proof bytes, the same form stored in `GalleryArtworkItem.proofToken`. */
+  token?: string;
+  /** Original URL text when the QR encoded one, kept for display / Nostr fallback. */
+  url?: string;
+}
+
+/**
+ * Rebuilds a signed proof from the QR text burned into a signed artwork.
+ *
+ * Restores from Google Drive / `.gdvault` used to persist only the artwork
+ * metadata, so a restored item claimed `signed` while carrying no proof. The
+ * signed PNG still contains the proof QR, so this recovers the real
+ * cryptographic payload instead of trusting the stale status flag.
+ */
+export function recoverProofFromQrText(rawText: string): RecoveredArtworkProof | null {
+  const trimmed = rawText.trim();
+  if (!trimmed) return null;
+  // Online compact QR (`https://…/p/#2<seed>`): the proof itself lives on Nostr
+  // relays, so keep the link and let verification fetch + cache the payload.
+  if (parseOnlineProofUrl(trimmed)) {
+    return { url: trimmed };
+  }
+  try {
+    const bytes = extractProofBytesFromInput(trimmed);
+    if (!bytes || bytes.byteLength === 0) return null;
+    return {
+      token: base64UrlEncode(bytes),
+      ...(/^https?:\/\//i.test(trimmed) ? { url: trimmed } : {}),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function recoverProofFromRaster(raster: CanonicalRaster): RecoveredArtworkProof | null {
+  const qr = decodeQrFromCanonicalRaster(raster);
+  return qr ? recoverProofFromQrText(qr.rawText) : null;
+}
+
+export async function recoverProofFromImageBytes(
+  bytes: Uint8Array,
+  mimeType: string,
+  fileName = 'artwork.png',
+): Promise<RecoveredArtworkProof | null> {
+  try {
+    const file = new File([bytes.slice()], fileName, { type: mimeType || 'image/png' });
+    const { raster } = await decodeImageFileToCanonicalRgba8(file);
+    return recoverProofFromRaster(raster);
+  } catch {
+    return null;
+  }
+}
 
 function generateItemId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -356,12 +413,45 @@ export async function verifyArtworkInDeck(params: {
 }): Promise<GalleryArtworkItem> {
   const { item, idbAdapter } = params;
   let proofInput = item.proofToken || item.proofUrl;
+
+  let artworkRaster: CanonicalRaster | null = null;
+  if (item.blobRef) {
+    const stored = await idbAdapter.loadBlob(item.blobRef);
+    if (stored) {
+      try {
+        const file = new File([stored.bytes.slice()], `${item.title || 'artwork'}.png`, {
+          type: stored.mimeType || 'image/png',
+        });
+        artworkRaster = (await decodeImageFileToCanonicalRgba8(file)).raster;
+      } catch {
+        artworkRaster = null;
+      }
+    }
+  }
+
+  // Repairs catalogs restored from Google Drive / `.gdvault` before proof payloads
+  // were stored in the manifest: the status says "signed" but no proof token exists.
+  let recovered: RecoveredArtworkProof | null = null;
+  if (!proofInput && artworkRaster) {
+    recovered = recoverProofFromRaster(artworkRaster);
+    const recoveredInput = recovered?.token ?? recovered?.url;
+    if (recoveredInput) {
+      proofInput = recoveredInput;
+    }
+  }
+
   if (!proofInput) {
+    const now = Date.now();
     return {
       ...item,
+      // Bump the timestamp so the multi-tier merge cannot resurrect the stale
+      // "signed" record and silently flip the artwork back after a reload.
+      updatedAt: now,
       provenanceStatus: 'unverified',
-      verifiedAt: Date.now(),
-      verificationSummary: 'No cryptographic proof attached',
+      verifiedAt: now,
+      verificationSummary: artworkRaster
+        ? 'No proof QR found in the stored image. Re-certify to attach a new proof.'
+        : 'No cryptographic proof attached',
     };
   }
 
@@ -370,18 +460,6 @@ export async function verifyArtworkInDeck(params: {
   if (nostrMatch) {
     const resolvedBytes = await fetchProofFromNostrRelays(nostrMatch[1]);
     proofInput = base64UrlEncode(resolvedBytes);
-  }
-
-  let artworkRaster: CanonicalRaster | null = null;
-  if (item.blobRef) {
-    const stored = await idbAdapter.loadBlob(item.blobRef);
-    if (stored) {
-      const file = new File([stored.bytes.slice()], `${item.title || 'artwork'}.png`, {
-        type: stored.mimeType || 'image/png',
-      });
-      const decoded = await decodeImageFileToCanonicalRgba8(file);
-      artworkRaster = decoded.raster;
-    }
   }
 
   const result = await verifyProofAndArtwork({
@@ -394,9 +472,13 @@ export async function verifyArtworkInDeck(params: {
     (artworkRaster === null || result.integrityStatus === 'matched');
 
   const now = Date.now();
+  // Cache the proof locally after an online fetch so later verifications work offline.
+  const recoveredToken = result.proofBytes ? base64UrlEncode(result.proofBytes) : recovered?.token;
   return {
     ...item,
     updatedAt: now,
+    proofToken: recoveredToken ?? item.proofToken,
+    proofUrl: recovered?.url ?? item.proofUrl,
     provenanceStatus: isValid ? 'signed' : 'invalid',
     publicKeyFingerprint: result.publicKeyFingerprintShort ?? item.publicKeyFingerprint,
     verifiedAt: now,

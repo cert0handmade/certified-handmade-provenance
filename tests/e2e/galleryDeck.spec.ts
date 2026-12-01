@@ -150,4 +150,98 @@ test.describe('GalleryDeck (/gallerydeck)', () => {
     await page.getByTestId('gallerydeck-archive-file-input').setInputFiles(archivePath);
     await expect(page.getByTestId('gallerydeck-toast')).toContainText(/restored/i);
   });
+
+  test('re-verifies an artwork restored without its proof by recovering the burned QR', async ({ page }, testInfo) => {
+    await page.goto('/keys?hl=en');
+    await page.getByTestId('cookie-reject-btn').click();
+    await createVerifiedKey(page, testInfo, 'Restore Studio');
+
+    await page.goto('/gallerydeck?hl=en');
+    const projectPath = testInfo.outputPath('restored-piece.psd');
+    writeFileSync(projectPath, buildWorkingProjectPsd());
+    await page.getByTestId('gallerydeck-file-input').setInputFiles(projectPath);
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+
+    await page.getByTestId('gallerydeck-card-0').click();
+    await page.getByTestId('gallerydeck-certify-btn').click();
+    await page.getByTestId('certify-modal-author-input').fill('Restore Studio');
+    await page.getByTestId('certify-modal-title-input').fill('Restored Piece');
+    await page.getByTestId('certify-modal-next-placement-btn').click();
+    await page.getByTestId('qr-placement-confirm-btn').click();
+    await expect(page.getByTestId('detail-status-signed')).toBeVisible({ timeout: 20_000 });
+
+    type StoredItem = {
+      id: string;
+      provenanceStatus: string;
+      proofToken?: string;
+      proofUrl?: string;
+      qrMode: string;
+      updatedAt: number;
+    };
+    type StoredCatalog = { updatedAt: number; items: StoredItem[] };
+    const readCatalog = () =>
+      page.evaluate(async () => {
+        const db = await new Promise<IDBDatabase>((resolve, reject) => {
+          const req = indexedDB.open('certified-handmade-gallerydeck');
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+        const catalog = await new Promise<unknown>((resolve) => {
+          const req = db.transaction('catalog', 'readonly').objectStore('catalog').get('main');
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+        });
+        db.close();
+        return catalog as StoredCatalog | null;
+      });
+
+    const signed = await readCatalog();
+    expect(signed?.items[0]?.proofToken ?? signed?.items[0]?.proofUrl).toBeTruthy();
+
+    // Simulate a legacy Google Drive / `.gdvault` restore: the metadata says
+    // "signed" but the proof payload was never stored with the artwork.
+    await page.evaluate(async () => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const req = indexedDB.open('certified-handmade-gallerydeck');
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      const catalog = await new Promise<StoredCatalog>((resolve) => {
+        const req = db.transaction('catalog', 'readonly').objectStore('catalog').get('main');
+        req.onsuccess = () => resolve(req.result as StoredCatalog);
+        req.onerror = () => resolve({ updatedAt: 0, items: [] });
+      });
+      const now = Date.now();
+      for (const item of catalog.items) {
+        delete item.proofToken;
+        delete item.proofUrl;
+        item.qrMode = 'none';
+        item.provenanceStatus = 'signed';
+        item.updatedAt = now;
+      }
+      catalog.updatedAt = now;
+      await new Promise<void>((resolve) => {
+        const tx = db.transaction('catalog', 'readwrite');
+        tx.objectStore('catalog').put(catalog, 'main');
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+      db.close();
+    });
+
+    await page.reload();
+    await page.getByTestId('gallerydeck-card-0').click();
+    await expect(page.getByTestId('detail-status-signed')).toBeVisible();
+    await page.getByTestId('gallerydeck-verify-btn').click();
+
+    // Verification must not downgrade a genuinely signed artwork to "unverified";
+    // the proof is recovered from the QR burned into the image and persisted.
+    await expect(page.getByTestId('detail-status-signed')).toBeVisible({ timeout: 20_000 });
+    await expect
+      .poll(async () => {
+        const catalog = await readCatalog();
+        return catalog?.items[0]?.proofToken ?? catalog?.items[0]?.proofUrl ?? null;
+      }, { timeout: 10_000 })
+      .toBeTruthy();
+  });
 });

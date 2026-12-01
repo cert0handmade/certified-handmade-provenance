@@ -66,6 +66,7 @@ import {
 import {
   certifyArtworkInDeck,
   importArtworkFileToDeck,
+  recoverProofFromImageBytes,
   verifyArtworkInDeck,
 } from './galleryDeckHelpers';
 import { GoogleDriveRiskConsentModal } from './GoogleDriveRiskConsentModal';
@@ -660,6 +661,26 @@ export function GalleryDeckPage() {
           });
         }
         const existing = catalog.items.find((i) => i.id === entry.id);
+        // Older `.gdvault` bundles stored only the metadata, so a restored item
+        // could claim "signed" while carrying no proof at all. Prefer the proof
+        // now stored in the manifest, and for legacy bundles recover it from the
+        // QR burned into the signed PNG.
+        let proofToken = entry.proofToken ?? existing?.proofToken;
+        let proofUrl = entry.proofUrl ?? existing?.proofUrl;
+        if (!proofToken && !proofUrl) {
+          const recovered = await recoverProofFromImageBytes(
+            fullBytes,
+            full.mimeType,
+            entry.title || 'artwork',
+          );
+          if (recovered) {
+            proofToken = recovered.token;
+            proofUrl = recovered.url;
+          }
+        }
+        const declaredStatus = entry.provenanceStatus ?? existing?.provenanceStatus ?? 'unverified';
+        const provenanceStatus: GalleryArtworkItem['provenanceStatus'] =
+          declaredStatus === 'signed' && !proofToken && !proofUrl ? 'unverified' : declaredStatus;
         restoredItems.push({
           id: entry.id,
           title: entry.title,
@@ -673,15 +694,19 @@ export function GalleryDeckPage() {
           fileSizeBytes: fullBytes.byteLength,
           thumbnailDataUrl: thumbDataUrl,
           blobRef,
-          provenanceStatus: entry.provenanceStatus ?? existing?.provenanceStatus ?? 'unverified',
-          qrMode: existing?.qrMode ?? 'none',
+          provenanceStatus,
+          qrMode: entry.qrMode ?? existing?.qrMode ?? 'none',
           publicKeyFingerprint: entry.publicKeyFingerprint ?? existing?.publicKeyFingerprint,
-          artworkSha256Hex: existing?.artworkSha256Hex,
+          artworkSha256Hex: entry.artworkSha256Hex ?? existing?.artworkSha256Hex,
           licenseId: entry.licenseId ?? existing?.licenseId,
           tags: entry.tags,
           collections: entry.collections,
-          proofToken: existing?.proofToken,
-          proofUrl: existing?.proofUrl,
+          description: entry.description ?? existing?.description,
+          proofToken,
+          proofUrl,
+          verifiedAt: entry.verifiedAt ?? existing?.verifiedAt,
+          verificationSummary: entry.verificationSummary ?? existing?.verificationSummary,
+          qrReadable: entry.qrReadable ?? existing?.qrReadable,
         });
       }
       const byId = new Map(catalog.items.map((item) => [item.id, item]));

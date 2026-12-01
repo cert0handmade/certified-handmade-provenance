@@ -113,6 +113,20 @@ export interface EncryptedVaultManifestEntry {
   provenanceStatus?: GalleryProvenanceStatus;
   licenseId?: LicenseId;
   publicKeyFingerprint?: string;
+  qrMode?: GalleryQrMode;
+  /**
+   * Signed proof payload, stored so a Google Drive / `.gdvault` restore brings
+   * back a genuinely verifiable artwork instead of metadata that merely claims
+   * `signed`. Without this the restored record cannot prove anything until the
+   * QR burned into the image is recovered again.
+   */
+  proofToken?: string;
+  proofUrl?: string;
+  artworkSha256Hex?: string;
+  description?: string;
+  verifiedAt?: number;
+  verificationSummary?: string;
+  qrReadable?: boolean;
 }
 
 export interface EncryptedVaultManifest {

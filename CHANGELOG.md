@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- GalleryDeck artworks restored from Google Drive / `.gdvault` no longer flip to "unsigned" when you verify or re-certify them. The encrypted vault manifest now stores the signed proof (`proofToken` / `proofUrl`), QR mode, canonical pixel hash and verification summary alongside the artwork, so a restore brings back a genuinely verifiable record instead of a `signed` flag with nothing behind it. Catalogs restored from older bundles (and already sitting in a browser as "signed" without a proof) recover the proof from the QR burned into the restored PNG — including compact `/p/#…` online proofs, which are fetched once and cached locally for offline re-verification.
+- Verifying an artwork that has no recoverable proof now updates its `updatedAt`, so the multi-tier merge can no longer resurrect the stale "signed" record and silently flip the artwork back after a reload.
+- Restoring an encrypted bundle no longer drops the QR mode, pixel hash, description or verification summary, and an item whose recorded status claims `signed` but has no proof is restored as `unverified` so it can be certified again instead of claiming a proof it cannot produce.
+
+### Tests
+- Added a `.gdvault` round-trip assertion that signed proof fields survive encryption and are not present in the encrypted manifest, a QR-text proof-recovery unit test, and an E2E regression that strips an artwork's proof (simulating a legacy Drive restore) and confirms verification recovers the burned QR and persists the proof.
+
 ## [1.4.2] - 2026-12-01
 
 ### Fixed

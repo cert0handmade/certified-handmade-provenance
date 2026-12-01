@@ -17,6 +17,9 @@ import {
   readVaultContainerIndex,
   saveLocalEncryptedVault,
 } from '../../src/services/galleryCrypto';
+import { buildCompactBase45ProofUrl } from '../../src/core/manifest/proofUrl';
+import { base64UrlEncode } from '../../src/core/crypto/sha256';
+import { recoverProofFromQrText } from '../../src/pages/GalleryDeck/galleryDeckHelpers';
 import type { GalleryArtworkItem } from '../../src/types/gallerydeck';
 
 function makeSampleItem(id: string): GalleryArtworkItem {
@@ -120,6 +123,79 @@ describe('Zero-Knowledge GalleryCrypto Engine', () => {
       URL.createObjectURL = origCreate;
       URL.revokeObjectURL = origRevoke;
     }
+  });
+
+  it('preserves signed proof payloads and QR mode across a .gdvault round-trip', async () => {
+    const now = Date.now();
+    const item: GalleryArtworkItem = {
+      ...makeSampleItem('signed-001'),
+      title: 'Signed Piece',
+      provenanceStatus: 'signed',
+      qrMode: 'in-image-mask',
+      publicKeyFingerprint: 'CHM-0000-1111-2222-3333',
+      artworkSha256Hex: 'ab'.repeat(32),
+      licenseId: 'ARR',
+      proofToken: 'signed-proof-token-value',
+      proofUrl: 'https://www.certified-handmade.com/p/#45:TESTPROOF',
+      verifiedAt: now,
+      verificationSummary: 'Valid Ed25519 (matched)',
+      qrReadable: true,
+    };
+    const fullBytes = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 9, 8, 7, 6]);
+
+    const { manifest, chunks } = await buildEncryptedVaultChunks({
+      vaultName: 'Proof Deck',
+      items: [{ item, fullBytes, fullMimeType: 'image/png' }],
+      passphrase: 'vault-password-123',
+      iterations: MIN_PBKDF2_ITERATIONS,
+    });
+
+    const entry = manifest.items[0];
+    expect(entry.proofToken).toBe('signed-proof-token-value');
+    expect(entry.proofUrl).toBe('https://www.certified-handmade.com/p/#45:TESTPROOF');
+    expect(entry.qrMode).toBe('in-image-mask');
+    expect(entry.artworkSha256Hex).toBe('ab'.repeat(32));
+    expect(entry.verifiedAt).toBe(now);
+    expect(entry.qrReadable).toBe(true);
+
+    // The encrypted manifest must not leak the proof in plaintext.
+    const encManifest = chunks.find((c) => c.name === 'manifest.enc');
+    expect(encManifest).toBeDefined();
+    expect(new TextDecoder().decode(encManifest!.data)).not.toContain('signed-proof-token-value');
+
+    const created: string[] = [];
+    const origCreate = URL.createObjectURL;
+    const origRevoke = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn(() => `blob:mock-${created.push('x')}`);
+    URL.revokeObjectURL = vi.fn();
+    try {
+      const session = await openEncryptedVaultSession({
+        files: [
+          new File([packChunksToVaultBlob(chunks)], 'proof-deck.gdvault', {
+            type: 'application/octet-stream',
+          }),
+        ],
+        passphrase: 'vault-password-123',
+      });
+      const restored = session.manifest.items[0];
+      expect(restored.proofToken).toBe('signed-proof-token-value');
+      expect(restored.proofUrl).toBe('https://www.certified-handmade.com/p/#45:TESTPROOF');
+      expect(restored.qrMode).toBe('in-image-mask');
+      expect(restored.provenanceStatus).toBe('signed');
+      session.dispose();
+    } finally {
+      URL.createObjectURL = origCreate;
+      URL.revokeObjectURL = origRevoke;
+    }
+  });
+
+  it('recovers a proof token from the QR text burned into a signed artwork', () => {
+    const proofBytes = new Uint8Array(180).map((_, i) => (i * 37 + 11) % 256);
+    const compactUrl = buildCompactBase45ProofUrl(proofBytes);
+    const recovered = recoverProofFromQrText(compactUrl.toUpperCase());
+    expect(recovered).not.toBeNull();
+    expect(recovered!.token).toBe(base64UrlEncode(proofBytes));
+    expect(recoverProofFromQrText('https://example.com/not-a-proof')).toBeNull();
   });
 
   it('generates a self-contained offline viewer HTML with strict CSP and zero external URLs', () => {

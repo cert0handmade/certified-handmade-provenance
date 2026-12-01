@@ -313,6 +313,14 @@ export async function buildEncryptedVaultChunks(params: {
       provenanceStatus: item.provenanceStatus,
       licenseId: item.licenseId,
       publicKeyFingerprint: item.publicKeyFingerprint,
+      qrMode: item.qrMode,
+      proofToken: item.proofToken,
+      proofUrl: item.proofUrl,
+      artworkSha256Hex: item.artworkSha256Hex,
+      description: item.description,
+      verifiedAt: item.verifiedAt,
+      verificationSummary: item.verificationSummary,
+      qrReadable: item.qrReadable,
     });
 
     completed += 1;

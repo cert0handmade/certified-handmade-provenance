@@ -32,6 +32,7 @@ import {
   GALLERY_DECK_OFFLINE_VIEWER_FILENAME,
   GALLERY_DECK_VAULT_EXTENSION,
 } from '../../types/gallerydeck';
+import { recoverProofFromImageBytes } from './galleryDeckHelpers';
 
 interface EncryptedVaultModalProps {
   open: boolean;
@@ -332,6 +333,7 @@ export function EncryptedVaultModal({
           let blobRef: string | undefined;
           let mimeType = entry.mimeType || 'image/png';
           let fileSizeBytes = entry.fileSizeBytes;
+          let fullBytes: Uint8Array | null = null;
           try {
             const { blobUrl, mimeType: decryptedMime } = await nextSession.decryptFullImage(entry.id);
             try {
@@ -339,6 +341,7 @@ export function EncryptedVaultModal({
               const bytes = new Uint8Array(await res.arrayBuffer());
               mimeType = decryptedMime || mimeType;
               fileSizeBytes = bytes.byteLength;
+              fullBytes = bytes;
               await idbAdapter.saveBlob(entry.id, bytes, mimeType);
               blobRef = entry.id;
             } finally {
@@ -358,6 +361,23 @@ export function EncryptedVaultModal({
             }
           }
 
+          let proofToken = entry.proofToken;
+          let proofUrl = entry.proofUrl;
+          if (!proofToken && !proofUrl && fullBytes) {
+            const recovered = await recoverProofFromImageBytes(
+              fullBytes,
+              mimeType,
+              entry.title || 'artwork',
+            );
+            if (recovered) {
+              proofToken = recovered.token;
+              proofUrl = recovered.url;
+            }
+          }
+          const declaredStatus = entry.provenanceStatus ?? 'unverified';
+          const provenanceStatus: GalleryArtworkItem['provenanceStatus'] =
+            declaredStatus === 'signed' && !proofToken && !proofUrl ? 'unverified' : declaredStatus;
+
           hydrated.push({
             id: entry.id,
             title: entry.title,
@@ -371,12 +391,19 @@ export function EncryptedVaultModal({
             fileSizeBytes,
             thumbnailDataUrl,
             blobRef,
-            provenanceStatus: entry.provenanceStatus ?? 'unverified',
-            qrMode: 'none',
+            provenanceStatus,
+            qrMode: entry.qrMode ?? 'none',
             publicKeyFingerprint: entry.publicKeyFingerprint,
+            artworkSha256Hex: entry.artworkSha256Hex,
             licenseId: entry.licenseId,
             tags: entry.tags ?? [],
             collections: entry.collections ?? [],
+            description: entry.description,
+            proofToken,
+            proofUrl,
+            verifiedAt: entry.verifiedAt,
+            verificationSummary: entry.verificationSummary,
+            qrReadable: entry.qrReadable,
             deleted: false,
           });
         }
