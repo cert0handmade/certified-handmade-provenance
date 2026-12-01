@@ -499,6 +499,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - name: Checkout repository for CHANGELOG.md
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
       - name: Download verified standalone artifacts
         uses: actions/download-artifact@v4
         with:
@@ -546,6 +551,27 @@ jobs:
             echo "embedded in the executable: no installer, no background service, no network access, no telemetry."
             echo "Keys stay in your browser's IndexedDB for the \`http://127.0.0.1:43777\` origin."
             echo ""
+            echo "**What's new in ${version}**"
+            echo ""
+            # The publish job checks out the tagged commit, so the changelog entry for
+            # this exact version is available without shipping it as a release asset.
+            section="$RUNNER_TEMP/changelog-section.md"
+            : > "$section"
+            if [ -f CHANGELOG.md ]; then
+              awk -v ver="${version#v}" '
+                index($0, "## [" ver "]") == 1 { capture = 1; next }
+                capture && index($0, "## [") == 1 { exit }
+                capture { print }
+              ' CHANGELOG.md > "$section"
+            fi
+            if [ -s "$section" ] && grep -q '[^[:space:]]' "$section"; then
+              sed -e '/./,$!d' "$section"
+              echo ""
+              echo "Full history: [CHANGELOG.md](https://github.com/yomiplush/hand-drawing-art-DRM-Toolkit/blob/${version}/CHANGELOG.md)"
+            else
+              echo "_No CHANGELOG entry was published for ${version}._"
+            fi
+            echo ""
             echo "### Downloads"
             echo ""
             echo "| Platform | Portable binary | Archive |"
@@ -583,7 +609,7 @@ jobs:
             echo ""
             echo "### What CI proved before publishing"
             echo ""
-            echo "- Typecheck, lint, 220 unit/integration/protocol-vector tests, plus Go server and CLI test suites."
+            echo "- Typecheck, lint, the full unit / integration / protocol-vector suites, plus the Go server and CLI test suites."
             echo "- A second build produced byte-identical binaries and archives (reproducible)."
             echo "- Archive layout, file modes and ELF / Mach-O / PE formats asserted."
             echo "- On Ubuntu, Windows and macOS: checksums verified, loopback server served the embedded SPA"
