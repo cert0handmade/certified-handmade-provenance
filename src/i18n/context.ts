@@ -2,6 +2,7 @@ import { createContext, useContext } from 'react';
 import type { SupportedLocale } from '../core/storage/consent';
 import type { A11yTranslations } from './a11y';
 import type { ArtworkDetailsTranslations } from './artworkDetails';
+import type { ContactTranslations } from './contact';
 import type { DevicePairingTranslations } from './devicePairing';
 import type { DiscordAndUxTranslations } from './discord';
 import type { Translations } from './en';
@@ -26,6 +27,7 @@ export type Locale = SupportedLocale;
 
 export type FullTranslations = Translations & {
   a11y: A11yTranslations;
+  contact: ContactTranslations;
   licenses: LicenseGuideTranslations;
   howTo: HowToTranslations;
   tutorial: TutorialTranslations;

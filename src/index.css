@@ -540,6 +540,44 @@
   opacity: 0.78;
 }
 
+.ga-input[aria-invalid='true'] {
+  border-color: var(--ga-error-border);
+  box-shadow: 0 0 0 1px var(--ga-error-border);
+}
+
+/* Footer contact envelope: a soft cyan beacon that respects reduced motion. */
+@keyframes chmContactGlow {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 2px rgba(14, 165, 233, 0.45));
+  }
+  50% {
+    filter: drop-shadow(0 0 7px rgba(14, 165, 233, 0.95));
+  }
+}
+
+.chm-contact-glow {
+  color: #0284c7;
+  animation: chmContactGlow 2.8s ease-in-out infinite;
+}
+
+[data-theme='dark'] .chm-contact-glow,
+.dark .chm-contact-glow {
+  color: #7dd3fc;
+}
+
+.chm-contact-glow:hover,
+.chm-contact-glow:focus-visible {
+  filter: drop-shadow(0 0 8px rgba(56, 189, 248, 1));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chm-contact-glow {
+    animation: none;
+    filter: drop-shadow(0 0 4px rgba(56, 189, 248, 0.75));
+  }
+}
+
 .ga-status-success {
   background-color: var(--ga-success-bg);
   border-color: var(--ga-success-border);

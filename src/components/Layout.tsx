@@ -11,6 +11,7 @@ import {
   Heart,
   HelpCircle,
   KeyRound,
+  Mail,
   RefreshCw,
   Share2,
   ShieldCheck,
@@ -24,6 +25,7 @@ import { useAccessibleModal } from '../hooks/useAccessibleModal';
 import { LOCALE_OPTIONS, useI18n } from '../i18n/context';
 import type { Locale } from '../i18n/context';
 import { useAppPreferences } from './useAppPreferences';
+import { ContactDialog } from './contact/ContactDialog';
 import { ModeToggle } from './ui/ModeToggle';
 import { ThemeToggle } from './ui/ThemeToggle';
 
@@ -55,6 +57,7 @@ export function Layout({
   );
   const [authorKeys, setAuthorKeys] = useState<AuthorKeyRecord[]>([]);
   const [changelogOpen, setChangelogOpen] = useState(false);
+  const [contactOpen, setContactOpen] = useState(false);
   const [routeAnnouncement, setRouteAnnouncement] = useState('');
   const mainRef = useRef<HTMLElement | null>(null);
   const prevPathnameRef = useRef<string>(location.pathname);
@@ -461,9 +464,23 @@ export function Layout({
               <Heart className="h-3.5 w-3.5 fill-rose-400/30" aria-hidden="true" />
               <span>Sponsor</span>
             </a>
+            <button
+              type="button"
+              onClick={() => setContactOpen(true)}
+              data-testid="footer-contact-btn"
+              aria-label={t.contact.navLabel}
+              aria-haspopup="dialog"
+              aria-expanded={contactOpen}
+              title={t.contact.navLabel}
+              className="chm-contact-glow inline-flex h-7 w-7 items-center justify-center rounded-lg hover:bg-[var(--ga-accent-soft)] transition-colors cursor-pointer shrink-0"
+            >
+              <Mail className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+            </button>
           </nav>
         </div>
       </footer>
+
+      <ContactDialog open={contactOpen} onClose={() => setContactOpen(false)} />
 
       {changelogOpen && (
         <div

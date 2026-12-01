@@ -3,6 +3,7 @@ import { persistOptionalLocale } from '../core/storage/consent';
 import { detectInitialLang } from '../state/uiPreferences';
 import { A11Y_I18N } from './a11y';
 import { ARTWORK_DETAILS_I18N_EN, ARTWORK_DETAILS_I18N_JA } from './artworkDetails';
+import { CONTACT_I18N } from './contact';
 import { I18nContext, LOCALE_OPTIONS } from './context';
 import type { FullTranslations, Locale } from './context';
 import { DEVICE_PAIRING_I18N } from './devicePairing';
@@ -109,6 +110,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     return {
       ...base,
       a11y: A11Y_I18N[locale] ?? A11Y_I18N.en,
+      contact: CONTACT_I18N[locale] ?? CONTACT_I18N.en,
       licenses: pick(LICENSE_I18N_EN, LICENSE_I18N_JA, 'licenses'),
       howTo: pick(HOWTO_I18N_EN, HOWTO_I18N_JA, 'howTo'),
       tutorial: pick(TUTORIAL_I18N_EN, TUTORIAL_I18N_JA, 'tutorial'),

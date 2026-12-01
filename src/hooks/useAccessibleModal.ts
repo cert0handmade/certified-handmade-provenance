@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import type { RefObject } from 'react';
 
 const FOCUSABLE_SELECTOR = [
   'a[href]',
@@ -14,7 +15,11 @@ const FOCUSABLE_SELECTOR = [
 
 function getFocusableElements(container: HTMLElement): HTMLElement[] {
   return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-    (el) => !el.hasAttribute('disabled') && el.getAttribute('aria-hidden') !== 'true',
+    (el) =>
+      !el.hasAttribute('disabled') &&
+      el.getAttribute('aria-hidden') !== 'true' &&
+      !el.closest('[aria-hidden="true"]') &&
+      el.tabIndex >= 0,
   );
 }
 
@@ -22,10 +27,14 @@ function getFocusableElements(container: HTMLElement): HTMLElement[] {
  * Provides WCAG-compliant modal keyboard & focus management:
  * - Closes on Escape
  * - Traps Tab / Shift+Tab focus within the dialog container
- * - Moves initial focus into the dialog when opened
+ * - Moves initial focus into the dialog when opened (or to `initialFocusRef`)
  * - Restores focus to the previously focused trigger element when closed
  */
-export function useAccessibleModal(open: boolean, onClose: () => void) {
+export function useAccessibleModal(
+  open: boolean,
+  onClose: () => void,
+  initialFocusRef?: RefObject<HTMLElement | null>,
+) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
@@ -41,12 +50,17 @@ export function useAccessibleModal(open: boolean, onClose: () => void) {
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
     const container = containerRef.current;
+    const preferredFocus = initialFocusRef?.current;
     if (container) {
-      const focusables = getFocusableElements(container);
-      if (focusables.length > 0) {
-        focusables[0].focus();
+      if (preferredFocus && container.contains(preferredFocus)) {
+        preferredFocus.focus();
       } else {
-        container.focus();
+        const focusables = getFocusableElements(container);
+        if (focusables.length > 0) {
+          focusables[0].focus();
+        } else {
+          container.focus();
+        }
       }
     }
 
@@ -89,7 +103,7 @@ export function useAccessibleModal(open: boolean, onClose: () => void) {
       }
       previousFocusRef.current = null;
     };
-  }, [open]);
+  }, [open, initialFocusRef]);
 
   return containerRef;
 }
