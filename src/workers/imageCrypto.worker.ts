@@ -63,7 +63,6 @@ export type ImageWorkerRequest =
         bytes: Uint8Array;
         mimeType?: string;
         computePerceptual?: boolean;
-        hydraShield?: boolean;
       };
     }
   | {
@@ -169,10 +168,7 @@ self.onmessage = async (event: MessageEvent<ImageWorkerRequest>) => {
       const blobOrBytes = req.payload.mimeType
         ? new Blob([new Uint8Array(req.payload.bytes)], { type: req.payload.mimeType })
         : req.payload.bytes;
-      const verified = await verifyImageWithEmbeddedQr({
-        fileOrBytes: blobOrBytes,
-        hydraShield: req.payload.hydraShield,
-      });
+      const verified = await verifyImageWithEmbeddedQr({ fileOrBytes: blobOrBytes });
       postProgress(id, 85, 'verifying');
       const perceptualHashes = req.payload.computePerceptual
         ? computePerceptualHashes(verified.raster)

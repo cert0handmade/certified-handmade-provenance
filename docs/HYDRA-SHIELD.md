@@ -1,6 +1,6 @@
 # Hydra Shield — Invisible Proof-Lookup Recovery (`HYDRA-SHIELD.md`)
 
-**Status:** Experimental, opt-in, **disabled by default**  
+**Status:** Experimental; Hydra is an explicit QR-less issuance mode, and verification auto-detects it when no QR is readable.
 **Scope:** A separate QR-less issuance mode (Protocol `v2`/`v3`) with an encrypted online `/p/#...` proof. Legacy combined in-image + Hydra API calls remain readable.
 **Protocol impact:** None. No new manifest field, proof format, relay kind, database, or certificate network.
 
@@ -223,10 +223,10 @@ await verifyImageWithEmbeddedQr({
 The Hydra-only result also exposes `hydraFallbacksPublished`, the number of
 perceptual-hash mirrors that were accepted by relays.
 
-Preference storage: `sessionStorage['chm_hydra_shield_v1']`, default absent/`0` = off. It is
-session-scoped on purpose: a new tab/browser session starts off, and the previous
-persistent localStorage opt-in is cleared automatically.
-Create and GalleryDeck expose Hydra as a third issuance mode. Verify exposes the recovery toggle in both Simple and Advanced modes.
+There is no verification toggle or preference to manage: `/verify` first tries a
+QR code, and only when none is found does it automatically try the pixel
+watermark and then the dHash/pHash mirrors. Create and GalleryDeck expose Hydra
+as a third issuance mode.
 
 ---
 
@@ -250,14 +250,14 @@ Create and GalleryDeck expose Hydra as a third issuance mode. Verify exposes the
   - payload layout, key length, every single-bit corruption rejected,
   - PSNR > 40 dB and alpha preservation,
   - deterministic embedding, PNG round-trip, noise, non-grid-aligned crop,
-  - capacity rejection, URL reconstruction, opt-in preference.
+  - capacity rejection and URL reconstruction.
 - `tests/integration/hydraShieldFlow.test.ts`
   - issue a QR-less Hydra certificate, confirm no QR is present, and verify the full-raster hash,
   - resize the certificate by 70% and recover the proof through the dHash/pHash mirror,
   - sign in-image with Hydra Shield, verify the canonical hash covers watermarked pixels,
   - recover the exact URL key from the published raster,
   - destroy the visible QR and verify through the watermark,
-  - confirm no recovery when the opt-in flag is absent,
+  - confirm automatic recovery without any verification toggle,
   - reject unsupported signing modes.
 
 ---

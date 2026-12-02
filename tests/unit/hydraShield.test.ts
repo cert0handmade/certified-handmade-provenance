@@ -1,19 +1,15 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { CanonicalRaster } from '../../src/core/image/pngCodec';
 import { decodePngToCanonicalRgba8, encodeCanonicalRgba8ToPng } from '../../src/core/image';
 import {
-  HYDRA_SHIELD_CHANGED_EVENT,
   HYDRA_SHIELD_KEY_BYTES,
   HYDRA_SHIELD_PAYLOAD_BYTES,
-  HYDRA_SHIELD_STORAGE_KEY,
   decodeHydraShieldPayload,
   embedHydraShield,
   encodeHydraShieldPayload,
   extractHydraShield,
   generateHydraShieldKey,
-  isHydraShieldEnabled,
   recoverHydraShieldProofUrl,
-  setHydraShieldEnabled,
 } from '../../src/core/hydra-shield';
 import { ONLINE_PROOF_BASE, parseOnlineProofUrl } from '../../src/core/nostr/onlineProof';
 
@@ -264,37 +260,5 @@ describe('Hydra Shield invisible watermark', () => {
     expect(url.pathname).toBe('/p/');
     expect(url.hash).toMatch(/^#2[0-9]{39}$/);
     expectKeyEqual(parseOnlineProofUrl(recovered!.proofUrl) ?? undefined, key);
-  });
-});
-
-describe('Hydra Shield preference', () => {
-  beforeEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
-  });
-
-  it('is disabled by default and stays opt-in for the current session', () => {
-    expect(isHydraShieldEnabled()).toBe(false);
-    // A legacy persistent opt-in must not silently turn the feature back on.
-    localStorage.setItem(HYDRA_SHIELD_STORAGE_KEY, '1');
-    expect(isHydraShieldEnabled()).toBe(false);
-
-    setHydraShieldEnabled(true);
-    expect(sessionStorage.getItem(HYDRA_SHIELD_STORAGE_KEY)).toBe('1');
-    expect(localStorage.getItem(HYDRA_SHIELD_STORAGE_KEY)).toBeNull();
-    expect(isHydraShieldEnabled()).toBe(true);
-    setHydraShieldEnabled(false);
-    expect(isHydraShieldEnabled()).toBe(false);
-  });
-
-  it('fails closed for malformed storages and emits a change event', () => {
-    sessionStorage.setItem(HYDRA_SHIELD_STORAGE_KEY, 'yes-please');
-    expect(isHydraShieldEnabled()).toBe(false);
-
-    const listener = vi.fn();
-    window.addEventListener(HYDRA_SHIELD_CHANGED_EVENT, listener);
-    setHydraShieldEnabled(true);
-    expect(listener).toHaveBeenCalledTimes(1);
-    window.removeEventListener(HYDRA_SHIELD_CHANGED_EVENT, listener);
   });
 });

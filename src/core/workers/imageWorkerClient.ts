@@ -231,7 +231,6 @@ class ImageWorkerClient {
       computePerceptual?: boolean;
       lookupTrustedKey?: TrustedKeyLookup;
       lookupKeyNotices?: KeyNoticeLookup;
-      hydraShield?: boolean;
     },
     onProgress?: WorkerProgressCallback,
   ): Promise<{
@@ -274,7 +273,6 @@ class ImageWorkerClient {
           bytes,
           mimeType,
           computePerceptual: params.computePerceptual,
-          hydraShield: params.hydraShield,
         },
       }),
       async () => {

@@ -53,8 +53,6 @@ import { useAppPreferences } from '../components/useAppPreferences';
 import { QrCameraScanner } from '../components/QrCameraScanner';
 import { StatusDimensionsGrid } from '../components/StatusBadge';
 import { AdvancedSettings } from '../components/ui/AdvancedSettings';
-import { HydraShieldToggle } from '../components/HydraShieldToggle';
-import { isHydraShieldEnabled } from '../core/hydra-shield';
 import { FriendlyErrorAlert } from '../components/ui/FriendlyErrorAlert';
 import { HelpIconButton } from '../components/ui/HelpIconButton';
 import { ThreeStepIndicator, WorkerProgressBar } from '../components/ui/StepProgressBar';
@@ -509,7 +507,7 @@ export function VerifyCertificatePage() {
         try {
           const rawBytes = await readImageBytes(file);
           const res = await imageWorkerClient.verifyImage(
-            { fileOrBytes: rawBytes, hydraShield: isHydraShieldEnabled() },
+            { fileOrBytes: rawBytes },
             (percent, stage) => setWorkerProgress({ percent, stage }),
           );
           await assertArtworkSafeAsync({
@@ -686,10 +684,7 @@ export function VerifyCertificatePage() {
         if (!active) return;
 
         try {
-          const res = await imageWorkerClient.verifyImage({
-            fileOrBytes: rawBytes,
-            hydraShield: isHydraShieldEnabled(),
-          });
+          const res = await imageWorkerClient.verifyImage({ fileOrBytes: rawBytes });
           if (!active) return;
           await assertArtworkSafeAsync({
             fileName: rawName,
@@ -1283,7 +1278,9 @@ export function VerifyCertificatePage() {
             subtitle={t.verify.imageDropSub}
             testId="verify-image-input"
           />
-          <HydraShieldToggle variant="verify" />
+          <p className="text-[11px] ga-text-muted leading-relaxed" data-testid="verify-hydra-auto-note">
+            {t.hydraShield.autoDetectNote}
+          </p>
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"

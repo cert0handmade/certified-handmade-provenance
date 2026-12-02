@@ -385,7 +385,7 @@ export const ja: Translations = {
     modeBadge: '透かし',
     createdTitle: 'Hydra Shield証明を作成しました',
     createdBody:
-      'この画像にはQRを焼き込んでいません。検証するには /verify の画像アップロード欄の下にある「QRが読めない場合にHydra Shield透かしを復元する」をONにして、このPNGをアップロードしてください。元のPNGを保管してください。通常のSNSリサイズや再圧縮には、dHash/pHashのフォールバックでも復元を試みます。',
+      'この画像にはQRを焼き込んでいません。検証するには /verify の画像アップロード欄にこのPNGをアップロードしてください。QRが見つからない場合はHydra Shieldの復元（透かし→dHash/pHash）を自動で試します。元のPNGを保管してください。通常のSNSリサイズや再圧縮でも復元を試みます。',
     toggleHint:
       'ハッシュ計算前に16バイトのリカバリーキーだけを画像ピクセルへ埋め込み、既存の /p/ 証明リンクを再利用します。オンラインQRモードが必要です。既定では無効です。',
     verifyLabel: 'QRが読めない場合にHydra Shield透かしを復元する',
@@ -394,6 +394,8 @@ export const ja: Translations = {
     recoveredNote: 'Hydra Shield透かしから証明URLを復元しました',
     recoveredPerceptualNote:
       'Hydra Shieldの知覚ハッシュから証明URLを復元しました（SNS再圧縮・リサイズの可能性）',
+    autoDetectNote:
+      'QRがない場合は、Hydra Shield透かし・知覚ハッシュの復元を自動で試します。',
   },
   docs: {
     title: 'ドキュメント・技術仕様概要',

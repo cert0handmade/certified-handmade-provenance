@@ -79,8 +79,8 @@ QR, and uses a Protocol `v2`/`v3` certificate:
   event check, Ed25519 verification, and canonical pixel-hash comparison.
 - The watermark grants no authority: a forged or false-positive watermark can only point at a
   different lookup, which must still verify cryptographically.
-- Hydra-only mode has no visible QR. The recovery toggle and the original PNG are the
-  intended verification route.
+- Hydra-only mode has no visible QR. Verification automatically tries the watermark and
+  perceptual-hash mirrors when no QR is found; the original PNG remains the best source.
 - Hydra-only issuance publishes additional dHash/pHash-derived proof lookups so ordinary
   SNS resizing/recompression can still find the proof. These keys are derivable from the
   image (public by design); the Ed25519 signature and canonical pixel-hash comparison still
@@ -91,8 +91,7 @@ QR, and uses a Protocol `v2`/`v3` certificate:
   fallback. Anyone who possesses the image can
   recover the key. It is not DRM and does not prevent copying or AI training.
 
-The feature is disabled by default at the API (`hydraShield: false`), preference storage
-(`chm_hydra_shield_v1` absent from `sessionStorage`), and UI levels. The opt-in is session-scoped, so it resets to off in a new browser session; a legacy persistent `localStorage` flag is cleared automatically. See [`docs/HYDRA-SHIELD.md`](./docs/HYDRA-SHIELD.md).
+Hydra issuance is an explicit third mode (never combined with a QR in the UI). Verification requires no toggle: if no QR decodes, the verifier automatically tries the watermark and perceptual-hash mirrors. See [`docs/HYDRA-SHIELD.md`](./docs/HYDRA-SHIELD.md).
 
 ---
 

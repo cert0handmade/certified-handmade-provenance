@@ -1,10 +1,4 @@
 export {
-  HYDRA_SHIELD_CHANGED_EVENT,
-  HYDRA_SHIELD_STORAGE_KEY,
-  isHydraShieldEnabled,
-  setHydraShieldEnabled,
-} from './config';
-export {
   HYDRA_SHIELD_KEY_BYTES,
   HYDRA_SHIELD_MAGIC,
   HYDRA_SHIELD_PAYLOAD_BYTES,

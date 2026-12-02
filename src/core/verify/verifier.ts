@@ -290,8 +290,6 @@ export async function verifyImageWithEmbeddedQr(params: {
   fileOrBytes: File | Blob | Uint8Array;
   lookupTrustedKey?: TrustedKeyLookup;
   lookupKeyNotices?: KeyNoticeLookup;
-  /** Opt-in recovery of the invisible Hydra Shield watermark when no QR is readable. */
-  hydraShield?: boolean;
 }): Promise<{
   qrRawText: string;
   qrStrategy: string;
@@ -323,7 +321,7 @@ export async function verifyImageWithEmbeddedQr(params: {
   if (qr) {
     proofInput = qr.rawText;
     qrStrategy = qr.strategy;
-  } else if (params.hydraShield) {
+  } else {
     const candidates = recoverHydraShieldProofCandidates(raster);
     if (candidates.length === 0) {
       throw new Error(
@@ -390,8 +388,6 @@ export async function verifyImageWithEmbeddedQr(params: {
       verification,
       hydraShield,
     };
-  } else {
-    throw new Error('No readable Certified Handmade QR code found in this image.');
   }
 
   const verification = await verifyProofAndArtwork({

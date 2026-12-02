@@ -214,7 +214,6 @@ describe('Hydra Shield end-to-end flow', () => {
     const damagedPng = encodeCanonicalRgba8ToPng(damaged);
     const recoveredVerification = await verifyImageWithEmbeddedQr({
       fileOrBytes: damagedPng,
-      hydraShield: true,
       lookupTrustedKey: async () => undefined,
     });
     expect(recoveredVerification.qrStrategy).toBe('hydra-shield-watermark');
@@ -223,13 +222,13 @@ describe('Hydra Shield end-to-end flow', () => {
     expect(recoveredVerification.verification.integrityStatus).toBe('matched');
     expect(recoveredVerification.hydraShield?.recovered).toBe(true);
 
-    // Without the opt-in, the same image keeps the legacy "no QR" behaviour.
-    await expect(
-      verifyImageWithEmbeddedQr({
-        fileOrBytes: damagedPng,
-        lookupTrustedKey: async () => undefined,
-      }),
-    ).rejects.toThrow(/No readable Certified Handmade QR/);
+    // No verification checkbox: the same image must auto-recover.
+    const autoRecovered = await verifyImageWithEmbeddedQr({
+      fileOrBytes: damagedPng,
+      lookupTrustedKey: async () => undefined,
+    });
+    expect(autoRecovered.qrStrategy).toBe('hydra-shield-watermark');
+    expect(autoRecovered.verification.signatureStatus).toBe('valid');
 
     // PNG round-trip preserves the watermark and therefore the lookup.
     const decoded = decodePngToCanonicalRgba8(signed.pngBytes);
@@ -324,7 +323,6 @@ describe('Hydra Shield end-to-end flow', () => {
 
     const verified = await verifyImageWithEmbeddedQr({
       fileOrBytes: signed.pngBytes,
-      hydraShield: true,
       lookupTrustedKey: async () => undefined,
     });
     expect(verified.qrStrategy).toBe('hydra-shield-watermark');
@@ -361,7 +359,6 @@ describe('Hydra Shield end-to-end flow', () => {
     const resized = resizeRaster(signed.raster, 0.7);
     const verified = await verifyImageWithEmbeddedQr({
       fileOrBytes: encodeCanonicalRgba8ToPng(resized),
-      hydraShield: true,
       lookupTrustedKey: async () => undefined,
     });
     expect(verified.qrStrategy).toMatch(/hydra-shield-(dhash|phash)-fallback/);
