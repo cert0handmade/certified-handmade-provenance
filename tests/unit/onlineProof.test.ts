@@ -1,7 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fetchOnlineProof, publishOnlineProof } from '../../src/core/nostr/proofRelay';
 import type { NostrEvent } from '../../src/core/nostr/nip01';
-import { ONLINE_PROOF_PREVIEW, onlineProofLookup, openOnlineProof, parseOnlineProofUrl, sealOnlineProof } from '../../src/core/nostr/onlineProof';
+import {
+  ONLINE_PROOF_PREVIEW,
+  buildOnlineProofUrlFromKey,
+  onlineProofLookup,
+  openOnlineProof,
+  parseOnlineProofUrl,
+  sealOnlineProof,
+} from '../../src/core/nostr/onlineProof';
 
 import { autoQrContrast, fitCameraQrOverlay, overlayQrIntoArtwork, sampleMaskLuma } from '../../src/core/image/inImageQr';
 import { generateQrMatrix } from '../../src/core/qr/qrGenerator';
@@ -107,6 +114,20 @@ describe('online proof envelope', () => {
     expect(await openOnlineProof(sealed.content, key)).toEqual(proof);
     expect(other.lookup).not.toBe(sealed.lookup);
     await expect(openOnlineProof(sealed.content, parseOnlineProofUrl(other.url)!)).rejects.toThrow();
+  });
+
+  it('builds the canonical URL for 16-byte and legacy 32-byte keys', () => {
+    const key16 = Uint8Array.from({ length: 16 }, (_, i) => (i * 11 + 3) & 0xff);
+    const url16 = buildOnlineProofUrlFromKey(key16);
+    expect(url16).toMatch(/^https:\/\/www\.certified-handmade\.com\/p\/#2[0-9]{39}$/);
+    expect(Array.from(parseOnlineProofUrl(url16)!)).toEqual(Array.from(key16));
+
+    const key32 = Uint8Array.from({ length: 32 }, (_, i) => (i * 7 + 1) & 0xff);
+    const url32 = buildOnlineProofUrlFromKey(key32);
+    expect(url32).toMatch(/^https:\/\/www\.certified-handmade\.com\/p\/#1[A-Za-z0-9_-]{43}$/);
+    expect(Array.from(parseOnlineProofUrl(url32)!)).toEqual(Array.from(key32));
+
+    expect(() => buildOnlineProofUrlFromKey(new Uint8Array(15))).toThrow(/16 or 32 bytes/);
   });
 
   it('rejects missing, unknown-version and foreign fragments', () => {

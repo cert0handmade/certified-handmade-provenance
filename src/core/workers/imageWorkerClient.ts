@@ -213,6 +213,7 @@ class ImageWorkerClient {
       computePerceptual?: boolean;
       lookupTrustedKey?: TrustedKeyLookup;
       lookupKeyNotices?: KeyNoticeLookup;
+      hydraShield?: boolean;
     },
     onProgress?: WorkerProgressCallback,
   ): Promise<{
@@ -224,6 +225,7 @@ class ImageWorkerClient {
     raster: CanonicalRaster;
     verification: VerificationResult;
     perceptualHashes?: PerceptualHashes;
+    hydraShield?: { recovered: boolean; confidence: number; offset: { x: number; y: number } } | null;
   }> {
     if (params.lookupTrustedKey || params.lookupKeyNotices) {
       onProgress?.(25, 'decoding');
@@ -245,7 +247,12 @@ class ImageWorkerClient {
       (id) => ({
         id,
         type: 'verifyImage',
-        payload: { bytes, mimeType, computePerceptual: params.computePerceptual },
+        payload: {
+          bytes,
+          mimeType,
+          computePerceptual: params.computePerceptual,
+          hydraShield: params.hydraShield,
+        },
       }),
       async () => {
         onProgress?.(25, 'decoding');

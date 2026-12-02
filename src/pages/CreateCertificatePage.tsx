@@ -40,6 +40,8 @@ import { LicenseSummaryCard } from '../components/LicenseSummaryCard';
 import { StampCeremony } from '../components/motion/StampCeremony';
 import { useAppPreferences } from '../components/useAppPreferences';
 import { AdvancedSettings } from '../components/ui/AdvancedSettings';
+import { HydraShieldToggle } from '../components/HydraShieldToggle';
+import { isHydraShieldEnabled } from '../core/hydra-shield';
 import { FriendlyErrorAlert } from '../components/ui/FriendlyErrorAlert';
 import { HelpIconButton } from '../components/ui/HelpIconButton';
 import { ThreeStepIndicator, WorkerProgressBar } from '../components/ui/StepProgressBar';
@@ -1034,6 +1036,7 @@ export function CreateCertificatePage() {
             license: licensePayload,
             ...v3Metadata,
             onlineCompactQr: true,
+            hydraShield: isHydraShieldEnabled(),
             qrOptions: {
               x: clampedStudioOptions.x,
               y: clampedStudioOptions.y,
@@ -2849,6 +2852,7 @@ export function CreateCertificatePage() {
                     />
                   )}
 
+                  {qrMode === 'in-image' && <HydraShieldToggle variant="issue" />}
                 </AdvancedSettings>
               </div>
             </div>

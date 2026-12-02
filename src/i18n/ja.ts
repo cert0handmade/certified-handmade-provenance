@@ -366,6 +366,15 @@ export const ja: Translations = {
     noTrustedKeys: '信頼済み公開鍵はまだ登録されていません。',
     removeBtn: '削除',
   },
+  hydraShield: {
+    toggleLabel: 'Hydra Shield 不可視リカバリー透かし（実験的）',
+    toggleHint:
+      'ハッシュ計算前に16バイトのリカバリーキーだけを画像ピクセルへ埋め込み、既存の /p/ 証明リンクを再利用します。オンラインQRモードが必要です。既定では無効です。',
+    verifyLabel: 'QRが読めない場合にHydra Shield透かしを復元する',
+    verifyHint:
+      '不可視透かしから既存の /p/ 証明ルックアップを復元します。Hydra Shieldを有効にして発行した証明書だけが対象です。',
+    recoveredNote: 'Hydra Shield透かしから証明URLを復元しました',
+  },
   docs: {
     title: 'ドキュメント・技術仕様概要',
     subtitle: 'アーキテクチャ、暗号プロトコル、セキュリティ境界、オフライン制約について解説します。',

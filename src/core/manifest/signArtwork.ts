@@ -18,8 +18,9 @@ import {
   formatUuidHex,
   generateArtworkId,
 } from './cborCodec';
-import { publishOnlineProof, publishProofToNostrRelays } from '../nostr/proofRelay';
+import { publishOnlineProof, publishOnlineProofWithKey, publishProofToNostrRelays } from '../nostr/proofRelay';
 import { buildCompactBase45ProofUrl, buildProofUrl } from './proofUrl';
+import { embedHydraShield, generateHydraShieldKey } from '../hydra-shield';
 import {
   DEFAULT_VERIFY_BASE_URL,
   PROTOCOL_VERSION,
@@ -78,6 +79,10 @@ export interface InImageSignedArtworkResult {
   qrVersion: number;
   qrModules: number;
   qrVerifiedReadable: boolean;
+  /** True when the published pixels carry a Hydra Shield recovery watermark. */
+  hydraShieldApplied?: boolean;
+  /** PSNR of the embedded watermark, when applied. */
+  hydraShieldPsnr?: number;
 }
 
 function shouldUseV3(
@@ -136,6 +141,8 @@ export async function createSignedArtworkPng(
     compactBase45Url?: boolean;
     nostrUltraCompactQr?: boolean;
     onlineCompactQr?: boolean;
+    /** Opt-in invisible Hydra Shield recovery watermark (in-image QR only). */
+    hydraShield?: boolean;
     issuedAt?: number;
   },
 ): Promise<SignedArtworkResult> {
@@ -151,6 +158,7 @@ export async function createSignedArtworkPng(
     compactBase45Url = false,
     nostrUltraCompactQr = false,
     onlineCompactQr = false,
+    hydraShield = false,
     issuedAt = Math.floor(Date.now() / 1000),
   } = params;
 
@@ -162,6 +170,12 @@ export async function createSignedArtworkPng(
     )),
   } : requestedBurnOptions;
   assertArtworkInputBounds(artworkRaster);
+
+  if (hydraShield) {
+    throw new Error(
+      'Hydra Shield requires in-image QR mode with an online compact proof (/p/ link). Use the in-image QR studio to attach a recovery watermark.',
+    );
+  }
 
   const effectiveVersion = shouldUseV3(params) ? PROTOCOL_VERSION_COMPACT : PROTOCOL_VERSION;
   const v3Fields = effectiveVersion === PROTOCOL_VERSION_COMPACT ? pickOptionalV3Fields(params) : {};
@@ -384,6 +398,8 @@ export async function createInImageSignedArtworkPng(
     compactBase45Url?: boolean;
     nostrUltraCompactQr?: boolean;
     onlineCompactQr?: boolean;
+    /** Opt-in invisible Hydra Shield recovery watermark (in-image QR only). */
+    hydraShield?: boolean;
     issuedAt?: number;
   },
 ): Promise<InImageSignedArtworkResult> {
@@ -399,6 +415,7 @@ export async function createInImageSignedArtworkPng(
     compactBase45Url = false,
     nostrUltraCompactQr = false,
     onlineCompactQr = false,
+    hydraShield = false,
     issuedAt = Math.floor(Date.now() / 1000),
   } = params;
 
@@ -423,7 +440,24 @@ export async function createInImageSignedArtworkPng(
     : fitted;
   const qrMask: ArtworkRegion = [clamped.x, clamped.y, clamped.boxSize, clamped.boxSize];
 
-  const { digest: sha256 } = await hashMaskedArtworkRegion(artworkRaster, region, qrMask);
+  let workingRaster = artworkRaster;
+  let hydraKey: Uint8Array | null = null;
+  let hydraShieldPsnr: number | undefined;
+  let hydraShieldApplied = false;
+  if (hydraShield) {
+    if (!onlineCompactQr) {
+      throw new Error('Hydra Shield requires online compact proof mode (/p/ links).');
+    }
+    hydraKey = generateHydraShieldKey();
+    const embedded = embedHydraShield(artworkRaster, hydraKey);
+    workingRaster = embedded.raster;
+    hydraShieldPsnr = embedded.psnr;
+    hydraShieldApplied = true;
+  }
+
+  // Watermark first, then hash the watermarked pixels outside qrMask. The key
+  // was generated before hashing and is not derived from the proof or hash.
+  const { digest: sha256 } = await hashMaskedArtworkRegion(workingRaster, region, qrMask);
   const artworkId = generateArtworkId();
   const artworkIdHex = formatUuidHex(artworkId);
 
@@ -447,7 +481,16 @@ export async function createInImageSignedArtworkPng(
   const proofBytes = encodeSignedProofEnvelope(payloadBytes, signature, effectiveVersion);
   let proofUrl: string;
   if (onlineCompactQr) {
-    proofUrl = await publishOnlineProof(proofBytes);
+    if (hydraKey) {
+      const keyForPublish = hydraKey;
+      try {
+        proofUrl = await publishOnlineProofWithKey(proofBytes, keyForPublish);
+      } finally {
+        keyForPublish.fill(0);
+      }
+    } else {
+      proofUrl = await publishOnlineProof(proofBytes);
+    }
   } else if (nostrUltraCompactQr) {
     const published = await publishProofToNostrRelays(proofBytes).catch(() => null);
     proofUrl = published
@@ -463,7 +506,7 @@ export async function createInImageSignedArtworkPng(
   const qrMatrix = generateQrMatrix(proofUrl, clamped.eccLevel, onlineCompactQr);
 
   let { raster, clamped: finalClamped } = overlayQrIntoArtwork(
-    artworkRaster,
+    workingRaster,
     qrMatrix,
     clamped,
     !onlineCompactQr,
@@ -475,7 +518,7 @@ export async function createInImageSignedArtworkPng(
     // gap changes, never the polarity or a plate the artist did not ask for.
     if (clamped.quietZoneModules > 2) {
       const retried = overlayQrIntoArtwork(
-        artworkRaster,
+        workingRaster,
         qrMatrix,
         { ...clamped, quietZoneModules: 2 },
         false,
@@ -491,7 +534,7 @@ export async function createInImageSignedArtworkPng(
     // Last resort for plate modes: a plate inside the signed mask keeps a dark
     // artwork readable. Only pixels inside the mask change, so the hash stands.
     ({ raster, clamped: finalClamped } = overlayQrIntoArtwork(
-      artworkRaster, qrMatrix, { ...clamped, opacity: 1, style: 'frosted-light' }, false,
+      workingRaster, qrMatrix, { ...clamped, opacity: 1, style: 'frosted-light' }, false,
     ));
     qrVerifiedReadable = decodeQrFromRegion(raster, qrMask, 8)?.rawText === proofUrl;
   }
@@ -517,5 +560,7 @@ export async function createInImageSignedArtworkPng(
     qrVersion: qrMatrix.version,
     qrModules: qrMatrix.size,
     qrVerifiedReadable,
+    hydraShieldApplied,
+    hydraShieldPsnr,
   };
 }

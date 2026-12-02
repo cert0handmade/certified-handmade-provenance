@@ -1,6 +1,7 @@
 import { fetchOnlineProof } from '../nostr/proofRelay';
 import { resolveOnlineProofFallbackBytes } from '../decentralized-fallback';
 import { ONLINE_PROOF_BASE } from '../nostr/onlineProof';
+import { recoverHydraShieldProofUrl } from '../hydra-shield';
 import { computePublicKeyFingerprint, verifyEd25519Signature } from '../crypto/ed25519';
 import { bytesToHex, constantTimeEqual } from '../crypto/sha256';
 import {
@@ -288,6 +289,8 @@ export async function verifyImageWithEmbeddedQr(params: {
   fileOrBytes: File | Blob | Uint8Array;
   lookupTrustedKey?: TrustedKeyLookup;
   lookupKeyNotices?: KeyNoticeLookup;
+  /** Opt-in recovery of the invisible Hydra Shield watermark when no QR is readable. */
+  hydraShield?: boolean;
 }): Promise<{
   qrRawText: string;
   qrStrategy: string;
@@ -296,25 +299,57 @@ export async function verifyImageWithEmbeddedQr(params: {
   sourceFormat: 'png' | 'browser-raster';
   raster: CanonicalRaster;
   verification: VerificationResult;
+  hydraShield?: {
+    recovered: boolean;
+    confidence: number;
+    offset: { x: number; y: number };
+  } | null;
 }> {
   const { raster, sourceFormat } = await decodeImageFileToCanonicalRgba8(params.fileOrBytes);
   const qr = decodeQrFromCanonicalRaster(raster);
-  if (!qr) {
+  let proofInput: string;
+  let qrStrategy: string;
+  let hydraShield:
+    | { recovered: boolean; confidence: number; offset: { x: number; y: number } }
+    | null = null;
+
+  if (qr) {
+    proofInput = qr.rawText;
+    qrStrategy = qr.strategy;
+  } else if (params.hydraShield) {
+    const recovered = recoverHydraShieldProofUrl(raster);
+    if (!recovered) {
+      throw new Error(
+        'No readable Certified Handmade QR code or Hydra Shield watermark found in this image.',
+      );
+    }
+    proofInput = recovered.proofUrl;
+    qrStrategy = 'hydra-shield-watermark';
+    hydraShield = {
+      recovered: true,
+      confidence: recovered.confidence,
+      offset: recovered.offset,
+    };
+    // The URL already carries the key; do not keep a second copy longer than needed.
+    recovered.key.fill(0);
+  } else {
     throw new Error('No readable Certified Handmade QR code found in this image.');
   }
+
   const verification = await verifyProofAndArtwork({
-    proofInput: qr.rawText,
+    proofInput,
     artworkRaster: raster,
     lookupTrustedKey: params.lookupTrustedKey,
     lookupKeyNotices: params.lookupKeyNotices,
   });
   return {
-    qrRawText: qr.rawText,
-    qrStrategy: qr.strategy,
+    qrRawText: proofInput,
+    qrStrategy,
     imageWidth: raster.width,
     imageHeight: raster.height,
     sourceFormat,
     raster,
     verification,
+    hydraShield,
   };
 }

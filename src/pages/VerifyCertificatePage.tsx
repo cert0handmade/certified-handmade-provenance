@@ -53,6 +53,8 @@ import { useAppPreferences } from '../components/useAppPreferences';
 import { QrCameraScanner } from '../components/QrCameraScanner';
 import { StatusDimensionsGrid } from '../components/StatusBadge';
 import { AdvancedSettings } from '../components/ui/AdvancedSettings';
+import { HydraShieldToggle } from '../components/HydraShieldToggle';
+import { isHydraShieldEnabled } from '../core/hydra-shield';
 import { FriendlyErrorAlert } from '../components/ui/FriendlyErrorAlert';
 import { HelpIconButton } from '../components/ui/HelpIconButton';
 import { ThreeStepIndicator, WorkerProgressBar } from '../components/ui/StepProgressBar';
@@ -507,7 +509,7 @@ export function VerifyCertificatePage() {
         try {
           const rawBytes = await readImageBytes(file);
           const res = await imageWorkerClient.verifyImage(
-            { fileOrBytes: rawBytes },
+            { fileOrBytes: rawBytes, hydraShield: isHydraShieldEnabled() },
             (percent, stage) => setWorkerProgress({ percent, stage }),
           );
           await assertArtworkSafeAsync({
@@ -526,7 +528,9 @@ export function VerifyCertificatePage() {
           setActiveProofRaw(res.qrRawText);
           setProofInput(res.qrRawText);
           setQrInfoNote(
-            `QR decoded (${res.qrStrategy}) · ${res.imageWidth}×${res.imageHeight} px (${res.sourceFormat})`,
+            res.hydraShield?.recovered
+              ? `${t.hydraShield.recoveredNote} · ${res.imageWidth}×${res.imageHeight} px (${res.sourceFormat})`
+              : `QR decoded (${res.qrStrategy}) · ${res.imageWidth}×${res.imageHeight} px (${res.sourceFormat})`,
           );
           setResult(res.verification);
           recordLog(res.verification, file.name, res.qrStrategy);
@@ -551,7 +555,7 @@ export function VerifyCertificatePage() {
         }
       });
     },
-    [evidenceInputRaw, locale, recordLog, runEvidenceVerification, suppliedEvidenceFiles, triggerScannerSweep],
+    [evidenceInputRaw, locale, recordLog, runEvidenceVerification, suppliedEvidenceFiles, t.hydraShield.recoveredNote, triggerScannerSweep],
   );
 
   const handleLoadSampleArtwork = useCallback(async () => {
@@ -682,7 +686,10 @@ export function VerifyCertificatePage() {
         if (!active) return;
 
         try {
-          const res = await imageWorkerClient.verifyImage({ fileOrBytes: rawBytes });
+          const res = await imageWorkerClient.verifyImage({
+            fileOrBytes: rawBytes,
+            hydraShield: isHydraShieldEnabled(),
+          });
           if (!active) return;
           await assertArtworkSafeAsync({
             fileName: rawName,
@@ -2552,7 +2559,10 @@ export function VerifyCertificatePage() {
       )}
 
       {isAdvanced && (
-        <p className="text-xs ga-text-muted px-1">{t.verify.trustReminder}</p>
+        <>
+          <p className="text-xs ga-text-muted px-1">{t.verify.trustReminder}</p>
+          <HydraShieldToggle variant="verify" />
+        </>
       )}
 
       {/* Non-cryptographic Perceptual Similarity Check (Advanced Mode) */}

@@ -55,19 +55,52 @@ export function onlineProofLookup(key: Uint8Array): Promise<string> {
   return sha256Hex(new TextEncoder().encode(`CHM-ONLINE-LOOKUP-v${key.length === 16 ? 2 : 1}:${base64UrlEncode(key)}`));
 }
 
-export async function sealOnlineProof(proof: Uint8Array): Promise<{ url: string; lookup: string; content: string }> {
+/**
+ * Builds the canonical `/p/#...` verification URL for an existing key.
+ * Reused by Hydra Shield so a recovered watermark points at the exact same
+ * online-proof lookup rather than introducing a competing proof format.
+ */
+export function buildOnlineProofUrlFromKey(key: Uint8Array): string {
+  if (key.length === 16) {
+    return `${ONLINE_PROOF_BASE}#2${encodeSeed(key)}`;
+  }
+  if (key.length === 32) {
+    return `${ONLINE_PROOF_BASE}#1${base64UrlEncode(key)}`;
+  }
+  throw new Error('Online proof key must be 16 or 32 bytes');
+}
+
+/**
+ * Seals a proof with a caller-supplied key. Hydra Shield generates the key
+ * before hashing, embeds it in the image, and then passes the same key here so
+ * the watermark can reconstruct the existing lookup without a circular
+ * hash -> URL -> watermark dependency.
+ */
+export async function sealOnlineProofWithKey(
+  proof: Uint8Array,
+  key: Uint8Array,
+): Promise<{ url: string; lookup: string; content: string }> {
   if (!proof.length || proof.length > MAX_PROOF_BYTES) throw new Error('Invalid proof size');
+  if (key.length !== 16 && key.length !== 32) throw new Error('Online proof key must be 16 or 32 bytes');
+  const nonce = crypto.getRandomValues(new Uint8Array(NONCE_BYTES));
+  const cipherKey = await importProofCipher(key, 'encrypt');
+  const ciphertext = new Uint8Array(await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv: nonce, additionalData: aad(key) }, cipherKey, Uint8Array.from(proof),
+  ));
+  const envelope = new Uint8Array(nonce.length + ciphertext.length);
+  envelope.set(nonce);
+  envelope.set(ciphertext, nonce.length);
+  return {
+    url: buildOnlineProofUrlFromKey(key),
+    lookup: await onlineProofLookup(key),
+    content: base64UrlEncode(envelope),
+  };
+}
+
+export async function sealOnlineProof(proof: Uint8Array): Promise<{ url: string; lookup: string; content: string }> {
   const key = crypto.getRandomValues(new Uint8Array(16));
   try {
-    const nonce = crypto.getRandomValues(new Uint8Array(NONCE_BYTES));
-    const cipherKey = await importProofCipher(key, 'encrypt');
-    const ciphertext = new Uint8Array(await crypto.subtle.encrypt(
-      { name: 'AES-GCM', iv: nonce, additionalData: aad(key) }, cipherKey, Uint8Array.from(proof),
-    ));
-    const envelope = new Uint8Array(nonce.length + ciphertext.length);
-    envelope.set(nonce);
-    envelope.set(ciphertext, nonce.length);
-    return { url: `${ONLINE_PROOF_BASE}#2${encodeSeed(key)}`, lookup: await onlineProofLookup(key), content: base64UrlEncode(envelope) };
+    return await sealOnlineProofWithKey(proof, key);
   } finally {
     key.fill(0);
   }

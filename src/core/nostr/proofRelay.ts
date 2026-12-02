@@ -17,7 +17,7 @@ import { MAX_PROOF_BYTES } from '../manifest/types';
 import { createSignedNostrEvent, verifyNostrEvent } from './nip01';
 import type { NostrEvent } from './nip01';
 import { generateNostrKeypair, wipeBytes } from './secp256k1';
-import { MAX_ONLINE_CONTENT_CHARS, onlineProofLookup, openOnlineProof, parseOnlineProofUrl, sealOnlineProof } from './onlineProof';
+import { MAX_ONLINE_CONTENT_CHARS, onlineProofLookup, openOnlineProof, parseOnlineProofUrl, sealOnlineProofWithKey } from './onlineProof';
 
 export const NOSTR_PROOF_RELAYS = [
   'wss://relay.damus.io',
@@ -300,10 +300,28 @@ export async function publishOnlineProof(
   proof: Uint8Array,
   relays: readonly string[] = NOSTR_PROOF_RELAYS,
 ): Promise<string> {
+  const key = crypto.getRandomValues(new Uint8Array(16));
+  try {
+    return await publishOnlineProofWithKey(proof, key, relays);
+  } finally {
+    key.fill(0);
+  }
+}
+
+/**
+ * Publishes an online proof encrypted with a caller-supplied key. Hydra Shield
+ * uses this so the key embedded in the artwork and the key in `/p/#...` are the
+ * same value, without reusing any hash-dependent URL.
+ */
+export async function publishOnlineProofWithKey(
+  proof: Uint8Array,
+  key: Uint8Array,
+  relays: readonly string[] = NOSTR_PROOF_RELAYS,
+): Promise<string> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     throw new Error('An internet connection is required to issue a QR code.');
   }
-  const { url, lookup, content } = await sealOnlineProof(proof);
+  const { url, lookup, content } = await sealOnlineProofWithKey(proof, key);
   const keypair = generateNostrKeypair();
   let event: NostrEvent;
   try {

@@ -364,6 +364,15 @@ export const en = {
     noTrustedKeys: 'No locally trusted keys added yet.',
     removeBtn: 'Remove',
   },
+  hydraShield: {
+    toggleLabel: 'Hydra Shield invisible recovery watermark (experimental)',
+    toggleHint:
+      'Embeds only a 16-byte recovery key in image pixels before hashing, then reuses the existing /p/ proof link. Requires online QR mode. Off by default.',
+    verifyLabel: 'Recover Hydra Shield watermark when no QR is readable',
+    verifyHint:
+      'Reads the existing /p/ proof lookup from the invisible watermark. Only certificates issued with Hydra Shield enabled carry it.',
+    recoveredNote: 'Proof URL recovered from the Hydra Shield watermark',
+  },
   docs: {
     title: 'Documentation & Technical Overview',
     subtitle: 'Architecture, cryptographic protocol, security boundaries, and offline limitations.',
