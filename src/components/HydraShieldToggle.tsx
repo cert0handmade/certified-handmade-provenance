@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import {
   HYDRA_SHIELD_CHANGED_EVENT,
   isHydraShieldEnabled,
@@ -25,6 +25,7 @@ export function HydraShieldToggle({
 }: HydraShieldToggleProps) {
   const { t } = useI18n();
   const [enabled, setEnabled] = useState(isHydraShieldEnabled);
+  const hintId = useId();
 
   useEffect(() => {
     const sync = () => setEnabled(isHydraShieldEnabled());
@@ -60,11 +61,14 @@ export function HydraShieldToggle({
           disabled={disabled}
           onChange={(event) => setHydraShieldEnabled(event.target.checked)}
           data-testid={`hydra-shield-${variant}-toggle`}
+          aria-describedby={hintId}
           className="mt-0.5 h-4 w-4 shrink-0 rounded accent-[var(--ga-primary-bg)] disabled:opacity-50"
         />
         <span className="font-medium leading-snug">{label}</span>
       </label>
-      <p className="mt-1.5 ms-6 text-[11px] leading-relaxed ga-text-muted">{hint}</p>
+      <p id={hintId} className="mt-1.5 ms-6 text-[11px] leading-relaxed ga-text-muted">
+        {hint}
+      </p>
     </div>
   );
 }
