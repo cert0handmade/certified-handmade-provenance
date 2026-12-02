@@ -524,7 +524,7 @@ export function Layout({
             <div className="space-y-4 text-xs leading-relaxed">
               <div className="rounded-xl border border-sky-400/35 bg-sky-950/40 p-3.5 space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono font-semibold text-sky-200">v1.4.3</span>
+                  <span className="font-mono font-semibold text-sky-200">v1.5.0</span>
                   <span className="text-[11px] text-sky-200/70">2026-12-02</span>
                 </div>
                 <ul className="list-disc pl-4 space-y-1 text-sky-100/95">

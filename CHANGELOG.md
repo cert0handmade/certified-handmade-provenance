@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-02
+
+### Added
+- Dual-write fallback transports while Nostr stays primary. Encrypted `CHM-SYNC-v1` NIP-59 gift wraps are mirrored to Waku (`/certified-handmade/1/sync/proto`) and read back with Filter only when every enabled Nostr relay is unreachable. `@waku/sdk` is loaded with a dynamic `import()`, so the initial bundle is unchanged.
+- Browser-only IPFS/Helia mirror for public data. Signed proofs are pinned at certificate issuance and signed NIP-25 reactions at like time, with an IndexedDB blockstore (`chm-helia-proofs-v1`) and public key-less gateway fallback (`dweb.link`, `w3s.link`, `ipfs.io`). Verification accepts a bare CID, `ipfs://`, gateway URL, or an optional `?cid=` hint.
+- Nostr-first read fallbacks: `/N/<event-id>` uses the local CID index, `/p/#...` uses the lookup hash (the URL fragment's decryption key is never persisted or published), and device sync only consults Waku after `reachableRelayCount === 0`.
+- `docs/DECENTRALIZED-FALLBACK.md` documents the transport split, timeouts, privacy boundaries and backward compatibility.
+
+### Changed
+- Certificate issuance pins with a 1500 ms budget and attaches the resulting CID to local result metadata only; a late CID still updates the local index. QR payloads are unchanged, and `?cid=` remains an optional, backward-compatible hint.
+- Waku/Helia are isolated in async chunks; the main entry remains unchanged in size. The standalone edition embeds the same `dist` output, so the offline binaries now also contain the fallback chunks while continuing to run with no server, Worker, API key, or network requirement.
+- Version strings and the in-app changelog report `1.5.0`.
+
+### Tests
+- Added `tests/unit/decentralizedFallback.test.ts` (CID normalization, optional `?cid=` round-trip, no decryption-key persistence, local CID index).
+- Verified in a real Chromium session: Helia pin → CID → IndexedDB read after reload, `/p/` and `/N/` fallback resolution, reaction signature validation/deduplication, and graceful Waku failure.
+- Full suite: 53 files / 255 tests passing; typecheck and lint clean; `npm run build` and `bash scripts/build-standalone.sh` succeed.
+
 ## [1.4.3] - 2026-12-02
 
 ### Added

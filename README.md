@@ -3,7 +3,7 @@
 [![CI](https://github.com/cert0handmade/hand-drawing-art-DRM-Toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/cert0handmade/hand-drawing-art-DRM-Toolkit/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-**Your Art. Your Rights. Your Freedom.** (v1.4.3)
+**Your Art. Your Rights. Your Freedom.** (v1.5.0)
 
 Certified Handmade is a free, open-source artwork provenance toolkit. It signs artwork locally with Ed25519. **New artwork QR issuance requires an internet connection:** the app encrypts the signed proof, confirms it can be read from two distinct free Nostr relays, and embeds a short `https://www.certified-handmade.com/p/#…` link. No artwork pixels or private signing keys are sent. Anyone holding the link can verify; it is not access control. Older self-contained QR codes and portable proof files still verify offline.
 
@@ -41,7 +41,7 @@ Common options (run with `bash -s -- --help` for everything):
 | `--service` | Install and start a systemd user service |
 | `--status` / `--stop` | Inspect or stop the running instance |
 | `--no-start` | Build only, then serve `dist/` with your own web server |
-| `--ref v1.4.3` | Pin a release instead of the latest one |
+| `--ref v1.5.0` | Pin a release instead of the latest one |
 
 Prefer to read before you run? Download, inspect, then execute:
 
@@ -258,5 +258,6 @@ See [`DEPLOYMENT.md`](./DEPLOYMENT.md) for:
 - [`docs/RELAY-POLICY.md`](./docs/RELAY-POLICY.md) — Zero-cost NIP-11 relay filtering, runtime `payment-required` auto-pause, and NIP-65 relay lists.
 - [`docs/STORAGE-BUDGET.md`](./docs/STORAGE-BUDGET.md) — Compact `CHM-VAULT-v1` record schema and 1 MiB / 30-day rolling sync budget.
 - [`docs/OFFLINE-MODE.md`](./docs/OFFLINE-MODE.md) — Offline-first PWA, Portable Standalone Edition, and graceful offline fallbacks.
+- [`docs/DECENTRALIZED-FALLBACK.md`](./docs/DECENTRALIZED-FALLBACK.md) — Optional Nostr fallback transports: Waku Light Push/Filter for encrypted `CHM-SYNC-v1` mirrors and browser Helia/IPFS pins for public proofs and reactions.
 - [`docs/SCALABILITY.md`](./docs/SCALABILITY.md) — Client-side scaling to 10,000+ local proofs and relay traffic politeness.
 - [`docs/DATA-PORTABILITY.md`](./docs/DATA-PORTABILITY.md) — Open standard export/import formats (`.chkey.json`, `.chproof.json`, `.chmevidence`, `.chdevreg`, `.chmvault.json`).

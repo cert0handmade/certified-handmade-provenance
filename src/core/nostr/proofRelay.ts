@@ -624,6 +624,7 @@ export async function fetchArtworkLikeCount(
 export async function publishArtworkLike(
   artworkIdHex: string,
   relays: readonly string[] = NOSTR_PROOF_RELAYS,
+  options?: { onSignedEvent?: (event: NostrEvent) => void },
 ): Promise<boolean> {
   const cleanId = artworkIdHex.trim().toLowerCase();
   if (!cleanId || hasLikedArtworkLocally(cleanId)) {
@@ -659,6 +660,14 @@ export async function publishArtworkLike(
     );
   } finally {
     wipeBytes(keypair.secretKey);
+  }
+
+  // Dual-write hook: consumers may mirror the already signed reaction to a
+  // fallback transport. Never awaited and never allowed to break Nostr publish.
+  try {
+    options?.onSignedEvent?.(event);
+  } catch {
+    // ignore fallback hook errors
   }
 
   const activeRelays = getActiveFreeRelays(relays);

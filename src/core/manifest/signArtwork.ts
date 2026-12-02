@@ -58,6 +58,8 @@ export interface SignedArtworkResult {
   manifest: SignedManifest;
   proofBytes: Uint8Array;
   proofUrl: string;
+  /** Best-effort IPFS/Helia mirror of the signed proof (optional, never signed). */
+  ipfsCid?: string;
   qrVersion: number;
   qrModules: number;
   qrVerifiedReadable: boolean;
@@ -71,6 +73,8 @@ export interface InImageSignedArtworkResult {
   manifest: SignedManifest;
   proofBytes: Uint8Array;
   proofUrl: string;
+  /** Best-effort IPFS/Helia mirror of the signed proof (optional, never signed). */
+  ipfsCid?: string;
   qrVersion: number;
   qrModules: number;
   qrVerifiedReadable: boolean;

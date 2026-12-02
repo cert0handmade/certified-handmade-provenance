@@ -1,4 +1,5 @@
 import { fetchOnlineProof } from '../nostr/proofRelay';
+import { resolveOnlineProofFallbackBytes } from '../decentralized-fallback';
 import { ONLINE_PROOF_BASE } from '../nostr/onlineProof';
 import { computePublicKeyFingerprint, verifyEd25519Signature } from '../crypto/ed25519';
 import { bytesToHex, constantTimeEqual } from '../crypto/sha256';
@@ -50,7 +51,17 @@ export async function verifyProofAndArtwork(params: {
   const errors: string[] = [];
   const warnings: string[] = [];
 
-  const remoteProof = proofInput.trim().startsWith(ONLINE_PROOF_BASE) ? await fetchOnlineProof(proofInput) : null;
+  let remoteProof: Uint8Array | null = null;
+  if (proofInput.trim().startsWith(ONLINE_PROOF_BASE)) {
+    try {
+      remoteProof = await fetchOnlineProof(proofInput);
+    } catch (error: unknown) {
+      // Nostr-first: only try the IPFS/Helia mirror after every relay failed.
+      const fallback = await resolveOnlineProofFallbackBytes(proofInput).catch(() => null);
+      if (!fallback?.proofBytes) throw error;
+      remoteProof = fallback.proofBytes;
+    }
+  }
   let proofBytes: Uint8Array;
   try {
     proofBytes = remoteProof ?? extractProofBytesFromInput(proofInput);

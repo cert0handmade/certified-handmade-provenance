@@ -45,7 +45,8 @@ import { HelpIconButton } from '../components/ui/HelpIconButton';
 import { ThreeStepIndicator, WorkerProgressBar } from '../components/ui/StepProgressBar';
 import { computePublicKeyFingerprint } from '../core/crypto/ed25519';
 import { evaluatePassphraseStrength } from '../core/crypto/keyBackup';
-import { bytesToHex } from '../core/crypto/sha256';
+import { base64UrlEncode, bytesToHex } from '../core/crypto/sha256';
+import { pinIssuedProofForFallback } from '../core/decentralized-fallback';
 import { getStoredDiscordBinding } from '../core/discord/identityLink';
 import {
   formatDiscordWebhookError,
@@ -1072,6 +1073,27 @@ export function CreateCertificatePage() {
         );
         res = { ...marginRes, mode: 'outer-frame' };
       }
+
+      // Dual-write: mirror the signed public proof to IPFS/Helia in parallel.
+      // Fire-and-forget with a 1500 ms budget; a late CID still updates the
+      // local metadata so the verify screen can fall back when Nostr is down.
+      void pinIssuedProofForFallback(
+        {
+          proofBytes: res.proofBytes,
+          proofUrl: res.proofUrl,
+          artworkIdHex: res.manifest.artworkIdHex,
+          publicKeyBase64Url: base64UrlEncode(res.manifest.publicKey),
+        },
+        {
+          onCid: (cid) => {
+            setSignedResult((prev) =>
+              prev && prev.manifest.artworkIdHex === res.manifest.artworkIdHex
+                ? { ...prev, ipfsCid: cid }
+                : prev,
+            );
+          },
+        },
+      );
 
       // Generate .chmevidence extension when local evidence files are attached
       let nextExtensionState: {
@@ -2928,6 +2950,16 @@ export function CreateCertificatePage() {
               />
             </StampCeremony>
           </div>
+
+          {signedResult.ipfsCid && (
+            <p
+              data-testid="create-ipfs-cid"
+              className="text-[11px] ga-text-muted font-mono break-all"
+              title="IPFS backup CID (optional fallback when Nostr relays are unavailable)"
+            >
+              IPFS backup: {signedResult.ipfsCid}
+            </p>
+          )}
 
           <div className="w-full flex flex-wrap gap-2.5">
             <button

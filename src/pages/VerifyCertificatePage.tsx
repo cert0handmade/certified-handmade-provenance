@@ -3,10 +3,18 @@ import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import {
   fetchArtworkLikeStatus,
+  fetchOnlineProof,
   fetchProofFromNostrRelays,
   hasLikedArtworkLocally,
   publishArtworkLike,
 } from '../core/nostr/proofRelay';
+import {
+  fetchReactionFallbackFromIpfs,
+  pinReactionToHelia,
+  resolveNostrProofFallbackBytes,
+  resolveOnlineProofFallbackBytes,
+  resolveProofInputFallback,
+} from '../core/decentralized-fallback';
 import {
   AlertTriangle,
   Camera,
@@ -318,10 +326,28 @@ export function VerifyCertificatePage() {
       setActiveProofRaw(rawProof);
       setVerifyingProof(true);
       setWorkerProgress({ percent: 12, stage: 'verifying' });
+
       try {
+        // Nostr stays primary. Only when the online-proof relay fetch fails do we
+        // consult the optional IPFS/Helia mirror. Explicit CID inputs are resolved
+        // locally and never contact relays first.
+        let effectiveProof = rawProof;
+        if (rawProof.trim().startsWith(ONLINE_PROOF_BASE)) {
+          try {
+            effectiveProof = base64UrlEncode(await fetchOnlineProof(rawProof));
+          } catch (error: unknown) {
+            const fallback = await resolveOnlineProofFallbackBytes(rawProof).catch(() => null);
+            if (!fallback?.proofBytes) throw error;
+            effectiveProof = base64UrlEncode(fallback.proofBytes);
+          }
+        } else {
+          const fallback = await resolveProofInputFallback(rawProof).catch(() => null);
+          if (fallback?.proofBytes) effectiveProof = base64UrlEncode(fallback.proofBytes);
+        }
+
         const { verification: res } = await imageWorkerClient.verifyProof(
           {
-            proofInput: rawProof,
+            proofInput: effectiveProof,
             artworkRaster: raster,
           },
           (percent, stage) => setWorkerProgress({ percent, stage }),
@@ -384,8 +410,15 @@ export function VerifyCertificatePage() {
         setProofInput(token);
         return runProofVerify(token, null, 'Nostr QR');
       })
-      .catch(() => {
-        // Handled cleanly if relay lookup fails
+      .catch(async (err: unknown) => {
+        // All relays unreachable: try the optional IPFS/Helia mirror.
+        const cidHint = new URLSearchParams(location.search).get('cid');
+        const byCid = cidHint ? await resolveProofInputFallback(cidHint).catch(() => null) : null;
+        const fallback = byCid?.proofBytes
+          ? byCid
+          : await resolveNostrProofFallbackBytes(nostrId).catch(() => null);
+        if (!fallback?.proofBytes) throw err;
+        return fallback.proofBytes;
       });
     return () => {
       cancelled = true;
@@ -2935,9 +2968,23 @@ function ArtworkLikeButton({ artworkIdHex, locale }: { artworkIdHex: string; loc
     setCount((prev) => (prev ?? 0) + 1);
     setSending(true);
     try {
-      if (await publishArtworkLike(artworkIdHex)) {
+      if (
+        await publishArtworkLike(artworkIdHex, undefined, {
+          onSignedEvent: (event) => {
+            // Dual-write: pin the signed reaction to IPFS in parallel with the
+            // Nostr relay publish. Fire-and-forget, never blocks the UI.
+            void pinReactionToHelia(event, { artworkIdHex });
+          },
+        })
+      ) {
         const { count: total } = await fetchArtworkLikeStatus(artworkIdHex);
-        setCount(Math.max(total, 1));
+        if (total > 0) {
+          setCount(Math.max(total, 1));
+        } else {
+          // Nostr returned no reactions; try the local IPFS mirror.
+          const fallback = await fetchReactionFallbackFromIpfs(artworkIdHex).catch(() => null);
+          setCount(Math.max(fallback?.ok ? fallback.count : 0, 1));
+        }
       }
     } finally {
       setSending(false);

@@ -7,6 +7,7 @@ import { base64UrlEncode, bytesToHex } from '../../core/crypto/sha256';
 import { extractProofBytesFromInput } from '../../core/manifest/proofUrl';
 import { parseOnlineProofUrl } from '../../core/nostr/onlineProof';
 import { fetchProofFromNostrRelays } from '../../core/nostr/proofRelay';
+import { resolveNostrProofFallbackBytes } from '../../core/decentralized-fallback';
 import { hashCanonicalRaster } from '../../core/image/canonicalRaster';
 import { decodeImageFileToCanonicalRgba8 } from '../../core/image/pngCodec';
 import type { CanonicalRaster } from '../../core/image/pngCodec';
@@ -458,7 +459,12 @@ export async function verifyArtworkInDeck(params: {
   // If only a Nostr /N/<eventId> URL is stored, resolve the signed proofBytes automatically
   const nostrMatch = proofInput.match(/\/[nN]\/([0-9a-fA-F]{64})(?:$|[?#])/);
   if (nostrMatch) {
-    const resolvedBytes = await fetchProofFromNostrRelays(nostrMatch[1]);
+    const resolvedBytes = await fetchProofFromNostrRelays(nostrMatch[1]).catch(async (err: unknown) => {
+      // All relays unreachable: try the optional IPFS/Helia mirror.
+      const fallback = await resolveNostrProofFallbackBytes(nostrMatch[1]).catch(() => null);
+      if (!fallback?.proofBytes) throw err;
+      return fallback.proofBytes;
+    });
     proofInput = base64UrlEncode(resolvedBytes);
   }
 
