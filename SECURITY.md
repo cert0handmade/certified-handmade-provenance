@@ -84,7 +84,7 @@ root. When the user enables it for an in-image Protocol `v2`/`v3` certificate:
   recover the key. It is not DRM and does not prevent copying or AI training.
 
 The feature is disabled by default at the API (`hydraShield: false`), preference storage
-(`chm_hydra_shield_v1` absent), and UI levels. See [`docs/HYDRA-SHIELD.md`](./docs/HYDRA-SHIELD.md).
+(`chm_hydra_shield_v1` absent from `sessionStorage`), and UI levels. The opt-in is session-scoped, so it resets to off in a new browser session; a legacy persistent `localStorage` flag is cleared automatically. See [`docs/HYDRA-SHIELD.md`](./docs/HYDRA-SHIELD.md).
 
 ---
 

@@ -84,6 +84,9 @@ that must still pass the normal Nostr and Ed25519 verification.
    - The parity of `round(difference / 32)` carries the bit. Moving to the nearest bin of
      the requested parity changes the difference by at most `32`, which keeps the measured
      distortion around one luma level (typically **> 40 dB PSNR**).
+   - Every block that touches the in-image `qrMask` is skipped. The QR overlay is therefore
+     drawn over untouched artwork, exactly as it would be without Hydra Shield, and payload
+     bits are never spent on pixels that the mask already excludes from the hash.
 4. Write the modified luma back to RGB (alpha untouched).
 5. Only then compute the canonical SHA-256 and build/sign the manifest.
 
@@ -174,7 +177,9 @@ await verifyImageWithEmbeddedQr({
 });
 ```
 
-Preference storage: `localStorage['chm_hydra_shield_v1']`, default absent/`0` = off.
+Preference storage: `sessionStorage['chm_hydra_shield_v1']`, default absent/`0` = off. It is
+session-scoped on purpose: a new tab/browser session starts off, and the previous
+persistent localStorage opt-in is cleared automatically.
 The UI exposes the same toggle in Create → Advanced QR settings and Verify → Advanced mode.
 
 ---

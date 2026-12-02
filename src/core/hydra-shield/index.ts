@@ -19,6 +19,10 @@ export {
   embedHydraShield,
   extractHydraShield,
 } from './watermark';
-export type { HydraShieldEmbedResult, HydraShieldExtractResult } from './watermark';
+export type {
+  HydraShieldEmbedOptions,
+  HydraShieldEmbedResult,
+  HydraShieldExtractResult,
+} from './watermark';
 export { recoverHydraShieldProofUrl } from './recover';
 export type { HydraShieldRecovery } from './recover';

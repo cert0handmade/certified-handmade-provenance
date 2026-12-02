@@ -449,7 +449,7 @@ export async function createInImageSignedArtworkPng(
       throw new Error('Hydra Shield requires online compact proof mode (/p/ links).');
     }
     hydraKey = generateHydraShieldKey();
-    const embedded = embedHydraShield(artworkRaster, hydraKey);
+    const embedded = embedHydraShield(artworkRaster, hydraKey, { excludeRegion: qrMask });
     workingRaster = embedded.raster;
     hydraShieldPsnr = embedded.psnr;
     hydraShieldApplied = true;

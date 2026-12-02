@@ -1,4 +1,5 @@
 import type { CanonicalRaster } from '../image/pngCodec';
+import type { ArtworkRegion } from '../manifest/types';
 import { DCT_BLOCK_SIZE, forwardDct8, inverseDct8 } from './dct';
 import {
   HYDRA_SHIELD_PAYLOAD_BYTES,
@@ -48,6 +49,11 @@ export class HydraShieldCapacityError extends Error {
     super(message);
     this.name = 'HydraShieldCapacityError';
   }
+}
+
+export interface HydraShieldEmbedOptions {
+  /** Blocks touching this region are left untouched (for example the QR mask). */
+  excludeRegion?: ArtworkRegion;
 }
 
 export interface HydraShieldEmbedResult {
@@ -307,9 +313,24 @@ function decodeFullAt(
 
 const SEARCH_PIXEL_OFFSETS = BLOCK;
 
+function blockTouchesRegion(
+  bx: number,
+  by: number,
+  region: ArtworkRegion | undefined,
+): boolean {
+  if (!region) return false;
+  const x0 = bx * BLOCK;
+  const y0 = by * BLOCK;
+  const x1 = x0 + BLOCK - 1;
+  const y1 = y0 + BLOCK - 1;
+  const [rx, ry, rw, rh] = region;
+  return !(x1 < rx || x0 > rx + rw - 1 || y1 < ry || y0 > ry + rh - 1);
+}
+
 export function embedHydraShield(
   raster: CanonicalRaster,
   key: Uint8Array,
+  options: HydraShieldEmbedOptions = {},
 ): HydraShieldEmbedResult {
   const payload = encodeHydraShieldPayload(key);
   const bits = bytesToBits(payload);
@@ -337,6 +358,10 @@ export function embedHydraShield(
     for (let bx = 0; bx < bw; bx++) {
       const slot = slotOf(bx, by);
       if (stride > 1 && slot % stride !== 0) continue;
+      // Never disturb pixels that the QR overlay will draw over. This keeps the
+      // QR exactly as rendered by the non-Hydra pipeline and avoids wasting
+      // payload bits on pixels the hash already excludes.
+      if (blockTouchesRegion(bx, by, options.excludeRegion)) continue;
       if (readBlockLuma(out, bx, by, new Float64Array(BLOCK_PIXELS)) < MIN_BLOCK_ALPHA) {
         continue;
       }

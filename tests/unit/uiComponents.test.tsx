@@ -309,6 +309,7 @@ describe('Reusable progressive disclosure UI components', () => {
 
   it('exposes Hydra Shield as an optional simple-mode control and disables it for the outer frame', () => {
     localStorage.clear();
+    sessionStorage.clear();
     const view = render(
       <I18nProvider>
         <HydraShieldToggle variant="simple" />
@@ -319,11 +320,11 @@ describe('Reusable progressive disclosure UI components', () => {
     expect(toggle.checked).toBe(false);
     fireEvent.click(toggle);
     expect(toggle.checked).toBe(true);
-    expect(localStorage.getItem('chm_hydra_shield_v1')).toBe('1');
+    expect(sessionStorage.getItem('chm_hydra_shield_v1')).toBe('1');
 
     view.unmount();
-    localStorage.setItem('chm_hydra_shield_v1', '1');
-    expect(localStorage.getItem('chm_hydra_shield_v1')).toBe('1');
+    sessionStorage.setItem('chm_hydra_shield_v1', '1');
+    expect(sessionStorage.getItem('chm_hydra_shield_v1')).toBe('1');
     expect(isHydraShieldEnabled()).toBe(true);
     render(
       <I18nProvider>
@@ -334,10 +335,12 @@ describe('Reusable progressive disclosure UI components', () => {
     expect(disabledToggle.disabled).toBe(true);
     expect(disabledToggle.checked).toBe(true);
     localStorage.clear();
+    sessionStorage.clear();
   });
 
   it('offers Hydra Shield when certifying a GalleryDeck artwork and only submits it for in-image QR', async () => {
     localStorage.clear();
+    sessionStorage.clear();
     const item: GalleryArtworkItem = {
       id: 'item-1',
       title: 'Gallery Test',
@@ -378,7 +381,7 @@ describe('Reusable progressive disclosure UI components', () => {
     expect(hydra.checked).toBe(false);
     fireEvent.click(hydra);
     expect(hydra.checked).toBe(true);
-    expect(localStorage.getItem('chm_hydra_shield_v1')).toBe('1');
+    expect(sessionStorage.getItem('chm_hydra_shield_v1')).toBe('1');
 
     fireEvent.click(screen.getByTestId('certify-modal-qrmode-outer-border'));
     expect((screen.getByTestId('certify-modal-hydra-shield') as HTMLInputElement).disabled).toBe(true);
@@ -392,6 +395,7 @@ describe('Reusable progressive disclosure UI components', () => {
     await waitFor(() => expect(onConfirm).toHaveBeenCalledTimes(2));
     expect(onConfirm.mock.calls[1]![0]).toMatchObject({ qrMode: 'in-image', hydraShield: true });
     localStorage.clear();
+    sessionStorage.clear();
   });
 
   it('renders the slide-down site update layer and wires update/later actions', () => {

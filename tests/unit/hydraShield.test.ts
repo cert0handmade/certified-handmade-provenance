@@ -191,6 +191,32 @@ describe('Hydra Shield invisible watermark', () => {
     expectKeyEqual(extracted?.key, key);
   });
 
+  it('leaves the in-image QR mask untouched and still recovers from the rest', () => {
+    const original = makeTexturedRaster();
+    const key = generateHydraShieldKey();
+    const mask = [120, 80, 160, 160] as const;
+    const embedded = embedHydraShield(original, key, { excludeRegion: mask });
+
+    for (let y = mask[1]; y < mask[1] + mask[3]; y++) {
+      for (let x = mask[0]; x < mask[0] + mask[2]; x++) {
+        const i = (y * original.width + x) * 4;
+        expect(embedded.raster.data.subarray(i, i + 4)).toEqual(original.data.subarray(i, i + 4));
+      }
+    }
+
+    const extracted = extractHydraShield(embedded.raster);
+    expectKeyEqual(extracted?.key, key);
+  });
+
+  it('refuses to watermark when the QR mask leaves too little coverage', () => {
+    const original = makeTexturedRaster(400, 320);
+    expect(() =>
+      embedHydraShield(original, generateHydraShieldKey(), {
+        excludeRegion: [0, 0, original.width, original.height],
+      }),
+    ).toThrow(/capacity|opaque|geometry/i);
+  });
+
   it('returns null for an unmarked raster and refuses images below payload capacity', () => {
     expect(extractHydraShield(makeTexturedRaster())).toBeNull();
     expect(() => embedHydraShield(makeTexturedRaster(96, 96), generateHydraShieldKey())).toThrow(
@@ -215,19 +241,25 @@ describe('Hydra Shield invisible watermark', () => {
 describe('Hydra Shield preference', () => {
   beforeEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
   });
 
-  it('is disabled by default and stays opt-in', () => {
+  it('is disabled by default and stays opt-in for the current session', () => {
     expect(isHydraShieldEnabled()).toBe(false);
+    // A legacy persistent opt-in must not silently turn the feature back on.
+    localStorage.setItem(HYDRA_SHIELD_STORAGE_KEY, '1');
+    expect(isHydraShieldEnabled()).toBe(false);
+
     setHydraShieldEnabled(true);
-    expect(localStorage.getItem(HYDRA_SHIELD_STORAGE_KEY)).toBe('1');
+    expect(sessionStorage.getItem(HYDRA_SHIELD_STORAGE_KEY)).toBe('1');
+    expect(localStorage.getItem(HYDRA_SHIELD_STORAGE_KEY)).toBeNull();
     expect(isHydraShieldEnabled()).toBe(true);
     setHydraShieldEnabled(false);
     expect(isHydraShieldEnabled()).toBe(false);
   });
 
-  it('fails closed for malformed or unavailable storage and emits a change event', () => {
-    localStorage.setItem(HYDRA_SHIELD_STORAGE_KEY, 'yes-please');
+  it('fails closed for malformed storages and emits a change event', () => {
+    sessionStorage.setItem(HYDRA_SHIELD_STORAGE_KEY, 'yes-please');
     expect(isHydraShieldEnabled()).toBe(false);
 
     const listener = vi.fn();
