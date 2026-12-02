@@ -7,11 +7,11 @@
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/yomiplush/hand-drawing-art-DRM-Toolkit.git"
+    "url": "git+https://github.com/cert0handmade/hand-drawing-art-DRM-Toolkit.git"
   },
   "homepage": "https://www.certified-handmade.com",
   "bugs": {
-    "url": "https://github.com/yomiplush/hand-drawing-art-DRM-Toolkit/issues"
+    "url": "https://github.com/cert0handmade/hand-drawing-art-DRM-Toolkit/issues"
   },
   "scripts": {
     "dev": "vite",
