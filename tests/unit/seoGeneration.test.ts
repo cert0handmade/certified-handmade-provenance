@@ -75,7 +75,7 @@ describe('SEO, JSON-LD, OGP & AEO (llms.txt) assets', () => {
     expect(appNode?.sameAs).toHaveLength(11);
     expect(new Set(appNode?.sameAs).size).toBe(11);
     expect(appNode?.codeRepository).toBe(
-      'https://github.com/cert0handmade/certified_handmade',
+      'https://github.com/cert0handmade/hand-drawing-art-DRM-Toolkit',
     );
   });
 

@@ -4,7 +4,7 @@ import { useI18n } from '../i18n/context';
 import { STANDALONE_I18N } from '../i18n/standalone';
 
 const GITHUB_RELEASES_URL =
-  'https://github.com/yomiplush/hand-drawing-art-DRM-Toolkit/releases';
+  'https://github.com/cert0handmade/hand-drawing-art-DRM-Toolkit/releases';
 
 interface StandaloneEditionSectionProps {
   variant: 'home' | 'docs';

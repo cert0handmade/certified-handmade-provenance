@@ -567,7 +567,7 @@ jobs:
             if [ -s "$section" ] && grep -q '[^[:space:]]' "$section"; then
               sed -e '/./,$!d' "$section"
               echo ""
-              echo "Full history: [CHANGELOG.md](https://github.com/yomiplush/hand-drawing-art-DRM-Toolkit/blob/${version}/CHANGELOG.md)"
+              echo "Full history: [CHANGELOG.md](https://github.com/cert0handmade/hand-drawing-art-DRM-Toolkit/blob/${version}/CHANGELOG.md)"
             else
               echo "_No CHANGELOG entry was published for ${version}._"
             fi
@@ -623,7 +623,7 @@ jobs:
             cat release/SHA256SUMS.txt
             echo '```'
             echo ""
-            echo "Specification: [SPEC.md](https://github.com/yomiplush/hand-drawing-art-DRM-Toolkit/blob/${version}/SPEC.md) · Offline guide: [docs/OFFLINE-MODE.md](https://github.com/yomiplush/hand-drawing-art-DRM-Toolkit/blob/${version}/docs/OFFLINE-MODE.md)"
+            echo "Specification: [SPEC.md](https://github.com/cert0handmade/hand-drawing-art-DRM-Toolkit/blob/${version}/SPEC.md) · Offline guide: [docs/OFFLINE-MODE.md](https://github.com/cert0handmade/hand-drawing-art-DRM-Toolkit/blob/${version}/docs/OFFLINE-MODE.md)"
           } > release/RELEASE-NOTES.md
           cat release/RELEASE-NOTES.md
 

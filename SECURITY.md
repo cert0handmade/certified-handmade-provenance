@@ -66,6 +66,6 @@ Certified Handmade is a **Cryptographic Artwork Provenance**, **Encrypted Proof 
 ## 4. Reporting Vulnerabilities
 
 Please open a private security advisory on GitHub:
-https://github.com/yomiplush/hand-drawing-art-DRM-Toolkit/security
+https://github.com/cert0handmade/hand-drawing-art-DRM-Toolkit/security
 
 See companion documentation: [`docs/THREAT-MODEL.md`](./docs/THREAT-MODEL.md), [`docs/KEY-MANAGEMENT.md`](./docs/KEY-MANAGEMENT.md), [`docs/GOOGLE-DRIVE-SETUP.md`](./docs/GOOGLE-DRIVE-SETUP.md), and [`docs/STORAGE-PROVIDERS.md`](./docs/STORAGE-PROVIDERS.md).

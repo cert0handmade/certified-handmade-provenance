@@ -1,6 +1,6 @@
 # Certified Handmade
 
-[![CI](https://github.com/yomiplush/hand-drawing-art-DRM-Toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/yomiplush/hand-drawing-art-DRM-Toolkit/actions/workflows/ci.yml)
+[![CI](https://github.com/cert0handmade/hand-drawing-art-DRM-Toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/cert0handmade/hand-drawing-art-DRM-Toolkit/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
 **Your Art. Your Rights. Your Freedom.** (v1.3.2)
@@ -8,7 +8,7 @@
 Certified Handmade is a free, open-source artwork provenance toolkit. It signs artwork locally with Ed25519. **New artwork QR issuance requires an internet connection:** the app encrypts the signed proof, confirms it can be read from two distinct free Nostr relays, and embeds a short `https://www.certified-handmade.com/p/#…` link. No artwork pixels or private signing keys are sent. Anyone holding the link can verify; it is not access control. Older self-contained QR codes and portable proof files still verify offline.
 
 - **Website:** https://www.certified-handmade.com/
-- **Repository:** https://github.com/yomiplush/hand-drawing-art-DRM-Toolkit
+- **Repository:** https://github.com/cert0handmade/hand-drawing-art-DRM-Toolkit
 - **License:** MIT (see [`LICENSE`](./LICENSE))
 
 > **Note on the repository name (`DRM-Toolkit`):** Despite `"DRM"` appearing in the repository URL, Certified Handmade is **not** a copy-protection, viewing-restriction, or encryption-based DRM system. It is an **open cryptographic signing, provenance verification, and machine-readable rights-declaration toolkit**—it never locks files, restricts viewing, or enforces technical copy blocks.

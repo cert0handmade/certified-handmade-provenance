@@ -50,7 +50,7 @@ export const ja: Translations = {
     sections: [
       {
         title: '1. 管理者・連絡先およびオープンソース構成（GDPR第13条1項(a)）',
-        body: 'Certified Handmadeは、https://www.certified-handmade.com/ で公開されているMITライセンスのオープンソース静的Webアプリケーション（リポジトリ: https://github.com/yomiplush/hand-drawing-art-DRM-Toolkit）です。プライバシーやGDPRに関するお問い合わせは、フッターの✉️（お問い合わせフォーム）またはGitHubリポジトリのIssues（github.com/yomiplush/hand-drawing-art-DRM-Toolkit/issues）よりご連絡ください。ユーザーアカウント、中央認証サーバー、外部データベース、行動解析・テレメトリー、広告配信機構は一切存在しません。',
+        body: 'Certified Handmadeは、https://www.certified-handmade.com/ で公開されているMITライセンスのオープンソース静的Webアプリケーション（リポジトリ: https://github.com/cert0handmade/hand-drawing-art-DRM-Toolkit）です。プライバシーやGDPRに関するお問い合わせは、フッターの✉️（お問い合わせフォーム）またはGitHubリポジトリのIssues（github.com/cert0handmade/hand-drawing-art-DRM-Toolkit/issues）よりご連絡ください。ユーザーアカウント、中央認証サーバー、外部データベース、行動解析・テレメトリー、広告配信機構は一切存在しません。',
       },
       {
         title: '2. 端末内のみでローカル処理されるデータ（GDPR第5条1項(c)・第25条）',

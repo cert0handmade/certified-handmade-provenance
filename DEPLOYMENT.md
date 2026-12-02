@@ -28,7 +28,7 @@ Certified Handmade uses the **Google Identity Services (GIS) OAuth 2.0 Token Mod
 ## 2. Cloudflare Pages Setup (Free Plan)
 
 1. Log in to the Cloudflare Dashboard → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**.
-2. Select repository: `yomiplush/hand-drawing-art-DRM-Toolkit`.
+2. Select repository: `cert0handmade/hand-drawing-art-DRM-Toolkit`.
 3. Configure build settings:
    - **Production branch:** `main`
    - **Framework preset:** `Vite`

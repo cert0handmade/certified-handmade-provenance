@@ -2,7 +2,7 @@
 
 Thank you for your interest in contributing to **Certified Handmade**! We welcome bug reports, documentation improvements, translations, accessibility fixes, and well-tested code contributions.
 
-> **Security Vulnerabilities:** Please do **not** report security issues in public GitHub issues. See [`SECURITY.md`](./SECURITY.md) and open a private advisory at <https://github.com/yomiplush/hand-drawing-art-DRM-Toolkit/security>.
+> **Security Vulnerabilities:** Please do **not** report security issues in public GitHub issues. See [`SECURITY.md`](./SECURITY.md) and open a private advisory at <https://github.com/cert0handmade/hand-drawing-art-DRM-Toolkit/security>.
 
 ---
 

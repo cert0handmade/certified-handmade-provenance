@@ -18,4 +18,4 @@
 - Cryptographic Spec & Docs: https://www.certified-handmade.com/docs
 - Privacy Policy & Terms of Use: https://www.certified-handmade.com/privacypolicy
 - Full LLM Reference: https://www.certified-handmade.com/llms-full.txt
-- Source Code (MIT): https://github.com/yomiplush/hand-drawing-art-DRM-Toolkit
+- Source Code (MIT): https://github.com/cert0handmade/hand-drawing-art-DRM-Toolkit

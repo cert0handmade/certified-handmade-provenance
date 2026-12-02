@@ -5,9 +5,9 @@ import { useI18n } from '../i18n/context';
 import { STANDALONE_I18N } from '../i18n/standalone';
 
 const GITHUB_RELEASES_LATEST_URL =
-  'https://github.com/yomiplush/hand-drawing-art-DRM-Toolkit/releases/latest';
+  'https://github.com/cert0handmade/hand-drawing-art-DRM-Toolkit/releases/latest';
 const GITHUB_RELEASES_URL =
-  'https://github.com/yomiplush/hand-drawing-art-DRM-Toolkit/releases';
+  'https://github.com/cert0handmade/hand-drawing-art-DRM-Toolkit/releases';
 
 export function OfflinePage() {
   const { locale } = useI18n();
