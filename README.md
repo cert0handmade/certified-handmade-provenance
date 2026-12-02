@@ -117,6 +117,8 @@ Place UI screenshots under `docs/screenshots/` and uncomment the table below whe
    - Protocol v2/v3 masked Studio displays live `qrMask` excluded-area percentage warnings (`>15%` caution, `>30%` high), excluded-mask overlay highlight, and one-click **Optimize QR Size**.
    - Post-render QR readability self-check verifies every generated PNG before export, saves a compact `CHM-VAULT-v1` proof record to `/vault`, and optionally exports a `.chproof.json` portable proof bundle.
 
+   - **Optional Hydra Shield invisible recovery watermark (`docs/HYDRA-SHIELD.md`, off by default):** In-image Protocol `v2`/`v3` certificates can embed a 24-byte DCT-QIM payload carrying only the existing `/p/` proof key. The watermark is applied **before** canonical hashing, so the signed SHA-256 still describes the published pixels; there is no hash → URL → watermark cycle. Recovery rebuilds the same encrypted `/p/#...#2<...>` lookup and runs the normal Nostr + Ed25519 + pixel-hash verification. It is opt-in, in-image only, and does not change the manifest, proof format, relay flow, or any existing certificate.
+
 3. **Encrypted Proof Vault & Pluggable Storage Providers (`/vault`, `/storage`)**
    - **Three Built-In Pluggable `StorageProvider` Backends (`src/core/storage/providers/`):**
      1. **`IndexedDbStorageProvider` (`certified-handmade-store` v7):** Zero-pixel local browser Vault (`proofVault`, `creatorProfiles`, `policyPresets`, `storageState`, `vaultTombstones`), scaled and indexed for 10,000+ proofs.
@@ -131,6 +133,8 @@ Place UI screenshots under `docs/screenshots/` and uncomment the table below whe
    - Accepts `/verify#proof=...` URL fragments, pasted `v1`/`v2`/`v3` proof tokens, `.chproof.json` proof bundles, clipboard images, PWA Web Share Target handoffs, uploaded signed PNGs, or live local camera QR scanning (`getUserMedia`).
    - Supports **Mode A** (QR / primary proof—now carrying full self-contained details & evidence hashes in Protocol v3), **Mode B** (Primary proof + `.chmevidence`), and **Mode C** (local streaming SHA-256 verification of sketches/WIPs/project files against signed v3 QR hashes or `.chmevidence`).
    - Displays **independent statuses** without conflating them (`Valid`/`Invalid`/`Unsupported`, `Matched`/`Mismatched`/`Not Checked`, `Locally Trusted Key`/`Unknown / Unverified Key`, Local Key Notice Check, and `declared by creator` self-declared fields) plus a strictly non-cryptographic `dHash64` + `DCT pHash64` visual similarity helper.
+
+   - **Optional Hydra Shield recovery:** when the user enables it in Advanced mode and no QR is readable, the verifier can recover the existing `/p/` lookup from the invisible watermark before running the ordinary signature and canonical-hash checks. The flag is off by default; a recovered URL has no special trust.
 
 5. **CHM Secure Device Pairing & Strict Auth-Only Nostr Sync (`/devices`, `CHM-DEVICE-PAIRING-v1`, `CHM-SYNC-v1`)**
    - **Offline 2-Step QR Pairing (`CHM-DEVICE-PAIRING-v1`):** Pairs PC, smartphone, and tablet browsers to an existing CHM Identity 100% offline via a 2-step QR handshake with an 8-character out-of-band MitM confirmation code (`CHM-PAIR-CONFIRM1\0`), independent per-device Ed25519 keys, explicit `['device-identity']` privilege boundary, persistent `requestId`/`nonce` replay defense, monotonic signed revocations, and `.chdevreg.{json,cbor}` snapshots.
@@ -247,6 +251,7 @@ See [`DEPLOYMENT.md`](./DEPLOYMENT.md) for:
 - [`docs/STORAGE-PROVIDERS.md`](./docs/STORAGE-PROVIDERS.md) — Pluggable `StorageProvider` architecture (`IndexedDbStorageProvider`, `PortableFileStorageProvider`, `GoogleDriveStorageProvider`), Vault encryption epochs, 3-way conflict resolution, tombstones, and extension points (IPFS/WebDAV/P2P).
 - [`docs/CHM-COMPACT-PROOF-V3.md`](./docs/CHM-COMPACT-PROOF-V3.md) — Protocol `v3` (`CHM3\0`) self-contained compact QR specification, CBOR keys `1..17`, 12-bit policy flags, 15-code URL dictionary, raw DEFLATE framing & measured QR size benchmarks.
 - [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) — Clean layered architecture across CHM Crypto Core, Device Identity, Pluggable Storage & Auth-Only Sync, and UI.
+- [`docs/HYDRA-SHIELD.md`](./docs/HYDRA-SHIELD.md) — Optional invisible `/p/` proof-lookup recovery watermark: 24-byte payload, DCT-QIM embedding, pre-hash trust-boundary ordering, recovery limits, and backward compatibility.
 - [`docs/THREAT-MODEL.md`](./docs/THREAT-MODEL.md) — Detailed threat analysis across local keys, device pairing, Nostr auth sync, Vault, and browser origins.
 - [`docs/CHM-SYNC-PROTOCOL.md`](./docs/CHM-SYNC-PROTOCOL.md) — Normative `CHM-SYNC-v1` wire spec, adopted NIPs (`bec0fc8`), priority queue, and NIP-59 rumor framing.
 - [`docs/KEY-MANAGEMENT.md`](./docs/KEY-MANAGEMENT.md) — Strict separation and custody rules for CHM Ed25519 keys vs. Nostr secp256k1 keys (`.chkey.json` & NIP-49 `ncryptsec1`).

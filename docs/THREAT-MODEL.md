@@ -30,6 +30,9 @@
 | **Fake or tampered Proof in Vault backup / Public Index (`kind 30078`)** | Layer 3 | Both `importVaultBackupJson` and `parseAndVerifyPublicProofEvent` re-decode canonical CBOR and verify the underlying `CHM1\\0` Ed25519 signature (`verifyAndBuildVaultProofRecord`) before storing or displaying any record. |
 | **XSS / Unicode Bidi Spoofing / OOM Image Bombs** | Layer 1 / 4 | Strict CSP (`script-src 'self'`), no `dangerouslySetInnerHTML`, bidi/control-char rejection, pre-flight PNG `IHDR` bounds (`<= 8192 px` input, `<= 32 MP`), and bounded CBOR/JSON message sizes (`<= 64 KiB` sync op, `<= 16 KiB` public event). |
 | **DNS Rebinding / Cross-Origin Drift in Standalone** | Layer 4 | Go launcher binds strictly to `127.0.0.1:43777`, enforces loopback `Host` header allowlist (`403` otherwise), read-only `GET`/`HEAD` (`405`), and refuses ephemeral port fallback. |
+| **Hydra Shield watermark creates a circular hash/sign dependency** | Layer 1 | The 24-byte payload carries only the pre-generated `/p/` key plus magic/version/CRC-32. Embedding happens before `hashCanonicalRaster` / `hashMaskedArtworkRegion`; the payload never includes the hash, signature, proof bytes, or URL. The proof is published with the same key via `publishOnlineProofWithKey`. |
+| **Forged Hydra Shield watermark or false-positive payload** | Layer 1 / 4 | A recovered candidate must pass magic + CRC-32 and is then treated only as a `/p/` URL. The fetched proof still requires a valid Nostr event signature, a valid Ed25519 manifest signature, and a matching canonical pixel hash; a forged watermark cannot mint trust. |
+| **Watermark survives or leaks beyond intent** | Layer 1 | Watermarking is opt-in and off by default. It is an explicit recovery pointer, not access control: anyone holding the image can recover the key. It is not a copy-prevention or AI-training block, and aggressive recompression/resizing can remove it. |
 
 ---
 

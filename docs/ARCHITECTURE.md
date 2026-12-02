@@ -45,3 +45,27 @@ Certified Handmade separates cryptographic trust from transport, storage, and UI
    - Received payloads are verified against Owner Ed25519 signatures (`CHM-SYNC-v1:OP\\0`) and primary proof signatures (`CHM1\\0`) before any local state or Vault record is accepted.
 4. **Graceful Degradation:**
    - If the device is offline, relays turn paid/unreachable, or the 30-day soft online sync budget (`1 MiB`) is reached for bulk Vault proofs, the app stays 100% usable locally and directs users to offline `.chkey.json` / `.chdevreg.{json,cbor}` / `.chmvault.{json,enc.json}` portable bundles in `/vault` and `/devices`.
+
+---
+
+## 4. Optional Hydra Shield Recovery (Off by Default)
+
+Hydra Shield is a strictly optional pixel-recovery layer for in-image Protocol `v2`/`v3`
+certificates that already use an encrypted online `/p/#...` proof. It does not add a layer to
+the trust stack and does not replace or extend the signed proof schema.
+
+- **Embedding order:** random 16-byte key → invisible 8×8 DCT-QIM watermark → canonical
+  RGBA8 SHA-256 → signed CBOR manifest → publish the encrypted proof under the same key.
+  The signed hash therefore covers the published pixels; no hash → URL → watermark cycle can
+  exist.
+- **Payload:** only the existing `/p/` key (plus magic/version/CRC-32). It never contains the
+  artwork hash, signature, proof bytes, or final URL.
+- **Recovery:** `extractHydraShield` → `buildOnlineProofUrlFromKey` → the existing
+  `fetchOnlineProof` / `verifyProofAndArtwork` path. No new relay, database, or certificate
+  network is introduced.
+- **Scope:** in-image QR mode only; outer-frame Protocol `v1` and offline Base45/`/N/` proofs
+  are unchanged and rejected for Hydra Shield issuance.
+- **Default:** disabled at the API, preference, and UI levels. Existing certificates and
+  verifiers are unaffected.
+
+See [`docs/HYDRA-SHIELD.md`](./HYDRA-SHIELD.md) for the payload format, algorithm, and limits.

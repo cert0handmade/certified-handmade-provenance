@@ -1,0 +1,220 @@
+# Hydra Shield — Invisible Proof-Lookup Recovery (`HYDRA-SHIELD.md`)
+
+**Status:** Experimental, opt-in, **disabled by default**  
+**Scope:** In-image QR mode (Protocol `v2`/`v3`) with an encrypted online `/p/#...` proof  
+**Protocol impact:** None. No new manifest field, proof format, relay kind, database, or certificate network.
+
+---
+
+## 1. Why Hydra Shield Exists
+
+A signed PNG can lose its visible QR code through cropping, social-media re-encoding, or a
+deliberate metadata strip. The Ed25519 proof itself may still be online, but a verifier no
+longer knows which `/p/#...` lookup to fetch.
+
+Hydra Shield embeds the **minimum sufficient information to reconstruct the existing online
+proof lookup** into the artwork pixels: the same random 16-byte key that already appears in
+the `/p/#2<39-digit-decimal-key>` URL fragment. Recovery yields that URL; the normal
+verification pipeline then does the real cryptographic work.
+
+Hydra Shield is **not** a new certificate system. It is a recovery pointer for the existing one.
+
+---
+
+## 2. Existing Pipeline That Hydra Shield Reuses
+
+| Step | Existing module | Behavior |
+| --- | --- | --- |
+| Seal proof | `src/core/nostr/onlineProof.ts` | Generates a 16-byte key, encrypts the signed proof with AES-256-GCM, and produces `https://www.certified-handmade.com/p/#2<39 digits>`. |
+| Lookup derivation | `onlineProofLookup(key)` | `SHA-256("CHM-ONLINE-LOOKUP-v2:" + base64url(key))` (legacy `v1` for 32-byte keys). |
+| Publish | `src/core/nostr/proofRelay.ts` | Publishes the AES-GCM envelope as a NIP-01 `kind 30078` event with the lookup in the `d` tag. |
+| Resolve | `fetchOnlineProof(input)` | Parses the fragment key, derives the lookup, fetches the event from relays, verifies the Nostr event signature, and decrypts the proof. |
+| Verify | `src/core/verify/verifier.ts` | Decodes the CBOR envelope, verifies the Ed25519 signature, recomputes the canonical RGBA8 SHA-256, and compares it with the signed manifest. |
+
+Hydra Shield adds **no new endpoint, relay, database, or proof envelope**:
+
+```text
+watermark key  ==  /p/#2... fragment key  ==  AES-GCM proof key
+lookup         ==  SHA-256(domain + base64url(key))  ==  Nostr `d` tag
+```
+
+The only new code is the pixel payload codec and the recovery call that rebuilds the
+existing `/p/#...` URL.
+
+---
+
+## 3. Payload Format (24 bytes / 192 bits)
+
+| Offset | Bytes | Field | Value |
+| --- | --- | --- | --- |
+| 0 | 2 | Magic | `0x48 0x59` (`"HY"`) |
+| 2 | 1 | Payload version | `1` |
+| 3 | 1 | Flags | `0` = 16-byte key (reserved for future versions) |
+| 4 | 16 | Recovery key | Random 128-bit key, identical to the `/p/` fragment key |
+| 20 | 4 | CRC-32 | Big-endian CRC-32 over bytes `0..19` |
+
+Deliberately absent:
+
+- the canonical artwork SHA-256,
+- the Ed25519 signature,
+- the proof CBOR bytes,
+- the final `/p/` URL or Nostr event ID.
+
+These values depend on the watermarked pixels or on the proof itself; embedding them would
+create a circular dependency. The key is generated **before** hashing and is not derived from
+any signed value.
+
+The magic + CRC-32 pair (48 bits of validation) keeps random-image false positives
+negligible. A recovered candidate is never trusted on the watermark alone: it is only a URL
+that must still pass the normal Nostr and Ed25519 verification.
+
+---
+
+## 4. Embedding and Recovery
+
+### 4.1 Embedding (before hashing)
+
+1. Generate a random 16-byte key with `crypto.getRandomValues`.
+2. Encode the 24-byte payload.
+3. Embed one payload bit per non-transparent 8×8 luma block:
+   - Luma `Y = 0.299R + 0.587G + 0.114B`.
+   - 8×8 DCT-II.
+   - QIM with step `32` on the difference of a mid-frequency coefficient pair
+     `(3,2)`, `(4,1)`, or `(4,2)`.
+   - The parity of `round(difference / 32)` carries the bit. Moving to the nearest bin of
+     the requested parity changes the difference by at most `32`, which keeps the measured
+     distortion around one luma level (typically **> 40 dB PSNR**).
+4. Write the modified luma back to RGB (alpha untouched).
+5. Only then compute the canonical SHA-256 and build/sign the manifest.
+
+### 4.2 Slot mapping and crop tolerance
+
+Blocks map to payload bits with the translation-tolerant linear map:
+
+```text
+slot = (blockX + 16 * blockY) mod 192
+```
+
+A crop or translation shifts every slot by the same constant. The decoder aggregates soft
+votes by slot, then tries all 192 cyclic rotations. A `16 × 12` block region (128 × 96 px)
+contains every payload bit at least once; larger artwork receives many redundant votes per
+bit. Non-multiple-of-8 crops are handled by searching the eight pixel alignments on each axis.
+
+### 4.3 Recovery
+
+```text
+signed PNG / re-encoded image
+        │
+        ▼
+extractHydraShield(raster)         ← 8×8 DCT QIM decoder, magic + CRC-32
+        │ 16-byte key
+        ▼
+buildOnlineProofUrlFromKey(key)    ← existing /p/#2<39 digits> URL
+        │
+        ▼
+verifyProofAndArtwork(url, raster) ← existing Nostr fetch + Ed25519 + SHA-256 pipeline
+```
+
+The verifier does not special-case the proof format. It simply receives the reconstructed
+URL through the same `proofInput` path used by a QR code.
+
+---
+
+## 5. Trust Boundaries and Circular-Hashing Prevention
+
+The critical ordering is:
+
+```text
+random key ──► watermark pixels ──► canonical SHA-256 ──► signed manifest
+     │                                                        │
+     └──────────────► /p/ URL / AES-GCM proof ◄────────────────┘
+```
+
+- **No circular hash/sign dependency.** The watermark is embedded before
+  `hashCanonicalRaster` / `hashMaskedArtworkRegion`. The signed hash therefore describes the
+  published pixels. The payload never contains the hash, signature, proof bytes, or URL.
+- **No circular URL dependency.** The key is random and available before hashing. The
+  `/p/` URL is derived from that key, not from the proof hash. The proof is published with
+  the same key via `publishOnlineProofWithKey`.
+- **Existing trust boundary preserved.** The watermark has no authority. A forged watermark
+  can only point at a different lookup; the fetched proof still has to carry a valid Ed25519
+  signature whose canonical hash matches the image.
+- **QR-mask boundary preserved.** In-image QR issuance already excludes `qrMask` from the
+  canonical hash. Hydra Shield embeds across the artwork before the QR overlay; pixels inside
+  the mask are excluded from the hash exactly as before, and pixels outside remain covered.
+- **No secrets added to the proof.** The proof payload and manifest schema are unchanged.
+
+---
+
+## 6. API
+
+```ts
+import {
+  embedHydraShield,
+  extractHydraShield,
+  recoverHydraShieldProofUrl,
+  isHydraShieldEnabled,
+  setHydraShieldEnabled,
+} from './src/core/hydra-shield';
+
+// Issuance (in-image mode only):
+await createInImageSignedArtworkPng({
+  artworkRaster,
+  authorKey,
+  license,
+  onlineCompactQr: true,
+  hydraShield: true, // opt-in; false/undefined leaves existing behavior untouched
+  qrOptions,
+});
+
+// Verification fallback:
+await verifyImageWithEmbeddedQr({
+  fileOrBytes: pngBytes,
+  hydraShield: isHydraShieldEnabled(),
+});
+```
+
+Preference storage: `localStorage['chm_hydra_shield_v1']`, default absent/`0` = off.
+The UI exposes the same toggle in Create → Advanced QR settings and Verify → Advanced mode.
+
+---
+
+## 7. Honest Limits
+
+| Limit | Detail |
+| --- | --- |
+| **In-image QR only** | Outer-frame Protocol `v1` re-lays-out the artwork after embedding; its watermark grid is displaced by the frame margin. Hydra Shield intentionally rejects that mode rather than promise unreliable recovery. |
+| **Online `/p/` only** | Offline Base45, `/N/<event-id>`, and portable `.chproof.json` proofs have no decryption key in the URL to embed. `/N/` event IDs also depend on the proof hash, which would be circular. |
+| **Recompression** | Tested against lossless PNG, mild pixel noise, and small crops. Aggressive JPEG (quality ≲ 50–60), heavy resizing, screenshots with overlays, or re-watermarking can destroy the payload. It is best-effort, not a guarantee. |
+| **Geometry** | Needs at least one opaque 8×8 block per payload bit and enough `16 × 12` block coverage. Very small, extremely narrow, or mostly transparent images are rejected with a capacity error. A very large in-image QR mask (roughly >30% of the artwork) removes redundant votes and can make recovery unreliable. |
+| **Anyone with the image can recover the key** | The watermark is a recovery pointer, not access control. The encrypted `/p/` transport hides proof bytes from casual relay scanners; it does not hide them from someone who possesses the artwork. |
+| **Not DRM** | Hydra Shield does not prevent copying, AI training, or redistribution. It helps an honest verifier find the signed proof after the QR is gone. |
+| **CPU** | Recovery inverts DCT blocks and may try 64 grid alignments. It runs in the image worker when available and only when the user opts in. |
+
+---
+
+## 8. Tests
+
+- `tests/unit/hydraShield.test.ts`
+  - payload layout, key length, every single-bit corruption rejected,
+  - PSNR > 40 dB and alpha preservation,
+  - deterministic embedding, PNG round-trip, noise, non-grid-aligned crop,
+  - capacity rejection, URL reconstruction, opt-in preference.
+- `tests/integration/hydraShieldFlow.test.ts`
+  - sign in-image with Hydra Shield, verify the canonical hash covers watermarked pixels,
+  - recover the exact URL key from the published raster,
+  - destroy the visible QR and verify through the watermark,
+  - confirm no recovery when the opt-in flag is absent,
+  - reject unsupported signing modes.
+
+---
+
+## 9. Backward Compatibility
+
+- Default is **off** for the API, the preference store, and the UI.
+- Existing certificates, manifests, proof bytes, `/p/` URLs, `/N/` URLs, and Base45
+  fragments are unchanged.
+- A Hydra Shield certificate is an ordinary Protocol `v2`/`v3` certificate; older verifiers
+  can still read its QR and ignore the invisible payload.
+- Existing verification never attempts watermark decoding unless the caller passes
+  `hydraShield: true`.

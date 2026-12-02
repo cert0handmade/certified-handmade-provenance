@@ -63,6 +63,31 @@ Certified Handmade is a **Cryptographic Artwork Provenance**, **Encrypted Proof 
 
 ---
 
+## 3.1 Optional Hydra Shield Watermark (Off by Default)
+
+Hydra Shield is an **optional, experimental recovery aid**, not part of the signature trust
+root. When the user enables it for an in-image Protocol `v2`/`v3` certificate:
+
+- A random 16-byte key is generated **before** hashing and embedded as an invisible 8×8
+  DCT-QIM watermark carrying a 24-byte payload (magic, version, flags, key, CRC-32).
+- The canonical RGBA8 SHA-256 is computed **after** watermarking, so the signed digest covers
+  the published pixels. The payload never contains the digest, signature, proof bytes, or URL;
+  therefore no circular hash/sign dependency is introduced.
+- The proof is published under the same key with `publishOnlineProofWithKey`, and recovery
+  reconstructs the existing `/p/#...` URL. The recovered URL still passes the unchanged Nostr
+  event check, Ed25519 verification, and canonical pixel-hash comparison.
+- The watermark grants no authority: a forged or false-positive watermark can only point at a
+  different lookup, which must still verify cryptographically.
+- **Honest limits:** Hydra Shield requires in-image QR mode and an online `/p/` proof. It is
+  best-effort against PNG re-saving, mild noise, and small crops; aggressive JPEG, resizing,
+  overlays, or deliberate re-watermarking can destroy it. Anyone who possesses the image can
+  recover the key. It is not DRM and does not prevent copying or AI training.
+
+The feature is disabled by default at the API (`hydraShield: false`), preference storage
+(`chm_hydra_shield_v1` absent), and UI levels. See [`docs/HYDRA-SHIELD.md`](./docs/HYDRA-SHIELD.md).
+
+---
+
 ## 4. Reporting Vulnerabilities
 
 Please open a private security advisory on GitHub:

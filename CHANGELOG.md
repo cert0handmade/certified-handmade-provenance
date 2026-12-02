@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Optional Hydra Shield invisible proof-lookup recovery.** In-image Protocol `v2`/`v3` certificates can embed a 24-byte DCT-QIM payload that carries only the existing encrypted `/p/` proof key. The watermark is applied before canonical hashing, so the signed SHA-256 still describes the published pixels and no hash → URL → watermark cycle exists. Recovery rebuilds the same `/p/#2<39 digits>` URL and reuses the existing Nostr fetch, Ed25519, and pixel-hash verification path; no manifest, proof format, relay kind, database, or certificate network was added. Disabled by default at the API, preference, and UI levels; outer-frame and offline proofs are unchanged.
+- `docs/HYDRA-SHIELD.md` documents the payload layout, DCT-QIM embedding, translation-tolerant slot rotation, trust-boundary ordering, recovery limits, and backward compatibility.
+
+### Tests
+- Added `tests/unit/hydraShield.test.ts` (payload/CRC, PSNR and alpha preservation, deterministic embedding, PNG round-trip, noise/crop recovery, capacity rejection, URL reconstruction, opt-in default).
+- Added `tests/integration/hydraShieldFlow.test.ts` (pre-hash watermark boundary, canonical masked hash, exact key/URL recovery, QR-destruction fallback, opt-out behavior, unsupported-mode rejection).
+
 ## [1.5.0] - 2026-12-02
 
 ### Added
