@@ -21,3 +21,13 @@
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# AT Protocol handle resolution (Bluesky custom-domain handle).
+# Body must be the bare DID with no prefix/suffix; type must be text/plain.
+# Never let the SPA fallback in _redirects answer this path with index.html.
+# NOTE: `Access-Control-Allow-Origin: *` is already emitted for every Cloudflare
+# Pages response on this zone; do not set it again here or the header is sent
+# twice ("*, *") and browsers reject that CORS response.
+/.well-known/atproto-did
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: no-cache

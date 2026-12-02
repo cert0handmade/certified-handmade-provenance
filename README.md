@@ -195,6 +195,7 @@ See [`DEPLOYMENT.md`](./DEPLOYMENT.md) for:
 - [`CHANGELOG.md`](./CHANGELOG.md) — Release history following Keep a Changelog and Semantic Versioning.
 
 ### Architecture, Storage Providers, Protocol v3 & Sync Guides (`docs/`)
+- [`docs/BLUESKY-HANDLE.md`](./docs/BLUESKY-HANDLE.md) — AT Protocol custom-domain handle (`@certified-handmade.com`) served from this static site: `/.well-known/atproto-did`, exact "Change Handle" dialog inputs, apex→`www` redirect rules, DNS `TXT` alternative, and `npm run check:handle` verification.
 - [`docs/SNS-WORKFLOW.md`](./docs/SNS-WORKFLOW.md) — Practical artist workflow guide for SNS posting (handling JPEG/WebP recompression, original PNG distribution, and `dHash64`/`pHash64` visual similarity helper).
 - [`docs/GOOGLE-DRIVE-SETUP.md`](./docs/GOOGLE-DRIVE-SETUP.md) — Google OAuth 2.0 GIS setup, `drive.appdata` (`appDataFolder`) personal folder structure (`appProperties`, recovery), multi-device passphrase/key-share unlock, account switching, and disconnect vs. revoke guide.
 - [`docs/STORAGE-PROVIDERS.md`](./docs/STORAGE-PROVIDERS.md) — Pluggable `StorageProvider` architecture (`IndexedDbStorageProvider`, `PortableFileStorageProvider`, `GoogleDriveStorageProvider`), Vault encryption epochs, 3-way conflict resolution, tombstones, and extension points (IPFS/WebDAV/P2P).

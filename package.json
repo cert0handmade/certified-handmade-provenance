@@ -23,7 +23,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "test:standalone": "playwright test -c playwright.standalone.config.ts"
+    "test:standalone": "playwright test -c playwright.standalone.config.ts",
+    "check:handle": "node scripts/verify-atproto-handle.mjs"
   },
   "dependencies": {
     "@noble/ciphers": "^2.4.0",

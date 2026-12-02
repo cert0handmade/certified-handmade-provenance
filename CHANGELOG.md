@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- AT Protocol (Bluesky) custom-domain handle support: `public/.well-known/atproto-did` returns the bare account DID as `text/plain` from the static build, so `@certified-handmade.com` verifies from Bluesky's "Change Handle → No DNS Panel → Verify Text File" flow. `_headers` forces the MIME type and `no-cache` for that path, and `npm run check:handle` (`scripts/verify-atproto-handle.mjs`) reproduces the resolver's 200/`text/plain`/bare-DID checks against the deployed origin, including the apex→`www` redirect. Documented in [`docs/BLUESKY-HANDLE.md`](./docs/BLUESKY-HANDLE.md).
+
 ### Fixed
 - GalleryDeck artworks restored from Google Drive / `.gdvault` no longer flip to "unsigned" when you verify or re-certify them. The encrypted vault manifest now stores the signed proof (`proofToken` / `proofUrl`), QR mode, canonical pixel hash and verification summary alongside the artwork, so a restore brings back a genuinely verifiable record instead of a `signed` flag with nothing behind it. Catalogs restored from older bundles (and already sitting in a browser as "signed" without a proof) recover the proof from the QR burned into the restored PNG — including compact `/p/#…` online proofs, which are fetched once and cached locally for offline re-verification.
 - Verifying an artwork that has no recoverable proof now updates its `updatedAt`, so the multi-tier merge can no longer resurrect the stale "signed" record and silently flip the artwork back after a reload.
