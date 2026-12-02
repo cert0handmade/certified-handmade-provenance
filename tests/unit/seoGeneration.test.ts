@@ -55,9 +55,28 @@ describe('SEO, JSON-LD, OGP & AEO (llms.txt) assets', () => {
       'https://www.tiktok.com/@cert_handmade',
       'https://www.tumblr.com/cert0handmade',
       'https://www.facebook.com/profile.php?id=61597346931012',
+      'https://github.com/cert0handmade',
     ]) {
       expect(sameAs).toContain(officialUrl);
     }
+
+    const graph = parsed['@graph'] as Array<{
+      '@type': string | string[];
+      sameAs?: string[];
+      codeRepository?: string;
+    }>;
+    const orgNode = graph.find((node) => node['@type'] === 'Organization');
+    const appNode = graph.find(
+      (node) => Array.isArray(node['@type']) && node['@type'].includes('SoftwareApplication'),
+    );
+
+    expect(orgNode?.sameAs).toHaveLength(11);
+    expect(new Set(orgNode?.sameAs).size).toBe(11);
+    expect(appNode?.sameAs).toHaveLength(11);
+    expect(new Set(appNode?.sameAs).size).toBe(11);
+    expect(appNode?.codeRepository).toBe(
+      'https://github.com/cert0handmade/certified_handmade',
+    );
   });
 
   it('provides public/llms.txt, public/llms-full.txt, and public/og-image.png', () => {

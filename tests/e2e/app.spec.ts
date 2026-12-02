@@ -464,7 +464,7 @@ test.describe('Certified Handmade E2E suite', () => {
     await expect(sponsorLink).toBeVisible();
     await expect(githubLink).toHaveAttribute(
       'href',
-      'https://github.com/yomiplush/hand-drawing-art-DRM-Toolkit',
+      'https://github.com/cert0handmade',
     );
     await expect(sponsorLink).toHaveAttribute('href', 'https://www.yomiplush.dev/sponsor');
 

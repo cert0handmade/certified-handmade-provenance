@@ -39,7 +39,8 @@ interface LayoutProps {
   bannerOpen?: boolean;
 }
 
-const GITHUB_REPO_URL = 'https://github.com/yomiplush/hand-drawing-art-DRM-Toolkit';
+const GITHUB_PROFILE_URL = 'https://github.com/cert0handmade';
+const GITHUB_REPO_URL = 'https://github.com/cert0handmade/hand-drawing-art-DRM-Toolkit';
 const SPONSOR_URL = 'https://www.yomiplush.dev/sponsor';
 
 export function Layout({
@@ -309,7 +310,7 @@ export function Layout({
 
                 <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                   <a
-                    href={GITHUB_REPO_URL}
+                    href={GITHUB_PROFILE_URL}
                     target="_blank"
                     rel="noopener noreferrer"
                     data-testid="header-github-link"
@@ -448,7 +449,7 @@ export function Layout({
               {t.a11y.changelogLabel}
             </button>
             <a
-              href={GITHUB_REPO_URL}
+              href={GITHUB_PROFILE_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="hover:text-[var(--ga-text)] transition-colors py-1 shrink-0"
