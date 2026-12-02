@@ -4,8 +4,10 @@ import {
   decodeImageFileToCanonicalRgba8,
 } from '../image/pngCodec';
 import {
+  type HydraShieldSignedArtworkResult,
   type InImageSignedArtworkResult,
   type SignedArtworkResult,
+  createHydraShieldArtworkPng,
   createInImageSignedArtworkPng,
   createSignedArtworkPng,
 } from '../manifest/signArtwork';
@@ -200,6 +202,22 @@ class ImageWorkerClient {
       async () => {
         onProgress?.(25, 'hashing');
         const res = await createInImageSignedArtworkPng(params);
+        onProgress?.(100, 'complete');
+        return res;
+      },
+      onProgress,
+    );
+  }
+
+  async signHydraShieldArtwork(
+    params: Parameters<typeof createHydraShieldArtworkPng>[0],
+    onProgress?: WorkerProgressCallback,
+  ): Promise<HydraShieldSignedArtworkResult> {
+    return this.runInWorker(
+      (id) => ({ id, type: 'signHydra', payload: params }),
+      async () => {
+        onProgress?.(25, 'hashing');
+        const res = await createHydraShieldArtworkPng(params);
         onProgress?.(100, 'complete');
         return res;
       },

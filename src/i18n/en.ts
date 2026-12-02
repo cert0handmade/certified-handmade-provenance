@@ -378,6 +378,12 @@ export const en = {
     simpleHint:
       'Adds an invisible watermark so the proof URL can be recovered even if the QR is removed. Works with “QR inside the artwork”.',
     simpleOuterHint: 'Available when “QR inside the artwork” is selected.',
+    modeTitle: 'Hydra Shield (no QR)',
+    modeDesc: 'Signs with an invisible recovery watermark instead of a visible QR code.',
+    modeBadge: 'WATERMARK',
+    createdTitle: 'Hydra Shield certificate created',
+    createdBody:
+      'No QR was burned into this image. To verify it, open /verify, enable Hydra Shield recovery under the image drop zone, and upload this PNG. Keep the original file; screenshots and strong recompression can destroy the watermark.',
     toggleHint:
       'Embeds only a 16-byte recovery key in image pixels before hashing, then reuses the existing /p/ proof link. Requires online QR mode. Off by default.',
     verifyLabel: 'Recover Hydra Shield watermark when no QR is readable',

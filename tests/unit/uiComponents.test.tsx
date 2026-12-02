@@ -338,7 +338,7 @@ describe('Reusable progressive disclosure UI components', () => {
     sessionStorage.clear();
   });
 
-  it('offers Hydra Shield when certifying a GalleryDeck artwork and only submits it for in-image QR', async () => {
+  it('offers Hydra Shield as a third GalleryDeck certification mode', async () => {
     localStorage.clear();
     sessionStorage.clear();
     const item: GalleryArtworkItem = {
@@ -376,24 +376,17 @@ describe('Reusable progressive disclosure UI components', () => {
       </I18nProvider>,
     );
 
-    const hydra = screen.getByTestId('certify-modal-hydra-shield') as HTMLInputElement;
-    expect(hydra.disabled).toBe(false);
-    expect(hydra.checked).toBe(false);
-    fireEvent.click(hydra);
-    expect(hydra.checked).toBe(true);
-    expect(sessionStorage.getItem('chm_hydra_shield_v1')).toBe('1');
-
-    fireEvent.click(screen.getByTestId('certify-modal-qrmode-outer-border'));
-    expect((screen.getByTestId('certify-modal-hydra-shield') as HTMLInputElement).disabled).toBe(true);
-    fireEvent.click(screen.getByTestId('certify-modal-confirm-outer-btn'));
+    fireEvent.click(screen.getByTestId('certify-modal-qrmode-hydra'));
+    expect(screen.getByTestId('certify-modal-qrmode-hydra').getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(screen.getByTestId('certify-modal-confirm-hydra-btn'));
     await waitFor(() => expect(onConfirm).toHaveBeenCalledTimes(1));
-    expect(onConfirm.mock.calls[0]![0]).toMatchObject({ qrMode: 'outer-border', hydraShield: false });
+    expect(onConfirm.mock.calls[0]![0]).toMatchObject({ qrMode: 'hydra' });
 
     fireEvent.click(screen.getByTestId('certify-modal-qrmode-in-image'));
     fireEvent.click(screen.getByTestId('certify-modal-next-placement-btn'));
     fireEvent.click(screen.getByTestId('qr-placement-confirm-btn'));
     await waitFor(() => expect(onConfirm).toHaveBeenCalledTimes(2));
-    expect(onConfirm.mock.calls[1]![0]).toMatchObject({ qrMode: 'in-image', hydraShield: true });
+    expect(onConfirm.mock.calls[1]![0]).toMatchObject({ qrMode: 'in-image' });
     localStorage.clear();
     sessionStorage.clear();
   });

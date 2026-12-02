@@ -23,7 +23,7 @@ interface ArtworkDetailDrawerProps {
   onCertify: (
     item: GalleryArtworkItem,
     licenseId: LicenseId,
-    qrMode: 'in-image' | 'outer-border',
+    qrMode: 'in-image' | 'outer-border' | 'hydra',
   ) => Promise<void>;
   onVerify: (item: GalleryArtworkItem) => Promise<void>;
   onDownload: (item: GalleryArtworkItem) => Promise<void>;
@@ -128,7 +128,13 @@ export function ArtworkDetailDrawer({
                   {gd.badgeInvalid}
                 </span>
               )}
-              {item.qrMode !== 'none' && (
+              {item.qrMode === 'hydra' && (
+                <span className="inline-flex items-center gap-1 rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-1 ga-text-secondary font-medium">
+                  <ShieldCheck className="h-3.5 w-3.5 ga-text-accent" />
+                  Hydra Shield
+                </span>
+              )}
+              {item.qrMode !== 'none' && item.qrMode !== 'hydra' && (
                 <span className="inline-flex items-center gap-1 rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-1 ga-text-secondary font-medium">
                   <QrCode className="h-3.5 w-3.5 ga-text-accent" />
                   {gd.badgeQrBurned}

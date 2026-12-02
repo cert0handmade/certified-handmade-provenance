@@ -4,8 +4,10 @@ import {
   decodeImageFileToCanonicalRgba8,
 } from '../core/image/pngCodec';
 import {
+  type HydraShieldSignedArtworkResult,
   type InImageSignedArtworkResult,
   type SignedArtworkResult,
+  createHydraShieldArtworkPng,
   createInImageSignedArtworkPng,
   createSignedArtworkPng,
 } from '../core/manifest/signArtwork';
@@ -48,6 +50,11 @@ export type ImageWorkerRequest =
       id: number;
       type: 'signInImage';
       payload: Parameters<typeof createInImageSignedArtworkPng>[0];
+    }
+  | {
+      id: number;
+      type: 'signHydra';
+      payload: Parameters<typeof createHydraShieldArtworkPng>[0];
     }
   | {
       id: number;
@@ -138,6 +145,17 @@ self.onmessage = async (event: MessageEvent<ImageWorkerRequest>) => {
     if (req.type === 'signInImage') {
       postProgress(id, 20, 'hashing');
       const result: InImageSignedArtworkResult = await createInImageSignedArtworkPng(req.payload);
+      postProgress(id, 100, 'complete');
+      const transferables: Transferable[] = [result.pngBytes.buffer, result.raster.data.buffer];
+      self.postMessage({ id, type: 'result', data: result } satisfies ImageWorkerResponse, {
+        transfer: transferables,
+      });
+      return;
+    }
+
+    if (req.type === 'signHydra') {
+      postProgress(id, 20, 'hashing');
+      const result: HydraShieldSignedArtworkResult = await createHydraShieldArtworkPng(req.payload);
       postProgress(id, 100, 'complete');
       const transferables: Transferable[] = [result.pngBytes.buffer, result.raster.data.buffer];
       self.postMessage({ id, type: 'result', data: result } satisfies ImageWorkerResponse, {

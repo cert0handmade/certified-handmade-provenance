@@ -380,6 +380,12 @@ export const ja: Translations = {
     simpleHint:
       'QRが消えても証明URLを復元できる不可視の透かしを入れます。「絵の中にQR」のときに使えます。',
     simpleOuterHint: '「絵の中にQR」を選ぶと使えます。',
+    modeTitle: 'Hydra Shield（QRなし）',
+    modeDesc: '目に見えるQRを焼き込まず、不可視の復元透かしだけで証明します。',
+    modeBadge: '透かし',
+    createdTitle: 'Hydra Shield証明を作成しました',
+    createdBody:
+      'この画像にはQRを焼き込んでいません。検証するには /verify の画像アップロード欄の下にある「QRが読めない場合にHydra Shield透かしを復元する」をONにして、このPNGをアップロードしてください。元のPNGを保管してください。スクリーンショットや強い再圧縮で透かしが壊れることがあります。',
     toggleHint:
       'ハッシュ計算前に16バイトのリカバリーキーだけを画像ピクセルへ埋め込み、既存の /p/ 証明リンクを再利用します。オンラインQRモードが必要です。既定では無効です。',
     verifyLabel: 'QRが読めない場合にHydra Shield透かしを復元する',

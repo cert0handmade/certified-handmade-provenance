@@ -85,6 +85,18 @@ export interface InImageSignedArtworkResult {
   hydraShieldPsnr?: number;
 }
 
+export interface HydraShieldSignedArtworkResult {
+  pngBytes: Uint8Array;
+  raster: CanonicalRaster;
+  manifest: SignedManifest;
+  proofBytes: Uint8Array;
+  proofUrl: string;
+  /** Best-effort IPFS/Helia mirror of the signed proof (optional, never signed). */
+  ipfsCid?: string;
+  hydraShieldApplied: boolean;
+  hydraShieldPsnr?: number;
+}
+
 function shouldUseV3(
   params: CompactPublicMetadataParams & { license: LicenseDeclaration },
 ): boolean {
@@ -561,6 +573,106 @@ export async function createInImageSignedArtworkPng(
     qrModules: qrMatrix.size,
     qrVerifiedReadable,
     hydraShieldApplied,
+    hydraShieldPsnr,
+  };
+}
+
+/**
+ * Signs an artwork using only the invisible Hydra Shield watermark, with no
+ * visible QR code burned into the image.
+ *
+ * The full watermarked raster is hashed and signed, and the encrypted proof is
+ * published online under the same 16-byte key embedded in the pixels. Recovery
+ * reconstructs the existing `/p/#...` URL; there is no QR overlay and therefore
+ * no QR/watermark interaction at all.
+ */
+export async function createHydraShieldArtworkPng(
+  params: CompactPublicMetadataParams & {
+    artworkRaster: CanonicalRaster;
+    authorKey: AuthorKeyRecord;
+    passphraseIfEncrypted?: string;
+    authorName?: string;
+    artworkTitle?: string;
+    license: LicenseDeclaration;
+    issuedAt?: number;
+  },
+): Promise<HydraShieldSignedArtworkResult> {
+  const {
+    artworkRaster,
+    authorKey,
+    passphraseIfEncrypted,
+    authorName,
+    artworkTitle,
+    license,
+    issuedAt = Math.floor(Date.now() / 1000),
+  } = params;
+
+  assertArtworkInputBounds(artworkRaster);
+
+  const effectiveVersion = shouldUseV3(params) ? PROTOCOL_VERSION_COMPACT : PROTOCOL_VERSION_MASKED;
+  const v3Fields = effectiveVersion === PROTOCOL_VERSION_COMPACT ? pickOptionalV3Fields(params) : {};
+
+  const key = generateHydraShieldKey();
+  let raster: CanonicalRaster;
+  let hydraShieldPsnr: number;
+  try {
+    const embedded = embedHydraShield(artworkRaster, key);
+    raster = embedded.raster;
+    hydraShieldPsnr = embedded.psnr;
+  } catch (error) {
+    key.fill(0);
+    throw error;
+  }
+
+  const region: ArtworkRegion = [0, 0, raster.width, raster.height];
+  const sha256 = await hashCanonicalRaster(raster);
+  const artworkId = generateArtworkId();
+  const artworkIdHex = formatUuidHex(artworkId);
+
+  const unsignedManifest: UnsignedManifest = {
+    version: effectiveVersion,
+    artworkId,
+    publicKey: authorKey.publicKey,
+    sha256,
+    region,
+    issuedAt,
+    license,
+    authorName,
+    artworkTitle,
+    ...v3Fields,
+  };
+
+  let proofBytes: Uint8Array;
+  let proofUrl: string;
+  let signature: Uint8Array;
+  try {
+    const payloadBytes = encodeUnsignedPayload(unsignedManifest);
+    const signingMessage = buildSigningMessage(payloadBytes, effectiveVersion);
+    signature = await signWithAuthorKey(authorKey, signingMessage, passphraseIfEncrypted);
+    proofBytes = encodeSignedProofEnvelope(payloadBytes, signature, effectiveVersion);
+    proofUrl = await publishOnlineProofWithKey(proofBytes, key);
+  } finally {
+    key.fill(0);
+  }
+
+  const pngBytes = encodeCanonicalRgba8ToPng(raster, {
+    Software: `Certified Handmade v${effectiveVersion}`,
+    'CHM-Protocol': String(effectiveVersion),
+    'CHM-Artwork-ID': artworkIdHex,
+    'CHM-Hydra-Shield': '1',
+  });
+
+  return {
+    pngBytes,
+    raster,
+    manifest: {
+      ...unsignedManifest,
+      artworkIdHex,
+      signature,
+    },
+    proofBytes,
+    proofUrl,
+    hydraShieldApplied: true,
     hydraShieldPsnr,
   };
 }

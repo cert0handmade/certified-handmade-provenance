@@ -108,7 +108,7 @@ export function GalleryDeckPage() {
   const [pendingQrPlacement, setPendingQrPlacement] = useState<{
     item: GalleryArtworkItem;
     licenseId: LicenseId;
-    qrMode: 'in-image' | 'outer-border';
+    qrMode: 'in-image' | 'outer-border' | 'hydra';
   } | null>(null);
   const [vaultModalOpen, setVaultModalOpen] = useState(false);
   const [driveRiskModalOpen, setDriveRiskModalOpen] = useState(false);
@@ -389,7 +389,6 @@ export function GalleryDeckPage() {
         tags: submission.tags,
         creationMethod: submission.creationMethod,
         qrMode: submission.qrMode,
-        hydraShield: submission.hydraShield,
         inImagePlacement: submission.inImagePlacement,
       });
       const nextCatalog: GalleryDeckCatalog = {
@@ -432,7 +431,7 @@ export function GalleryDeckPage() {
   const handleCertify = async (
     item: GalleryArtworkItem,
     licenseId: LicenseId,
-    qrMode: 'in-image' | 'outer-border' = 'in-image',
+    qrMode: 'in-image' | 'outer-border' | 'hydra' = 'in-image',
   ) => {
     const keys = await listAuthorKeys().catch(() => []);
     const primaryKey = keys[0] ?? null;
@@ -1132,12 +1131,17 @@ export function GalleryDeckPage() {
                           {gd.badgeUnverified}
                         </span>
                       )}
-                      {focusedItem.qrMode !== 'none' && (
+                      {focusedItem.qrMode === 'hydra' ? (
+                        <span className="inline-flex items-center gap-1 rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-0.5 text-xs font-medium ga-text-secondary">
+                          <ShieldCheck className="h-3.5 w-3.5 ga-text-accent" />
+                          Hydra Shield
+                        </span>
+                      ) : focusedItem.qrMode !== 'none' ? (
                         <span className="inline-flex items-center gap-1 rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-0.5 text-xs font-medium ga-text-secondary">
                           <QrCode className="h-3.5 w-3.5 ga-text-accent" />
                           {gd.badgeQrBurned}
                         </span>
-                      )}
+                      ) : null}
                     </div>
 
                     <div>

@@ -12,7 +12,11 @@ import { hashCanonicalRaster } from '../../core/image/canonicalRaster';
 import { decodeImageFileToCanonicalRgba8 } from '../../core/image/pngCodec';
 import type { CanonicalRaster } from '../../core/image/pngCodec';
 import { rasterToPreviewDataUrl } from '../../core/image/previewDataUrl';
-import { createInImageSignedArtworkPng, createSignedArtworkPng } from '../../core/manifest/signArtwork';
+import {
+  createHydraShieldArtworkPng,
+  createInImageSignedArtworkPng,
+  createSignedArtworkPng,
+} from '../../core/manifest/signArtwork';
 import { LICENSE_DEFINITIONS } from '../../core/manifest/types';
 import type { CompactSnsLink, CreationMethod, LicenseDeclaration, LicenseId } from '../../core/manifest/types';
 import { createAuthorKey, listAuthorKeys } from '../../core/storage/keyStore';
@@ -243,9 +247,7 @@ export async function certifyArtworkInDeck(params: {
   portfolioLinks?: Array<{ url: string; label?: string }>;
   tags?: string[];
   creationMethod?: CreationMethod;
-  qrMode?: 'in-image' | 'outer-border';
-  /** Opt-in Hydra Shield watermark for in-image QR certificates. */
-  hydraShield?: boolean;
+  qrMode?: 'in-image' | 'outer-border' | 'hydra';
   sourceProjectFile?: SourceProjectFileLike;
   inImagePlacement?: {
     x: number;
@@ -269,7 +271,6 @@ export async function certifyArtworkInDeck(params: {
     tags,
     creationMethod,
     qrMode = 'in-image',
-    hydraShield = false,
     sourceProjectFile,
     inImagePlacement,
   } = params;
@@ -313,7 +314,21 @@ export async function certifyArtworkInDeck(params: {
   const cleanTags = baseTags.length > 0 ? baseTags : undefined;
 
   const signed =
-    qrMode === 'outer-border'
+    qrMode === 'hydra'
+      ? await createHydraShieldArtworkPng({
+          artworkRaster: raster,
+          authorKey,
+          license: buildLicenseDeclaration(licenseId),
+          authorName: authorName || item.authorName || authorKey.label,
+          artworkTitle: resolvedTitle,
+          description: cleanDescription,
+          tags: cleanTags,
+          website,
+          snsLinks,
+          portfolioLinks,
+          creationMethod,
+        })
+      : qrMode === 'outer-border'
       ? await createSignedArtworkPng({
           artworkRaster: raster,
           onlineCompactQr: true,
@@ -337,7 +352,6 @@ export async function certifyArtworkInDeck(params: {
       : await createInImageSignedArtworkPng({
           artworkRaster: raster,
           onlineCompactQr: true,
-          hydraShield,
           authorKey,
           license: buildLicenseDeclaration(licenseId),
           authorName: authorName || item.authorName || authorKey.label,
@@ -395,17 +409,25 @@ export async function certifyArtworkInDeck(params: {
     thumbnailDataUrl: signedThumbnail,
     blobRef: signedBlobRef,
     provenanceStatus: 'signed',
-    qrMode: qrMode === 'outer-border' ? 'outer-border' : 'in-image-mask',
+    qrMode:
+      qrMode === 'hydra'
+        ? 'hydra'
+        : qrMode === 'outer-border'
+          ? 'outer-border'
+          : 'in-image-mask',
     publicKeyFingerprint: fingerprint.shortDisplay,
     artworkSha256Hex: bytesToHex(signed.manifest.sha256),
     licenseId,
     proofToken,
     proofUrl: signed.proofUrl,
     verifiedAt: now,
-    qrReadable: signed.qrVerifiedReadable,
-    verificationSummary: signed.qrVerifiedReadable
-      ? 'Ed25519 signature & QR verified'
-      : 'Signed. The QR may be hard to scan on this background.',
+    qrReadable: 'qrVerifiedReadable' in signed ? signed.qrVerifiedReadable : true,
+    verificationSummary:
+      qrMode === 'hydra'
+        ? 'Ed25519 signature & Hydra Shield watermark'
+        : 'qrVerifiedReadable' in signed && signed.qrVerifiedReadable
+          ? 'Ed25519 signature & QR verified'
+          : 'Signed. The QR may be hard to scan on this background.',
   };
 }
 

@@ -66,7 +66,8 @@ Certified Handmade is a **Cryptographic Artwork Provenance**, **Encrypted Proof 
 ## 3.1 Optional Hydra Shield Watermark (Off by Default)
 
 Hydra Shield is an **optional, experimental recovery aid**, not part of the signature trust
-root. When the user enables it for an in-image Protocol `v2`/`v3` certificate:
+root. It is selected as its own **QR-less** issuance mode next to outer-frame and in-image
+QR, and uses a Protocol `v2`/`v3` certificate:
 
 - A random 16-byte key is generated **before** hashing and embedded as an invisible 8×8
   DCT-QIM watermark carrying a 24-byte payload (magic, version, flags, key, CRC-32).
@@ -78,9 +79,12 @@ root. When the user enables it for an in-image Protocol `v2`/`v3` certificate:
   event check, Ed25519 verification, and canonical pixel-hash comparison.
 - The watermark grants no authority: a forged or false-positive watermark can only point at a
   different lookup, which must still verify cryptographically.
-- **Honest limits:** Hydra Shield requires in-image QR mode and an online `/p/` proof. It is
+- Hydra-only mode has no visible QR. The recovery toggle and the original PNG are the
+  intended verification route.
+- **Honest limits:** Hydra Shield is a QR-less mode and requires an online `/p/` proof. It is
   best-effort against PNG re-saving, mild noise, and small crops; aggressive JPEG, resizing,
-  overlays, or deliberate re-watermarking can destroy it. Anyone who possesses the image can
+  overlays, or deliberate re-watermarking can destroy the watermark and leave no visible QR
+  fallback. Anyone who possesses the image can
   recover the key. It is not DRM and does not prevent copying or AI training.
 
 The feature is disabled by default at the API (`hydraShield: false`), preference storage

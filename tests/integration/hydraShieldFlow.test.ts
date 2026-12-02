@@ -7,7 +7,7 @@ import {
   encryptKeyBackup,
   hexToBytes,
 } from '../../src/core/crypto';
-import { hashMaskedArtworkRegion } from '../../src/core/image/canonicalRaster';
+import { hashCanonicalRaster, hashMaskedArtworkRegion } from '../../src/core/image/canonicalRaster';
 import {
   decodePngToCanonicalRgba8,
   encodeCanonicalRgba8ToPng,
@@ -18,11 +18,13 @@ import {
   recoverHydraShieldProofUrl,
 } from '../../src/core/hydra-shield';
 import {
+  createHydraShieldArtworkPng,
   createInImageSignedArtworkPng,
   createSignedArtworkPng,
 } from '../../src/core/manifest/signArtwork';
 import type { NostrEvent } from '../../src/core/nostr/nip01';
 import { ONLINE_PROOF_BASE, parseOnlineProofUrl } from '../../src/core/nostr/onlineProof';
+import { decodeQrFromCanonicalRaster } from '../../src/core/qr/qrDecoder';
 import type { AuthorKeyRecord } from '../../src/core/storage/keyStore';
 import { verifyImageWithEmbeddedQr } from '../../src/core/verify/verifier';
 
@@ -271,4 +273,48 @@ describe('Hydra Shield end-to-end flow', () => {
       }),
     ).rejects.toThrow(/in-image QR mode/i);
   });
+
+  it('issues a QR-less Hydra-only certificate that verifies through the watermark', async () => {
+    vi.stubGlobal('WebSocket', RelaySocket);
+    const authorKey = await makeTestAuthorKey(
+      '9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60',
+    );
+    const artwork = makeTexturedRaster();
+
+    const signed = await createHydraShieldArtworkPng({
+      artworkRaster: artwork,
+      authorKey,
+      passphraseIfEncrypted: 'test-passphrase-123',
+      authorName: 'Hydra Artist',
+      artworkTitle: 'No Visible QR',
+      license: {
+        licenseId: 'ARR',
+        commercialUse: 'disallow',
+        redistribution: 'disallow',
+        aiTraining: 'disallow',
+      },
+      issuedAt: 1795500000,
+    });
+
+    expect(signed.hydraShieldApplied).toBe(true);
+    expect(signed.proofUrl.startsWith(ONLINE_PROOF_BASE)).toBe(true);
+    expect(signed.manifest.qrMask).toBeUndefined();
+    expect(decodeQrFromCanonicalRaster(signed.raster)).toBeNull();
+
+    const fullHash = await hashCanonicalRaster(signed.raster);
+    expect(Array.from(fullHash)).toEqual(Array.from(signed.manifest.sha256));
+    const key = parseOnlineProofUrl(signed.proofUrl);
+    const recovered = recoverHydraShieldProofUrl(signed.raster);
+    expect(Array.from(recovered!.key)).toEqual(Array.from(key!));
+
+    const verified = await verifyImageWithEmbeddedQr({
+      fileOrBytes: signed.pngBytes,
+      hydraShield: true,
+      lookupTrustedKey: async () => undefined,
+    });
+    expect(verified.qrStrategy).toBe('hydra-shield-watermark');
+    expect(verified.verification.signatureStatus).toBe('valid');
+    expect(verified.verification.integrityStatus).toBe('matched');
+    expect(verified.verification.matchedMode).toBe('full-artwork');
+  }, 30_000);
 });

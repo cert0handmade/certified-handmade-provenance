@@ -40,8 +40,6 @@ import { LicenseSummaryCard } from '../components/LicenseSummaryCard';
 import { StampCeremony } from '../components/motion/StampCeremony';
 import { useAppPreferences } from '../components/useAppPreferences';
 import { AdvancedSettings } from '../components/ui/AdvancedSettings';
-import { HydraShieldToggle } from '../components/HydraShieldToggle';
-import { isHydraShieldEnabled } from '../core/hydra-shield';
 import { FriendlyErrorAlert } from '../components/ui/FriendlyErrorAlert';
 import { HelpIconButton } from '../components/ui/HelpIconButton';
 import { ThreeStepIndicator, WorkerProgressBar } from '../components/ui/StepProgressBar';
@@ -68,6 +66,7 @@ import type {
 import { createPortableProofBundle } from '../core/manifest/proofBundle';
 import { measureUnsignedQrSizing } from '../core/manifest/qrSizing';
 import type {
+  HydraShieldSignedArtworkResult,
   InImageSignedArtworkResult,
   SignedArtworkResult,
 } from '../core/manifest/signArtwork';
@@ -157,11 +156,12 @@ function saveRememberedAuthorName(name: string): void {
   }
 }
 
-type QrCreationMode = 'outer-frame' | 'in-image';
+type QrCreationMode = 'outer-frame' | 'in-image' | 'hydra';
 
 type UnifiedSignResult =
   | (SignedArtworkResult & { mode: 'outer-frame'; qrMask?: undefined })
-  | (InImageSignedArtworkResult & { mode: 'in-image'; qrMask: ArtworkRegion });
+  | (InImageSignedArtworkResult & { mode: 'in-image'; qrMask: ArtworkRegion })
+  | (HydraShieldSignedArtworkResult & { mode: 'hydra'; qrMask?: undefined });
 
 function triggerPngDownload(pngBytes: Uint8Array, filename: string) {
   const pngCopy = new Uint8Array(pngBytes.byteLength);
@@ -252,13 +252,15 @@ export function CreateCertificatePage() {
   const urlModeParam = searchParams.get('mode');
   const [prevUrlModeParam, setPrevUrlModeParam] = useState(urlModeParam);
   const [qrMode, setQrModeState] = useState<QrCreationMode>(() =>
-    urlModeParam === 'studio' ? 'in-image' : 'outer-frame',
+    urlModeParam === 'studio' ? 'in-image' : urlModeParam === 'hydra' ? 'hydra' : 'outer-frame',
   );
 
   if (urlModeParam !== prevUrlModeParam) {
     setPrevUrlModeParam(urlModeParam);
     if (urlModeParam === 'studio') {
       setQrModeState('in-image');
+    } else if (urlModeParam === 'hydra') {
+      setQrModeState('hydra');
     }
   }
 
@@ -693,9 +695,9 @@ export function CreateCertificatePage() {
 
   const buildDownloadFilename = (mode: QrCreationMode) => {
     const base = sourceFileName.replace(/\.[^.]+$/, '') || 'artwork';
-    return mode === 'in-image'
-      ? `${base}.in-image-qr.certified-handmade.png`
-      : `${base}.certified-handmade.png`;
+    if (mode === 'in-image') return `${base}.in-image-qr.certified-handmade.png`;
+    if (mode === 'hydra') return `${base}.hydra-shield.certified-handmade.png`;
+    return `${base}.certified-handmade.png`;
   };
 
   // Profile handlers
@@ -1036,7 +1038,6 @@ export function CreateCertificatePage() {
             license: licensePayload,
             ...v3Metadata,
             onlineCompactQr: true,
-            hydraShield: isHydraShieldEnabled(),
             qrOptions: {
               x: clampedStudioOptions.x,
               y: clampedStudioOptions.y,
@@ -1051,6 +1052,20 @@ export function CreateCertificatePage() {
           (percent, stage) => setWorkerProgress({ percent, stage }),
         );
         res = { ...studioRes, mode: 'in-image' };
+      } else if (qrMode === 'hydra') {
+        const hydraRes = await imageWorkerClient.signHydraShieldArtwork(
+          {
+            artworkRaster,
+            authorKey: signingKey,
+            passphraseIfEncrypted: keyPassphrase || undefined,
+            authorName: authorName.trim() || undefined,
+            artworkTitle: artworkTitle.trim() || undefined,
+            license: licensePayload,
+            ...v3Metadata,
+          },
+          (percent, stage) => setWorkerProgress({ percent, stage }),
+        );
+        res = { ...hydraRes, mode: 'hydra' };
       } else {
         const marginRes = await imageWorkerClient.signArtworkFrame(
           {
@@ -1947,7 +1962,7 @@ export function CreateCertificatePage() {
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label={t.simple.create.qrStyleLabel}>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3" role="radiogroup" aria-label={t.simple.create.qrStyleLabel}>
                 <button
                   type="button"
                   role="radio"
@@ -1989,13 +2004,28 @@ export function CreateCertificatePage() {
                     {t.simple.create.styleInsideDesc}
                   </p>
                 </button>
-              </div>
 
-              <HydraShieldToggle
-                variant="simple"
-                disabled={qrMode !== 'in-image'}
-                className="mt-1"
-              />
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={qrMode === 'hydra'}
+                  onClick={() => setQrMode('hydra')}
+                  data-testid="create-simple-style-hydra"
+                  className={`chm-spring-btn text-start rounded-2xl border p-3.5 min-h-[44px] cursor-pointer space-y-1 ${
+                    qrMode === 'hydra'
+                      ? 'ga-surface-subtle ga-border-strong ga-text ring-2 ring-[var(--ga-accent)]/25'
+                      : 'ga-card-solid ga-border ga-text-secondary'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold">
+                    <Sparkles className="h-4 w-4 ga-text-accent shrink-0" aria-hidden="true" />
+                    <span>{t.hydraShield.modeTitle}</span>
+                  </div>
+                  <p className="text-[11px] ga-text-secondary leading-relaxed">
+                    {t.hydraShield.modeDesc}
+                  </p>
+                </button>
+              </div>
 
               {artworkRaster && qrMode === 'outer-frame' && (
                 <div
@@ -2032,6 +2062,22 @@ export function CreateCertificatePage() {
                       <OuterMiniQrCanvas previewUrl={qrSizing.previewUrl} />
                     </div>
                   </div>
+                </div>
+              )}
+
+              {artworkRaster && qrMode === 'hydra' && (
+                <div
+                  data-testid="create-hydra-live-preview"
+                  className="rounded-xl border ga-border ga-surface-subtle p-3 flex flex-col items-center gap-2.5"
+                >
+                  <SafeArtworkImage
+                    raster={artworkRaster}
+                    alt={artworkTitle || sourceFileName}
+                    className="max-h-48 max-w-full w-auto object-contain rounded border ga-border"
+                  />
+                  <p className="text-[11px] ga-text-muted text-center leading-relaxed">
+                    {t.hydraShield.modeDesc}
+                  </p>
                 </div>
               )}
             </div>
@@ -2565,7 +2611,7 @@ export function CreateCertificatePage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="tablist">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3" role="tablist">
                   <button
                     type="button"
                     role="tab"
@@ -2617,9 +2663,36 @@ export function CreateCertificatePage() {
                       {t.minimal.create.modeInsideDesc}
                     </p>
                   </button>
+
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={qrMode === 'hydra'}
+                    onClick={() => setQrMode('hydra')}
+                    data-testid="create-mode-hydra"
+                    className={`text-start rounded-xl border p-4 transition-colors cursor-pointer min-h-[44px] ${
+                      qrMode === 'hydra'
+                        ? 'ga-surface-subtle ga-border-strong ga-text'
+                        : 'ga-card-solid ga-border ga-text-secondary'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-2 text-sm font-semibold">
+                        <Sparkles className="h-4 w-4 ga-text-accent shrink-0" aria-hidden="true" />
+                        <span>{t.hydraShield.modeTitle}</span>
+                      </span>
+                      <span className="ga-status-info rounded border px-2 py-0.5 text-[10px] font-mono">
+                        {t.hydraShield.modeBadge}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 text-xs ga-text-secondary leading-relaxed">
+                      {t.hydraShield.modeDesc}
+                    </p>
+                  </button>
                 </div>
 
                 {/* Live Compact QR Sizing & DEFLATE Compression Readout */}
+                {qrMode !== 'hydra' && (
                 <div
                   data-testid="create-qr-sizing-card"
                   className="ga-surface-subtle rounded-xl border ga-border p-3.5 space-y-2.5 text-xs"
@@ -2674,6 +2747,7 @@ export function CreateCertificatePage() {
                     </dl>
                   </details>
                 </div>
+                )}
 
                 {qrMode === 'outer-frame' && artworkRaster && (
                   <div
@@ -2727,6 +2801,22 @@ export function CreateCertificatePage() {
                       <span>{t.qrStudio.uploadFirstHint}</span>
                     </div>
                   ))}
+
+                {qrMode === 'hydra' && artworkRaster && (
+                  <div
+                    data-testid="create-hydra-preview"
+                    className="rounded-xl border ga-border ga-surface-subtle p-3 flex flex-col items-center gap-2.5"
+                  >
+                    <SafeArtworkImage
+                      raster={artworkRaster}
+                      alt={artworkTitle || sourceFileName}
+                      className="max-h-52 max-w-full w-auto object-contain rounded border ga-border"
+                    />
+                    <p className="text-[11px] ga-text-muted text-center leading-relaxed">
+                      {t.hydraShield.modeDesc}
+                    </p>
+                  </div>
+                )}
 
                 <AdvancedSettings
                   label={t.minimal.create.advancedQrLabel}
@@ -2843,6 +2933,10 @@ export function CreateCertificatePage() {
                         <span>{t.create.showLabelToggle}</span>
                       </label>
                     </div>
+                  ) : qrMode === 'hydra' ? (
+                    <div className="rounded-xl border ga-border ga-surface-subtle p-4 text-xs ga-text-secondary leading-relaxed">
+                      {t.hydraShield.modeDesc}
+                    </div>
                   ) : (
                     <InImageAdvancedControls
                       artworkRaster={artworkRaster}
@@ -2858,7 +2952,6 @@ export function CreateCertificatePage() {
                     />
                   )}
 
-                  {qrMode === 'in-image' && <HydraShieldToggle variant="issue" />}
                 </AdvancedSettings>
               </div>
             </div>
@@ -2912,7 +3005,12 @@ export function CreateCertificatePage() {
             <button
               aria-describedby="create-online-qr-note"
               type="submit"
-              disabled={busy || !artworkRaster || (qrMode === 'in-image' && inImageTooSmall) || qrSizing.tier === 'capacity-exceeded'}
+              disabled={
+                busy ||
+                !artworkRaster ||
+                (qrMode === 'in-image' && inImageTooSmall) ||
+                (qrMode !== 'hydra' && qrSizing.tier === 'capacity-exceeded')
+              }
               data-testid="create-sign-button"
               className="chm-spring-btn ga-btn-primary w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-2xl px-7 py-3.5 text-base font-semibold disabled:opacity-50 disabled:cursor-not-allowed min-h-[50px] cursor-pointer"
             >
@@ -2954,12 +3052,23 @@ export function CreateCertificatePage() {
               <SafeArtworkImage
                 pngBytes={signedResult.pngBytes}
                 raster={signedResult.raster}
-                alt="Signed artwork with QR code"
+                alt={signedResult.mode === 'hydra' ? 'Hydra Shield signed artwork' : 'Signed artwork with QR code'}
                 testId="create-signed-preview"
                 className="max-h-[380px] max-w-full w-auto object-contain rounded"
               />
             </StampCeremony>
           </div>
+
+          {signedResult.mode === 'hydra' && (
+            <div
+              role="note"
+              data-testid="create-hydra-result-note"
+              className="ga-status-info rounded-xl border p-3.5 space-y-1.5 text-xs sm:text-sm"
+            >
+              <p className="font-semibold">{t.hydraShield.createdTitle}</p>
+              <p className="leading-relaxed opacity-90">{t.hydraShield.createdBody}</p>
+            </div>
+          )}
 
           {signedResult.ipfsCid && (
             <p
@@ -3297,7 +3406,7 @@ export function CreateCertificatePage() {
             </div>
           )}
 
-          {!signedResult.qrVerifiedReadable && (
+          {signedResult.mode !== 'hydra' && !signedResult.qrVerifiedReadable && (
             <div
               role="alert"
               data-testid="create-qr-readability-warn"
@@ -3331,7 +3440,13 @@ export function CreateCertificatePage() {
                   <dd className="font-mono ga-text mt-0.5">
                     [{signedResult.manifest.region.join(', ')}] → Output{' '}
                     {signedResult.raster.width} × {signedResult.raster.height} px{' '}
-                    {`(Protocol v${signedResult.manifest.version} · ${signedResult.mode === 'in-image' ? 'In-Image' : 'Outer Frame'})`}
+                    {`(Protocol v${signedResult.manifest.version} · ${
+                      signedResult.mode === 'in-image'
+                        ? 'In-Image'
+                        : signedResult.mode === 'hydra'
+                          ? 'Hydra Shield'
+                          : 'Outer Frame'
+                    })`}
                   </dd>
                 </div>
 
@@ -3365,12 +3480,14 @@ export function CreateCertificatePage() {
                       {signedResult.proofBytes.length} bytes
                     </dd>
                   </div>
-                  <div className="ga-surface-subtle rounded-xl border ga-border p-3">
-                    <dt className="text-xs ga-text-muted">{t.create.qrVersionLabel}</dt>
-                    <dd className="font-mono ga-text mt-0.5" data-testid="create-result-qr-version">
-                      v{signedResult.qrVersion} ({signedResult.qrModules}×{signedResult.qrModules})
-                    </dd>
-                  </div>
+                  {signedResult.mode !== 'hydra' && (
+                    <div className="ga-surface-subtle rounded-xl border ga-border p-3">
+                      <dt className="text-xs ga-text-muted">{t.create.qrVersionLabel}</dt>
+                      <dd className="font-mono ga-text mt-0.5" data-testid="create-result-qr-version">
+                        v{signedResult.qrVersion} ({signedResult.qrModules}×{signedResult.qrModules})
+                      </dd>
+                    </div>
+                  )}
                   {signedEvidence && (
                     <div className="ga-surface-subtle rounded-xl border ga-border p-3">
                       <dt className="text-xs ga-text-muted">.chmevidence</dt>

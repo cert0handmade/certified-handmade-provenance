@@ -1,7 +1,7 @@
 # Hydra Shield — Invisible Proof-Lookup Recovery (`HYDRA-SHIELD.md`)
 
 **Status:** Experimental, opt-in, **disabled by default**  
-**Scope:** In-image QR mode (Protocol `v2`/`v3`) with an encrypted online `/p/#...` proof  
+**Scope:** A separate QR-less issuance mode (Protocol `v2`/`v3`) with an encrypted online `/p/#...` proof. Legacy combined in-image + Hydra API calls remain readable.
 **Protocol impact:** None. No new manifest field, proof format, relay kind, database, or certificate network.
 
 ---
@@ -18,6 +18,14 @@ the `/p/#2<39-digit-decimal-key>` URL fragment. Recovery yields that URL; the no
 verification pipeline then does the real cryptographic work.
 
 Hydra Shield is **not** a new certificate system. It is a recovery pointer for the existing one.
+
+The user-facing issuance flow treats it as a **third choice next to outer-frame QR and in-image QR**:
+
+```text
+QR outside  |  QR inside  |  Hydra Shield (no QR)
+```
+
+Hydra-only mode burns no QR at all, so there is no QR/watermark interaction to reason about.
 
 ---
 
@@ -84,9 +92,9 @@ that must still pass the normal Nostr and Ed25519 verification.
    - The parity of `round(difference / 32)` carries the bit. Moving to the nearest bin of
      the requested parity changes the difference by at most `32`, which keeps the measured
      distortion around one luma level (typically **> 40 dB PSNR**).
-   - Every block that touches the in-image `qrMask` is skipped. The QR overlay is therefore
-     drawn over untouched artwork, exactly as it would be without Hydra Shield, and payload
-     bits are never spent on pixels that the mask already excludes from the hash.
+   - Hydra-only mode has no `qrMask`: the whole artwork is watermarked and the full raster is
+     hashed. Legacy combined in-image + Hydra calls skip every block touching the `qrMask`,
+     so the QR overlay is drawn over untouched artwork.
 4. Write the modified luma back to RGB (alpha untouched).
 5. Only then compute the canonical SHA-256 and build/sign the manifest.
 
@@ -160,13 +168,23 @@ import {
   setHydraShieldEnabled,
 } from './src/core/hydra-shield';
 
-// Issuance (in-image mode only):
+// Issuance: the QR-less third mode.
+await createHydraShieldArtworkPng({
+  artworkRaster,
+  authorKey,
+  license,
+  authorName,
+  artworkTitle,
+});
+
+// Legacy combined API (in-image QR + watermark) is still accepted, but the UI
+// now keeps the three modes mutually exclusive.
 await createInImageSignedArtworkPng({
   artworkRaster,
   authorKey,
   license,
   onlineCompactQr: true,
-  hydraShield: true, // opt-in; false/undefined leaves existing behavior untouched
+  hydraShield: true,
   qrOptions,
 });
 
@@ -180,7 +198,7 @@ await verifyImageWithEmbeddedQr({
 Preference storage: `sessionStorage['chm_hydra_shield_v1']`, default absent/`0` = off. It is
 session-scoped on purpose: a new tab/browser session starts off, and the previous
 persistent localStorage opt-in is cleared automatically.
-The UI exposes the same toggle in Create → Advanced QR settings and Verify → Advanced mode.
+Create and GalleryDeck expose Hydra as a third issuance mode. Verify exposes the recovery toggle in both Simple and Advanced modes.
 
 ---
 
@@ -188,10 +206,10 @@ The UI exposes the same toggle in Create → Advanced QR settings and Verify →
 
 | Limit | Detail |
 | --- | --- |
-| **In-image QR only** | Outer-frame Protocol `v1` re-lays-out the artwork after embedding; its watermark grid is displaced by the frame margin. Hydra Shield intentionally rejects that mode rather than promise unreliable recovery. |
+| **Separate QR-less mode** | Hydra Shield is its own issuance choice, not a QR variant. It burns no QR, so there is no visible QR fallback if the watermark is lost. Outer-frame Protocol `v1` remains a separate mode. |
 | **Online `/p/` only** | Offline Base45, `/N/<event-id>`, and portable `.chproof.json` proofs have no decryption key in the URL to embed. `/N/` event IDs also depend on the proof hash, which would be circular. |
 | **Recompression** | Tested against lossless PNG, mild pixel noise, and small crops. Aggressive JPEG (quality ≲ 50–60), heavy resizing, screenshots with overlays, or re-watermarking can destroy the payload. It is best-effort, not a guarantee. |
-| **Geometry** | Needs at least one opaque 8×8 block per payload bit and enough `16 × 12` block coverage. Very small, extremely narrow, or mostly transparent images are rejected with a capacity error. A very large in-image QR mask (roughly >30% of the artwork) removes redundant votes and can make recovery unreliable. |
+| **Geometry** | Needs at least one opaque 8×8 block per payload bit and enough `16 × 12` block coverage. Very small, extremely narrow, or mostly transparent images are rejected with a capacity error. Legacy combined calls skip the QR mask, which removes redundant votes; very large masks can make recovery unreliable. |
 | **Anyone with the image can recover the key** | The watermark is a recovery pointer, not access control. The encrypted `/p/` transport hides proof bytes from casual relay scanners; it does not hide them from someone who possesses the artwork. |
 | **Not DRM** | Hydra Shield does not prevent copying, AI training, or redistribution. It helps an honest verifier find the signed proof after the QR is gone. |
 | **CPU** | Recovery inverts DCT blocks and may try 64 grid alignments. It runs in the image worker when available and only when the user opts in. |

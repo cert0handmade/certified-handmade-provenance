@@ -8,7 +8,7 @@ export const GALLERY_DECK_MANIFEST_ENC_FILENAME = 'manifest.enc' as const;
 export const GALLERY_DECK_OFFLINE_VIEWER_FILENAME = 'gallerydeck-offline-viewer.html' as const;
 
 export type GalleryProvenanceStatus = 'unverified' | 'signed' | 'invalid';
-export type GalleryQrMode = 'none' | 'outer-border' | 'in-image-mask';
+export type GalleryQrMode = 'none' | 'outer-border' | 'in-image-mask' | 'hydra';
 export type GalleryFilterTab = 'all' | 'recent' | 'verified' | 'unverified' | 'collections';
 export type GallerySyncTier = 'indexeddb' | 'filesystem' | 'gdrive';
 export type GallerySyncState = 'idle' | 'syncing' | 'synced' | 'error' | 'disconnected';

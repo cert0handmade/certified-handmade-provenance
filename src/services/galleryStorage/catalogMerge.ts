@@ -16,7 +16,7 @@ const VALID_PROVENANCE_STATUSES = new Set<GalleryProvenanceStatus>([
   'invalid',
 ]);
 
-const VALID_QR_MODES = new Set<GalleryQrMode>(['none', 'outer-border', 'in-image-mask']);
+const VALID_QR_MODES = new Set<GalleryQrMode>(['none', 'outer-border', 'in-image-mask', 'hydra']);
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
