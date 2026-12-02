@@ -1283,6 +1283,7 @@ export function VerifyCertificatePage() {
             subtitle={t.verify.imageDropSub}
             testId="verify-image-input"
           />
+          <HydraShieldToggle variant="verify" />
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
@@ -2559,10 +2560,7 @@ export function VerifyCertificatePage() {
       )}
 
       {isAdvanced && (
-        <>
-          <p className="text-xs ga-text-muted px-1">{t.verify.trustReminder}</p>
-          <HydraShieldToggle variant="verify" />
-        </>
+        <p className="text-xs ga-text-muted px-1">{t.verify.trustReminder}</p>
       )}
 
       {/* Non-cryptographic Perceptual Similarity Check (Advanced Mode) */}
