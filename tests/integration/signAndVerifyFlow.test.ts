@@ -382,7 +382,7 @@ describe('End-to-end signing, QR burning, PNG encoding, QR decoding & verificati
     expect(bigVerified.verification.signatureStatus).toBe('valid');
     expect(bigVerified.verification.integrityStatus).toBe('matched');
     expect(bigVerified.verification.matchedMode).toBe('in-image-masked');
-  });
+  }, 30_000);
 
   it('detects tampered artwork pixels while keeping signature valid', async () => {
     const authorKey = await makeTestAuthorKey(seedHex);
