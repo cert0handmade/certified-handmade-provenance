@@ -244,6 +244,8 @@ export async function certifyArtworkInDeck(params: {
   tags?: string[];
   creationMethod?: CreationMethod;
   qrMode?: 'in-image' | 'outer-border';
+  /** Opt-in Hydra Shield watermark for in-image QR certificates. */
+  hydraShield?: boolean;
   sourceProjectFile?: SourceProjectFileLike;
   inImagePlacement?: {
     x: number;
@@ -267,6 +269,7 @@ export async function certifyArtworkInDeck(params: {
     tags,
     creationMethod,
     qrMode = 'in-image',
+    hydraShield = false,
     sourceProjectFile,
     inImagePlacement,
   } = params;
@@ -334,6 +337,7 @@ export async function certifyArtworkInDeck(params: {
       : await createInImageSignedArtworkPng({
           artworkRaster: raster,
           onlineCompactQr: true,
+          hydraShield,
           authorKey,
           license: buildLicenseDeclaration(licenseId),
           authorName: authorName || item.authorName || authorKey.label,

@@ -18,6 +18,14 @@ export const en = {
     onlineReadyBadge: 'Offline Ready',
     updateAvailable: 'A new offline version is available.',
     updateButton: 'Update Now',
+    siteUpdatedTitle: 'The site has been updated',
+    siteUpdatedBody:
+      'Load the latest version to reset the PWA and asset cache. GalleryDeck, signing keys, and proofs are kept.',
+    siteUpdatedOffline: 'You are offline. Reconnect to load the update.',
+    siteUpdatedButton: 'Update now',
+    siteUpdatedLater: 'Later',
+    siteUpdatedBusy: 'Updating…',
+    siteUpdatedError: 'Could not update. Please reload and try again.',
     localOnlyPill: '100% Local · No Server Upload',
   },
   consent: {

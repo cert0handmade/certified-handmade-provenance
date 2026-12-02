@@ -7,8 +7,10 @@ import { Layout } from './components/Layout';
 import { PreferencesProvider } from './components/PreferencesContext';
 import { Ps3WaveBackground } from './components/Ps3WaveBackground';
 import { SeoHead } from './components/SeoHead';
+import { SiteUpdateBanner } from './components/SiteUpdateBanner';
 import { InteractiveTutorialModal } from './components/tutorial/InteractiveTutorialModal';
 import { markInteractiveTutorialSeen } from './core/preferences/tutorialState';
+import { resetPwaAndReload } from './core/pwa';
 import {
   getConsentStatus,
   resetConsentStatus,
@@ -140,11 +142,18 @@ class RouteErrorBoundary extends Component<RouteErrorBoundaryProps, RouteErrorBo
 
 function AppRoutes() {
   const location = useLocation();
-  const { locale } = useI18n();
+  const { t, locale } = useI18n();
 
   const [offlineReady, setOfflineReady] = useState(false);
   const [needRefresh, setNeedRefresh] = useState(false);
+  const [updateDismissed, setUpdateDismissed] = useState(false);
+  const [updating, setUpdating] = useState(false);
+  const [updateError, setUpdateError] = useState<string | null>(null);
+  const [isOnline, setIsOnline] = useState(
+    () => typeof navigator === 'undefined' || navigator.onLine,
+  );
   const updateSwRef = useRef<((reloadPage?: boolean) => Promise<void>) | null>(null);
+  const registrationRef = useRef<ServiceWorkerRegistration | null>(null);
 
   const [consentStatus, setConsentState] = useState<ConsentStatus>(() => getConsentStatus());
   const [bannerOpen, setBannerOpen] = useState<boolean>(() => getConsentStatus() === 'unset');
@@ -161,8 +170,54 @@ function AppRoutes() {
       },
       onNeedRefresh() {
         setNeedRefresh(true);
+        setUpdateDismissed(false);
+      },
+      onRegisteredSW(_swUrl, registration) {
+        registrationRef.current = registration ?? null;
       },
     });
+  }, []);
+
+  // A skipWaiting service worker can take control without the prompt callback.
+  // Only treat controller changes as an update when this page already had one.
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    const onChange = () => {
+      if (!hadController) return;
+      setNeedRefresh(true);
+      setUpdateDismissed(false);
+    };
+    navigator.serviceWorker.addEventListener('controllerchange', onChange);
+    return () => navigator.serviceWorker.removeEventListener('controllerchange', onChange);
+  }, []);
+
+  // Long-lived tabs: re-check the service worker on focus/reconnect and every
+  // minute so a deployment cannot stay unnoticed indefinitely.
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
+    const check = () => {
+      if (document.visibilityState !== 'visible' || !navigator.onLine) return;
+      void registrationRef.current?.update().catch(() => undefined);
+    };
+    const timer = window.setInterval(check, 60_000);
+    document.addEventListener('visibilitychange', check);
+    window.addEventListener('online', check);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', check);
+      window.removeEventListener('online', check);
+    };
+  }, []);
+
+  useEffect(() => {
+    const sync = () => setIsOnline(navigator.onLine);
+    window.addEventListener('online', sync);
+    window.addEventListener('offline', sync);
+    return () => {
+      window.removeEventListener('online', sync);
+      window.removeEventListener('offline', sync);
+    };
   }, []);
 
   useEffect(() => {
@@ -171,9 +226,26 @@ function AppRoutes() {
     }
   }, [location.pathname, location.hash]);
 
-  const handleUpdateSw = () => {
-    if (updateSwRef.current) {
-      void updateSwRef.current(true);
+  const handleApplyUpdate = async () => {
+    if (!isOnline) {
+      setUpdateError(t.pwa.siteUpdatedOffline);
+      return;
+    }
+    setUpdating(true);
+    setUpdateError(null);
+    try {
+      await resetPwaAndReload();
+    } catch {
+      try {
+        if (updateSwRef.current) {
+          await updateSwRef.current(true);
+          return;
+        }
+      } catch {
+        // fall through to the visible error
+      }
+      setUpdateError(t.pwa.siteUpdatedError);
+      setUpdating(false);
     }
   };
 
@@ -239,8 +311,6 @@ function AppRoutes() {
               element={
                 <Layout
                   offlineReady={offlineReady}
-                  needRefresh={needRefresh}
-                  onUpdateSw={handleUpdateSw}
                   onOpenCookieSettings={() => setBannerOpen(true)}
                   onOpenTutorial={handleOpenTutorial}
                   bannerOpen={bannerOpen && !tutorialOpen}
@@ -286,6 +356,15 @@ function AppRoutes() {
           </Routes>
         </Suspense>
       </RouteErrorBoundary>
+
+      <SiteUpdateBanner
+        open={needRefresh && !updateDismissed}
+        updating={updating}
+        online={isOnline}
+        error={updateError}
+        onUpdate={() => void handleApplyUpdate()}
+        onLater={() => setUpdateDismissed(true)}
+      />
 
       <CookieConsentBanner
         open={bannerOpen && !tutorialOpen}

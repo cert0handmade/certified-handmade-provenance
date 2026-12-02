@@ -10,6 +10,7 @@ import type { CompactSnsLink, CreationMethod, CreatorProfileLink, LicenseId } fr
 import { validateTrustedSnsUrl, validateTrustedWebsiteUrl } from '../../core/security/urlGuard';
 import { supportPlatformLabel } from './supportPlatforms';
 import { inspectAuthorName } from '../../core/security/authorNameGuard';
+import { isHydraShieldEnabled, setHydraShieldEnabled } from '../../core/hydra-shield';
 import { useI18n } from '../../i18n/context';
 import type { GalleryArtworkItem } from '../../types/gallerydeck';
 
@@ -27,6 +28,8 @@ export interface CertifyModalSubmission {
   artworkTitle: string;
   licenseId: LicenseId;
   qrMode: 'in-image' | 'outer-border';
+  /** Opt-in invisible /p/ recovery watermark; only meaningful for in-image QR. */
+  hydraShield?: boolean;
   description?: string;
   website?: string;
   snsLinks?: CompactSnsLink[];
@@ -168,6 +171,7 @@ function InImageQrPlacementModalBody({
   const [qrMode, setQrMode] = useState<'in-image' | 'outer-border'>(
     savedPreset?.qrMode ?? initialQrMode,
   );
+  const [hydraShieldEnabled, setHydraShieldEnabledState] = useState(isHydraShieldEnabled);
   const [qrStyle, setQrStyle] = useState<InImageQrStyle>(
     savedPreset?.qrStyle ?? 'frosted-light',
   );
@@ -762,6 +766,44 @@ function InImageQrPlacementModalBody({
                   <div className="text-[11px] opacity-80 mt-0.5">{t.simple.create.styleOuterDesc}</div>
                 </button>
               </div>
+
+              <label
+                htmlFor="certify-modal-hydra-shield"
+                className={`flex items-start gap-2.5 rounded-xl border p-3 text-xs ${
+                  qrMode === 'in-image'
+                    ? 'border-sky-400/30 bg-sky-500/10 text-sky-100'
+                    : 'border-sky-400/15 bg-[#04142b]/40 text-sky-200/55'
+                }`}
+              >
+                <input
+                  id="certify-modal-hydra-shield"
+                  type="checkbox"
+                  aria-label={isJa ? 'Hydra Shield（任意）' : 'Hydra Shield (optional)'}
+                  data-testid="certify-modal-hydra-shield"
+                  checked={qrMode === 'in-image' && hydraShieldEnabled}
+                  disabled={qrMode !== 'in-image'}
+                  onChange={(event) => {
+                    const enabled = event.target.checked;
+                    setHydraShieldEnabledState(enabled);
+                    setHydraShieldEnabled(enabled);
+                  }}
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded accent-sky-400 disabled:opacity-50"
+                />
+                <span className="min-w-0">
+                  <span className="font-semibold">
+                    {isJa ? 'Hydra Shield（任意）' : 'Hydra Shield (optional)'}
+                  </span>
+                  <span className="mt-1 block text-[11px] leading-relaxed opacity-80">
+                    {qrMode === 'in-image'
+                      ? isJa
+                        ? 'QRが消えても証明URLを復元できる不可視の透かしを入れます。'
+                        : 'Adds an invisible watermark so the proof URL can be recovered if the QR is removed.'
+                      : isJa
+                        ? '「絵の中にQR」を選ぶと使えます。'
+                        : 'Available when “QR inside the artwork” is selected.'}
+                  </span>
+                </span>
+              </label>
             </div>
 
             <div className="flex items-center justify-end gap-2 pt-3 border-t border-sky-400/20">
@@ -800,6 +842,7 @@ function InImageQrPlacementModalBody({
                       artworkTitle: artworkTitle.trim(),
                       licenseId,
                       qrMode: 'outer-border',
+                      hydraShield: false,
                       description: description.trim() || undefined,
                       website: website.trim() || undefined,
                       snsLinks: parseSnsLinks(snsLinksText),
@@ -960,6 +1003,7 @@ function InImageQrPlacementModalBody({
                       artworkTitle: artworkTitle.trim(),
                       licenseId,
                       qrMode: 'in-image',
+                      hydraShield: hydraShieldEnabled,
                       description: description.trim() || undefined,
                       website: website.trim() || undefined,
                       snsLinks: parseSnsLinks(snsLinksText),

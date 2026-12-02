@@ -389,6 +389,7 @@ export function GalleryDeckPage() {
         tags: submission.tags,
         creationMethod: submission.creationMethod,
         qrMode: submission.qrMode,
+        hydraShield: submission.hydraShield,
         inImagePlacement: submission.inImagePlacement,
       });
       const nextCatalog: GalleryDeckCatalog = {

@@ -12,7 +12,6 @@ import {
   HelpCircle,
   KeyRound,
   Mail,
-  RefreshCw,
   Share2,
   ShieldCheck,
   Smartphone,
@@ -32,8 +31,6 @@ import { ThemeToggle } from './ui/ThemeToggle';
 
 interface LayoutProps {
   offlineReady: boolean;
-  needRefresh: boolean;
-  onUpdateSw: () => void;
   onOpenCookieSettings: () => void;
   onOpenTutorial?: () => void;
   bannerOpen?: boolean;
@@ -45,8 +42,6 @@ const SPONSOR_URL = 'https://www.yomiplush.dev/sponsor';
 
 export function Layout({
   offlineReady,
-  needRefresh,
-  onUpdateSw,
   onOpenCookieSettings,
   onOpenTutorial,
   bannerOpen = false,
@@ -366,21 +361,6 @@ export function Layout({
           </div>
         )}
 
-        {needRefresh && (
-          <div className="border-t ga-border ga-status-info px-4 py-2 text-xs sm:text-sm">
-            <div className="mx-auto max-w-5xl flex items-center justify-between gap-3">
-              <span>{t.pwa.updateAvailable}</span>
-              <button
-                type="button"
-                onClick={onUpdateSw}
-                className="inline-flex items-center gap-1.5 rounded-lg ga-btn-primary px-3 py-1.5 text-xs font-semibold min-h-[36px] cursor-pointer"
-              >
-                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{t.pwa.updateButton}</span>
-              </button>
-            </div>
-          </div>
-        )}
       </header>
 
       <main

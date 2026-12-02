@@ -95,6 +95,21 @@
   animation: slideUpFromBottom 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+@keyframes chmUpdateSlideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-120%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-update-slide-down {
+  animation: chmUpdateSlideDown 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 /* Tactile Lightweight Studio Motion */
 @keyframes chmMagicFloat {
   0%,

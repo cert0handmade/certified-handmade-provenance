@@ -20,6 +20,14 @@ export const ja: Translations = {
     onlineReadyBadge: 'オフライン対応済み',
     updateAvailable: '新しいオフライン版が利用可能です。',
     updateButton: '今すぐ更新',
+    siteUpdatedTitle: 'サイトが更新されました',
+    siteUpdatedBody:
+      '最新版を読み込むと、PWAとアセットのキャッシュを初期化します。ギャラリーデッキ・署名鍵・証明は削除されません。',
+    siteUpdatedOffline: 'オフラインです。オンラインに戻ると更新できます。',
+    siteUpdatedButton: '今すぐ更新',
+    siteUpdatedLater: 'あとで',
+    siteUpdatedBusy: '更新中…',
+    siteUpdatedError: '更新できませんでした。再読み込みしてもう一度お試しください。',
     localOnlyPill: '完全ローカル処理・サーバー送信なし',
   },
   consent: {

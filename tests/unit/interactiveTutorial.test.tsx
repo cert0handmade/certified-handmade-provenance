@@ -114,8 +114,6 @@ describe('Interactive 3D Tutorial state, UI, i18n, and re-entry', () => {
       <>
         <Layout
           offlineReady={false}
-          needRefresh={false}
-          onUpdateSw={vi.fn()}
           onOpenCookieSettings={vi.fn()}
           onOpenTutorial={onOpenTutorial}
         />

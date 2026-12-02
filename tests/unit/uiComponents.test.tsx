@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { CheckCircle2 } from 'lucide-react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -15,8 +15,11 @@ import { CompactStatus } from '../../src/components/ui/CompactStatus';
 import { HelpDisclosure } from '../../src/components/ui/HelpDisclosure';
 import { HelpIconButton } from '../../src/components/ui/HelpIconButton';
 import { HydraShieldToggle } from '../../src/components/HydraShieldToggle';
+import { InImageQrPlacementModal } from '../../src/pages/GalleryDeck/InImageQrPlacementModal';
+import { SiteUpdateBanner } from '../../src/components/SiteUpdateBanner';
 import { isHydraShieldEnabled } from '../../src/core/hydra-shield';
 import type { EvidenceVerificationSummary } from '../../src/core/manifest/types';
+import type { GalleryArtworkItem } from '../../src/types/gallerydeck';
 import { I18nProvider } from '../../src/i18n';
 
 afterEach(() => {
@@ -331,5 +334,100 @@ describe('Reusable progressive disclosure UI components', () => {
     expect(disabledToggle.disabled).toBe(true);
     expect(disabledToggle.checked).toBe(true);
     localStorage.clear();
+  });
+
+  it('offers Hydra Shield when certifying a GalleryDeck artwork and only submits it for in-image QR', async () => {
+    localStorage.clear();
+    const item: GalleryArtworkItem = {
+      id: 'item-1',
+      title: 'Gallery Test',
+      authorName: 'Test Artist',
+      createdAt: 1,
+      importedAt: 1,
+      updatedAt: 1,
+      width: 1024,
+      height: 1024,
+      mimeType: 'image/png',
+      fileSizeBytes: 100,
+      thumbnailDataUrl:
+        'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2nXQAAAAASUVORK5CYII=',
+      provenanceStatus: 'unverified',
+      qrMode: 'none',
+      tags: [],
+      collections: [],
+    };
+    const onConfirm = vi.fn().mockResolvedValue(undefined);
+    render(
+      <I18nProvider>
+        <InImageQrPlacementModal
+          open
+          item={item}
+          initialLicenseId="ARR"
+          initialQrMode="in-image"
+          busy={false}
+          error={null}
+          onDismissError={vi.fn()}
+          onCancel={vi.fn()}
+          onConfirm={onConfirm}
+        />
+      </I18nProvider>,
+    );
+
+    const hydra = screen.getByTestId('certify-modal-hydra-shield') as HTMLInputElement;
+    expect(hydra.disabled).toBe(false);
+    expect(hydra.checked).toBe(false);
+    fireEvent.click(hydra);
+    expect(hydra.checked).toBe(true);
+    expect(localStorage.getItem('chm_hydra_shield_v1')).toBe('1');
+
+    fireEvent.click(screen.getByTestId('certify-modal-qrmode-outer-border'));
+    expect((screen.getByTestId('certify-modal-hydra-shield') as HTMLInputElement).disabled).toBe(true);
+    fireEvent.click(screen.getByTestId('certify-modal-confirm-outer-btn'));
+    await waitFor(() => expect(onConfirm).toHaveBeenCalledTimes(1));
+    expect(onConfirm.mock.calls[0]![0]).toMatchObject({ qrMode: 'outer-border', hydraShield: false });
+
+    fireEvent.click(screen.getByTestId('certify-modal-qrmode-in-image'));
+    fireEvent.click(screen.getByTestId('certify-modal-next-placement-btn'));
+    fireEvent.click(screen.getByTestId('qr-placement-confirm-btn'));
+    await waitFor(() => expect(onConfirm).toHaveBeenCalledTimes(2));
+    expect(onConfirm.mock.calls[1]![0]).toMatchObject({ qrMode: 'in-image', hydraShield: true });
+    localStorage.clear();
+  });
+
+  it('renders the slide-down site update layer and wires update/later actions', () => {
+    const onUpdate = vi.fn();
+    const onLater = vi.fn();
+    const view = render(
+      <I18nProvider>
+        <SiteUpdateBanner
+          open
+          updating={false}
+          online
+          error={null}
+          onUpdate={onUpdate}
+          onLater={onLater}
+        />
+      </I18nProvider>,
+    );
+
+    expect(screen.getByTestId('site-update-banner')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('site-update-now'));
+    expect(onUpdate).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByTestId('site-update-later'));
+    expect(onLater).toHaveBeenCalledTimes(1);
+
+    view.rerender(
+      <I18nProvider>
+        <SiteUpdateBanner
+          open
+          updating={false}
+          online={false}
+          error={null}
+          onUpdate={onUpdate}
+          onLater={onLater}
+        />
+      </I18nProvider>,
+    );
+    expect((screen.getByTestId('site-update-now') as HTMLButtonElement).disabled).toBe(true);
   });
 });
