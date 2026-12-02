@@ -16,9 +16,13 @@ describe('SEO, JSON-LD, OGP & AEO (llms.txt) assets', () => {
     expect(indexHtml).toContain('hreflang="zh-TW"');
     expect(indexHtml).toContain('hreflang="ko"');
 
-    // OGP & Twitter Card
+    // Canonical, robots, OGP & Twitter Card
+    expect(indexHtml).toContain('rel="canonical" href="https://www.certified-handmade.com/"');
+    expect(indexHtml).toContain('name="robots" content="index, follow');
+    expect(indexHtml).toContain('property="og:site_name" content="Certified Handmade | 手描き証明"');
     expect(indexHtml).toContain('property="og:image" content="https://www.certified-handmade.com/og-image.png"');
     expect(indexHtml).toContain('name="twitter:card" content="summary_large_image"');
+    expect(indexHtml).toContain('name="twitter:site" content="@cert_handmade"');
     expect(indexHtml).toContain('name="twitter:image" content="https://www.certified-handmade.com/og-image.png"');
 
     // JSON-LD structured data
@@ -27,10 +31,33 @@ describe('SEO, JSON-LD, OGP & AEO (llms.txt) assets', () => {
     );
     expect(jsonLdMatch).not.toBeNull();
     const parsed = JSON.parse(jsonLdMatch![1]);
-    const types = parsed['@graph'].map((node: { '@type': string }) => node['@type']);
+    const types = parsed['@graph'].flatMap((node: { '@type': string | string[] }) =>
+      Array.isArray(node['@type']) ? node['@type'] : [node['@type']],
+    );
+    expect(types).toContain('Organization');
+    expect(types).toContain('WebSite');
+    expect(types).toContain('WebApplication');
     expect(types).toContain('SoftwareApplication');
     expect(types).toContain('FAQPage');
     expect(types).toContain('HowTo');
+
+    const sameAs = parsed['@graph'].flatMap(
+      (node: { sameAs?: string[] }) => node.sameAs ?? [],
+    );
+    for (const officialUrl of [
+      'https://gravatar.com/cert0handmade',
+      'https://x.com/cert_handmade',
+      'https://bsky.app/profile/certified-handmade.com',
+      'https://www.instagram.com/cert_handmade/',
+      'https://note.com/cert_handmade',
+      'https://www.youtube.com/@cert_handmade',
+      'https://www.pinterest.com/cert_handmade/',
+      'https://www.tiktok.com/@cert_handmade',
+      'https://www.tumblr.com/cert0handmade',
+      'https://www.facebook.com/profile.php?id=61597346931012',
+    ]) {
+      expect(sameAs).toContain(officialUrl);
+    }
   });
 
   it('provides public/llms.txt, public/llms-full.txt, and public/og-image.png', () => {

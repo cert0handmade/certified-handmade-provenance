@@ -26,6 +26,7 @@ import { LOCALE_OPTIONS, useI18n } from '../i18n/context';
 import type { Locale } from '../i18n/context';
 import { useAppPreferences } from './useAppPreferences';
 import { ContactDialog } from './contact/ContactDialog';
+import { OfficialLinks } from './OfficialLinks';
 import { ModeToggle } from './ui/ModeToggle';
 import { ThemeToggle } from './ui/ThemeToggle';
 
@@ -464,18 +465,21 @@ export function Layout({
               <Heart className="h-3.5 w-3.5 fill-rose-400/30" aria-hidden="true" />
               <span>Sponsor</span>
             </a>
-            <button
-              type="button"
-              onClick={() => setContactOpen(true)}
-              data-testid="footer-contact-btn"
-              aria-label={t.contact.navLabel}
-              aria-haspopup="dialog"
-              aria-expanded={contactOpen}
-              title={t.contact.navLabel}
-              className="chm-contact-glow inline-flex h-7 w-7 items-center justify-center rounded-lg hover:bg-[var(--ga-accent-soft)] transition-colors cursor-pointer shrink-0"
-            >
-              <Mail className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
-            </button>
+            <span className="inline-flex shrink-0 items-center gap-1">
+              <OfficialLinks />
+              <button
+                type="button"
+                onClick={() => setContactOpen(true)}
+                data-testid="footer-contact-btn"
+                aria-label={t.contact.navLabel}
+                aria-haspopup="dialog"
+                aria-expanded={contactOpen}
+                title={t.contact.navLabel}
+                className="chm-contact-glow inline-flex h-7 w-7 items-center justify-center rounded-lg hover:bg-[var(--ga-accent-soft)] transition-colors cursor-pointer shrink-0"
+              >
+                <Mail className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+              </button>
+            </span>
           </nav>
         </div>
       </footer>

@@ -6,6 +6,9 @@ import type { Locale } from '../i18n/context';
 import type { SeoPageMeta } from '../i18n/seo';
 
 const SITE_ORIGIN = 'https://www.certified-handmade.com';
+const SITE_NAME = 'Certified Handmade | 手描き証明';
+const TWITTER_HANDLE = '@cert_handmade';
+const ROBOTS_CONTENT = 'index, follow, max-image-preview:large, max-snippet:-1';
 
 const OG_LOCALE_MAP: Record<Locale, string> = {
   en: 'en_US',
@@ -134,17 +137,23 @@ export function SeoHead() {
 
     upsertMeta('name', 'description', meta.description);
     upsertMeta('name', 'keywords', meta.keywords);
+    upsertMeta('name', 'robots', ROBOTS_CONTENT);
 
     upsertLink('canonical', canonicalUrl);
     upsertLink('alternate', `${SITE_ORIGIN}${canonicalPath}`, 'x-default');
     upsertLink('alternate', `${SITE_ORIGIN}${canonicalPath}?hl=en`, 'en');
     upsertLink('alternate', `${SITE_ORIGIN}${canonicalPath}?hl=ja`, 'ja');
 
+    upsertMeta('property', 'og:type', 'website');
+    upsertMeta('property', 'og:site_name', SITE_NAME);
     upsertMeta('property', 'og:title', meta.title);
     upsertMeta('property', 'og:description', meta.description);
     upsertMeta('property', 'og:url', canonicalUrl);
     upsertMeta('property', 'og:locale', OG_LOCALE_MAP[locale] ?? 'en_US');
 
+    upsertMeta('name', 'twitter:card', 'summary_large_image');
+    upsertMeta('name', 'twitter:site', TWITTER_HANDLE);
+    upsertMeta('name', 'twitter:creator', TWITTER_HANDLE);
     upsertMeta('name', 'twitter:title', meta.title);
     upsertMeta('name', 'twitter:description', meta.description);
   }, [pathname, search, hash, locale, t]);
