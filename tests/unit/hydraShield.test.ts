@@ -50,6 +50,24 @@ function makeFlatRaster(width = 400, height = 300): CanonicalRaster {
   return { width, height, data };
 }
 
+function makeSmoothGrayscaleRaster(width = 420, height = 420): CanonicalRaster {
+  const data = new Uint8Array(width * height * 4);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4;
+      const v = Math.round(
+        188 + 24 * Math.sin(x / 47) + 18 * Math.cos(y / 39) + 9 * Math.sin((x + y) / 19),
+      );
+      const clipped = Math.max(0, Math.min(255, v));
+      data[i] = clipped;
+      data[i + 1] = clipped;
+      data[i + 2] = clipped;
+      data[i + 3] = 255;
+    }
+  }
+  return { width, height, data };
+}
+
 function cropRaster(raster: CanonicalRaster, left: number, top: number): CanonicalRaster {
   const width = raster.width - left;
   const height = raster.height - top;
@@ -179,6 +197,17 @@ describe('Hydra Shield invisible watermark', () => {
     const largerCrop = extractHydraShield(cropRaster(embedded, 11, 12));
     expectKeyEqual(largerCrop?.key, key);
     expect(largerCrop?.offset).toEqual({ x: 5, y: 4 });
+  });
+
+  it('recovers from smooth low-texture grayscale artwork', () => {
+    const original = makeSmoothGrayscaleRaster();
+    const key = generateHydraShieldKey();
+    const embedded = embedHydraShield(original, key);
+
+    expect(embedded.psnr).toBeGreaterThan(40);
+    const extracted = extractHydraShield(embedded.raster);
+    expectKeyEqual(extracted?.key, key);
+    expect(extracted?.confidence).toBeGreaterThan(0.9);
   });
 
   it('remains invisible and recoverable on flat illustration colours', () => {
