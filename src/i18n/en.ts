@@ -383,13 +383,15 @@ export const en = {
     modeBadge: 'WATERMARK',
     createdTitle: 'Hydra Shield certificate created',
     createdBody:
-      'No QR was burned into this image. To verify it, open /verify, enable Hydra Shield recovery under the image drop zone, and upload this PNG. Keep the original file; screenshots and strong recompression can destroy the watermark.',
+      'No QR was burned into this image. To verify it, open /verify, enable Hydra Shield recovery under the image drop zone, and upload this PNG. Keep the original file; dHash/pHash mirrors also try to recover the proof after ordinary SNS resizing or recompression.',
     toggleHint:
       'Embeds only a 16-byte recovery key in image pixels before hashing, then reuses the existing /p/ proof link. Requires online QR mode. Off by default.',
     verifyLabel: 'Recover Hydra Shield watermark when no QR is readable',
     verifyHint:
       'Reads the existing /p/ proof lookup from the invisible watermark. Only certificates issued with Hydra Shield enabled carry it.',
     recoveredNote: 'Proof URL recovered from the Hydra Shield watermark',
+    recoveredPerceptualNote:
+      'Proof URL recovered from a Hydra Shield perceptual-hash mirror (the image was likely recompressed or resized)',
   },
   docs: {
     title: 'Documentation & Technical Overview',

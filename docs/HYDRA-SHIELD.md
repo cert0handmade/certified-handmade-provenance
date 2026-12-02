@@ -111,7 +111,32 @@ votes by slot, then tries all 192 cyclic rotations. A `16 × 12` block region (1
 contains every payload bit at least once; larger artwork receives many redundant votes per
 bit. Non-multiple-of-8 crops are handled by searching the eight pixel alignments on each axis.
 
-### 4.3 Recovery
+### 4.3 SNS-resilient perceptual mirrors
+
+A pixel watermark is fragile to a screenshot, uniform resize, or strong JPEG
+recompression. Hydra-only issuance therefore also publishes **two extra copies
+of the same signed proof** under keys derived from the image's 64-bit dHash and
+pHash:
+
+```text
+key = SHA-256("CHM-HYDRA-PERCEPTUAL-v1:" + 16-hex-char hash)[0..15]
+lookup = SHA-256("CHM-ONLINE-LOOKUP-v2:" + base64url(key))
+```
+
+The dHash/pHash of this artwork are stable under ordinary SNS downscaling and
+JPEG quality ~75–85 in testing. The verifier tries, in order:
+
+1. the exact pixel-watermark key,
+2. the dHash-derived mirror,
+3. the pHash-derived mirror.
+
+The first candidate whose proof passes the Ed25519 signature check is used. The
+derived keys are public by design (anyone with the image can compute them), so
+they add no new trust: the proof must still carry a valid signature. A resized
+or recompressed image will normally show `Mismatched` for the canonical pixel
+hash while still recovering the proof URL; that is the correct, honest result.
+
+### 4.4 Recovery
 
 ```text
 signed PNG / re-encoded image
@@ -195,6 +220,9 @@ await verifyImageWithEmbeddedQr({
 });
 ```
 
+The Hydra-only result also exposes `hydraFallbacksPublished`, the number of
+perceptual-hash mirrors that were accepted by relays.
+
 Preference storage: `sessionStorage['chm_hydra_shield_v1']`, default absent/`0` = off. It is
 session-scoped on purpose: a new tab/browser session starts off, and the previous
 persistent localStorage opt-in is cleared automatically.
@@ -208,7 +236,7 @@ Create and GalleryDeck expose Hydra as a third issuance mode. Verify exposes the
 | --- | --- |
 | **Separate QR-less mode** | Hydra Shield is its own issuance choice, not a QR variant. It burns no QR, so there is no visible QR fallback if the watermark is lost. Outer-frame Protocol `v1` remains a separate mode. |
 | **Online `/p/` only** | Offline Base45, `/N/<event-id>`, and portable `.chproof.json` proofs have no decryption key in the URL to embed. `/N/` event IDs also depend on the proof hash, which would be circular. |
-| **Recompression** | Tested against lossless PNG, mild pixel noise, and small crops. Aggressive JPEG (quality ≲ 50–60), heavy resizing, screenshots with overlays, or re-watermarking can destroy the payload. It is best-effort, not a guarantee. |
+| **Recompression & resizing** | The pixel watermark survives lossless PNG, mild noise, and JPEG quality ~85. The dHash/pHash mirrors extend this to uniform SNS resizing and moderate JPEG recompression. Very strong JPEG (quality ≲ 60), arbitrary crops, overlays, or heavy color edits can still defeat all three candidates. |
 | **Geometry** | Needs at least one opaque 8×8 block per payload bit and enough `16 × 12` block coverage. Very small, extremely narrow, or mostly transparent images are rejected with a capacity error. Legacy combined calls skip the QR mask, which removes redundant votes; very large masks can make recovery unreliable. |
 | **Anyone with the image can recover the key** | The watermark is a recovery pointer, not access control. The encrypted `/p/` transport hides proof bytes from casual relay scanners; it does not hide them from someone who possesses the artwork. |
 | **Not DRM** | Hydra Shield does not prevent copying, AI training, or redistribution. It helps an honest verifier find the signed proof after the QR is gone. |
@@ -225,6 +253,7 @@ Create and GalleryDeck expose Hydra as a third issuance mode. Verify exposes the
   - capacity rejection, URL reconstruction, opt-in preference.
 - `tests/integration/hydraShieldFlow.test.ts`
   - issue a QR-less Hydra certificate, confirm no QR is present, and verify the full-raster hash,
+  - resize the certificate by 70% and recover the proof through the dHash/pHash mirror,
   - sign in-image with Hydra Shield, verify the canonical hash covers watermarked pixels,
   - recover the exact URL key from the published raster,
   - destroy the visible QR and verify through the watermark,

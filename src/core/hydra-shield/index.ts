@@ -24,5 +24,13 @@ export type {
   HydraShieldEmbedResult,
   HydraShieldExtractResult,
 } from './watermark';
-export { recoverHydraShieldProofUrl } from './recover';
-export type { HydraShieldRecovery } from './recover';
+export {
+  recoverHydraShieldProofCandidates,
+  recoverHydraShieldProofUrl,
+} from './recover';
+export {
+  deriveHydraPerceptualKey,
+  hydraPerceptualCandidates,
+} from './fallback';
+export type { HydraPerceptualCandidate, HydraPerceptualMethod } from './fallback';
+export type { HydraProofCandidate, HydraRecoveryMethod, HydraShieldRecovery } from './recover';

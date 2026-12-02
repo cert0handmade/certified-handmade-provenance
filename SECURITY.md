@@ -81,6 +81,10 @@ QR, and uses a Protocol `v2`/`v3` certificate:
   different lookup, which must still verify cryptographically.
 - Hydra-only mode has no visible QR. The recovery toggle and the original PNG are the
   intended verification route.
+- Hydra-only issuance publishes additional dHash/pHash-derived proof lookups so ordinary
+  SNS resizing/recompression can still find the proof. These keys are derivable from the
+  image (public by design); the Ed25519 signature and canonical pixel-hash comparison still
+  decide whether the proof applies, and resized images correctly report a hash mismatch.
 - **Honest limits:** Hydra Shield is a QR-less mode and requires an online `/p/` proof. It is
   best-effort against PNG re-saving, mild noise, and small crops; aggressive JPEG, resizing,
   overlays, or deliberate re-watermarking can destroy the watermark and leave no visible QR

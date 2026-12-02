@@ -243,7 +243,12 @@ class ImageWorkerClient {
     raster: CanonicalRaster;
     verification: VerificationResult;
     perceptualHashes?: PerceptualHashes;
-    hydraShield?: { recovered: boolean; confidence: number; offset: { x: number; y: number } } | null;
+    hydraShield?: {
+      recovered: boolean;
+      method?: 'watermark' | 'dhash' | 'phash';
+      confidence: number;
+      offset: { x: number; y: number };
+    } | null;
   }> {
     if (params.lookupTrustedKey || params.lookupKeyNotices) {
       onProgress?.(25, 'decoding');

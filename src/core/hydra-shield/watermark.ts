@@ -188,28 +188,46 @@ function embedBit(
   bit: number,
   pairIndex: number,
 ): { squaredError: number; channels: number } {
-  const luma = new Float64Array(BLOCK_PIXELS);
-  readBlockLuma(raster, bx, by, luma);
-  const coeff = new Float64Array(BLOCK_PIXELS);
-  forwardDct8(luma, coeff);
-
+  let squaredError = 0;
+  let channels = 0;
   const [u, v] = COEFF_PAIRS[pairIndex]!;
   const a = v * BLOCK + u;
   const b = u * BLOCK + v;
-  const diff = coeff[a]! - coeff[b]!;
-  const bin = Math.round(diff / QIM_STEP);
-  if (qimParity(bin) !== bit) {
-    const up = bin + 1;
-    const down = bin - 1;
-    const next = Math.abs(diff - up * QIM_STEP) <= Math.abs(diff - down * QIM_STEP) ? up : down;
-    const adjustment = (next * QIM_STEP - diff) / 2;
-    coeff[a] = coeff[a]! + adjustment;
-    coeff[b] = coeff[b]! - adjustment;
+
+  // Pixel rounding/clamping can flip the quantisation parity for smooth or
+  // nearly white blocks. Re-embed against the actual pixels until the block
+  // really reads back as the requested bit (bounded to avoid visible banding).
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const luma = new Float64Array(BLOCK_PIXELS);
+    readBlockLuma(raster, bx, by, luma);
+    const coeff = new Float64Array(BLOCK_PIXELS);
+    forwardDct8(luma, coeff);
+    const diff = coeff[a]! - coeff[b]!;
+    const bin = Math.round(diff / QIM_STEP);
+    if (qimParity(bin) !== bit) {
+      const up = bin + 1;
+      const down = bin - 1;
+      const next = Math.abs(diff - up * QIM_STEP) <= Math.abs(diff - down * QIM_STEP) ? up : down;
+      const adjustment = (next * QIM_STEP - diff) / 2;
+      coeff[a] = coeff[a]! + adjustment;
+      coeff[b] = coeff[b]! - adjustment;
+    }
+
+    const spatial = new Float64Array(BLOCK_PIXELS);
+    inverseDct8(coeff, spatial);
+    const result = writeBlockDelta(raster, bx, by, luma, spatial);
+    squaredError += result.squaredError;
+    channels += result.channels;
+
+    const checkLuma = new Float64Array(BLOCK_PIXELS);
+    readBlockLuma(raster, bx, by, checkLuma);
+    const checkCoeff = new Float64Array(BLOCK_PIXELS);
+    forwardDct8(checkLuma, checkCoeff);
+    const checkDiff = checkCoeff[a]! - checkCoeff[b]!;
+    if (qimParity(Math.round(checkDiff / QIM_STEP)) === bit) break;
   }
 
-  const spatial = new Float64Array(BLOCK_PIXELS);
-  inverseDct8(coeff, spatial);
-  return writeBlockDelta(raster, bx, by, luma, spatial);
+  return { squaredError, channels };
 }
 
 interface ScoreCollection {

@@ -43,6 +43,21 @@ function makeTexturedRaster(width = 480, height = 360): CanonicalRaster {
   return { width, height, data };
 }
 
+function resizeRaster(raster: CanonicalRaster, scale: number): CanonicalRaster {
+  const width = Math.max(1, Math.round(raster.width * scale));
+  const height = Math.max(1, Math.round(raster.height * scale));
+  const data = new Uint8Array(width * height * 4);
+  for (let y = 0; y < height; y++) {
+    const sy = Math.min(raster.height - 1, Math.floor((y / height) * raster.height));
+    for (let x = 0; x < width; x++) {
+      const sx = Math.min(raster.width - 1, Math.floor((x / width) * raster.width));
+      const si = (sy * raster.width + sx) * 4;
+      data.set(raster.data.subarray(si, si + 4), (y * width + x) * 4);
+    }
+  }
+  return { width, height, data };
+}
+
 async function makeTestAuthorKey(seedHex: string): Promise<AuthorKeyRecord> {
   const seed32 = hexToBytes(seedHex);
   const publicKey = derivePublicKeyFromSeed(seed32);
@@ -317,4 +332,40 @@ describe('Hydra Shield end-to-end flow', () => {
     expect(verified.verification.integrityStatus).toBe('matched');
     expect(verified.verification.matchedMode).toBe('full-artwork');
   }, 30_000);
+
+  it('recovers the proof URL from a resized Hydra image via perceptual fallback', async () => {
+    vi.stubGlobal('WebSocket', RelaySocket);
+    const authorKey = await makeTestAuthorKey(
+      '9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60',
+    );
+    const artwork = makeTexturedRaster();
+
+    const signed = await createHydraShieldArtworkPng({
+      artworkRaster: artwork,
+      authorKey,
+      passphraseIfEncrypted: 'test-passphrase-123',
+      authorName: 'SNS Artist',
+      artworkTitle: 'Resized by a Social Platform',
+      license: {
+        licenseId: 'ARR',
+        commercialUse: 'disallow',
+        redistribution: 'disallow',
+        aiTraining: 'disallow',
+      },
+      issuedAt: 1795500000,
+    });
+    expect(signed.hydraFallbacksPublished).toBeGreaterThan(0);
+
+    // Simulate a uniform SNS downscale. The pixel watermark is expected to fail,
+    // but at least one perceptual-hash mirror should still resolve.
+    const resized = resizeRaster(signed.raster, 0.7);
+    const verified = await verifyImageWithEmbeddedQr({
+      fileOrBytes: encodeCanonicalRgba8ToPng(resized),
+      hydraShield: true,
+      lookupTrustedKey: async () => undefined,
+    });
+    expect(verified.qrStrategy).toMatch(/hydra-shield-(dhash|phash)-fallback/);
+    expect(verified.verification.signatureStatus).toBe('valid');
+    expect(verified.hydraShield?.method).toMatch(/^(dhash|phash)$/);
+  }, 45_000);
 });

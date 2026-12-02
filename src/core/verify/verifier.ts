@@ -1,7 +1,8 @@
 import { fetchOnlineProof } from '../nostr/proofRelay';
 import { resolveOnlineProofFallbackBytes } from '../decentralized-fallback';
 import { ONLINE_PROOF_BASE } from '../nostr/onlineProof';
-import { recoverHydraShieldProofUrl } from '../hydra-shield';
+import { recoverHydraShieldProofCandidates } from '../hydra-shield';
+import type { HydraRecoveryMethod } from '../hydra-shield';
 import { computePublicKeyFingerprint, verifyEd25519Signature } from '../crypto/ed25519';
 import { bytesToHex, constantTimeEqual } from '../crypto/sha256';
 import {
@@ -301,6 +302,7 @@ export async function verifyImageWithEmbeddedQr(params: {
   verification: VerificationResult;
   hydraShield?: {
     recovered: boolean;
+    method: HydraRecoveryMethod;
     confidence: number;
     offset: { x: number; y: number };
   } | null;
@@ -310,28 +312,84 @@ export async function verifyImageWithEmbeddedQr(params: {
   let proofInput: string;
   let qrStrategy: string;
   let hydraShield:
-    | { recovered: boolean; confidence: number; offset: { x: number; y: number } }
+    | {
+        recovered: boolean;
+        method: HydraRecoveryMethod;
+        confidence: number;
+        offset: { x: number; y: number };
+      }
     | null = null;
 
   if (qr) {
     proofInput = qr.rawText;
     qrStrategy = qr.strategy;
   } else if (params.hydraShield) {
-    const recovered = recoverHydraShieldProofUrl(raster);
-    if (!recovered) {
+    const candidates = recoverHydraShieldProofCandidates(raster);
+    if (candidates.length === 0) {
       throw new Error(
         'No readable Certified Handmade QR code or Hydra Shield watermark found in this image. Use the original Certified Handmade export, or open the proof link (#proof=...) or .chproof.json.',
       );
     }
-    proofInput = recovered.proofUrl;
-    qrStrategy = 'hydra-shield-watermark';
+
+    let accepted:
+      | { candidate: (typeof candidates)[number]; verification: Awaited<ReturnType<typeof verifyProofAndArtwork>> }
+      | null = null;
+    let lastError: unknown = null;
+    for (const candidate of candidates) {
+      try {
+        const verification = await verifyProofAndArtwork({
+          proofInput: candidate.proofUrl,
+          artworkRaster: raster,
+          lookupTrustedKey: params.lookupTrustedKey,
+          lookupKeyNotices: params.lookupKeyNotices,
+        });
+        if (verification.signatureStatus === 'valid') {
+          accepted = { candidate, verification };
+          break;
+        }
+        accepted ??= { candidate, verification };
+      } catch (error) {
+        lastError = error;
+      } finally {
+        candidate.key.fill(0);
+      }
+    }
+
+    if (!accepted) {
+      const detail = lastError instanceof Error ? ` (${lastError.message})` : '';
+      throw new Error(
+        `No readable Certified Handmade QR code or Hydra Shield watermark/proof was found in this image. Use the original Certified Handmade export, or open the proof link (#proof=...) or .chproof.json.${detail}`,
+      );
+    }
+
+    const { candidate, verification } = accepted;
+    proofInput = candidate.proofUrl;
+    qrStrategy =
+      candidate.method === 'watermark'
+        ? 'hydra-shield-watermark'
+        : `hydra-shield-${candidate.method}-fallback`;
     hydraShield = {
       recovered: true,
-      confidence: recovered.confidence,
-      offset: recovered.offset,
+      method: candidate.method,
+      confidence: candidate.confidence,
+      offset: candidate.offset,
     };
-    // The URL already carries the key; do not keep a second copy longer than needed.
-    recovered.key.fill(0);
+    if (candidate.method !== 'watermark') {
+      verification.warnings.push(
+        'Proof URL was recovered from a perceptual-hash mirror. The image was likely recompressed or resized by a social platform, so its canonical pixel hash may not match the original.',
+      );
+    }
+
+    return {
+      qrRawText: proofInput,
+      qrStrategy,
+      imageWidth: raster.width,
+      imageHeight: raster.height,
+      sourceFormat,
+      raster,
+      verification,
+      hydraShield,
+    };
   } else {
     throw new Error('No readable Certified Handmade QR code found in this image.');
   }

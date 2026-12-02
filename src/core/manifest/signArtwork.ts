@@ -18,9 +18,14 @@ import {
   formatUuidHex,
   generateArtworkId,
 } from './cborCodec';
-import { publishOnlineProof, publishOnlineProofWithKey, publishProofToNostrRelays } from '../nostr/proofRelay';
+import {
+  publishOnlineProof,
+  publishOnlineProofFallbacks,
+  publishOnlineProofWithKey,
+  publishProofToNostrRelays,
+} from '../nostr/proofRelay';
 import { buildCompactBase45ProofUrl, buildProofUrl } from './proofUrl';
-import { embedHydraShield, generateHydraShieldKey } from '../hydra-shield';
+import { embedHydraShield, generateHydraShieldKey, hydraPerceptualCandidates } from '../hydra-shield';
 import {
   DEFAULT_VERIFY_BASE_URL,
   PROTOCOL_VERSION,
@@ -95,6 +100,8 @@ export interface HydraShieldSignedArtworkResult {
   ipfsCid?: string;
   hydraShieldApplied: boolean;
   hydraShieldPsnr?: number;
+  /** Number of SNS-resilient perceptual-hash proof mirrors published. */
+  hydraFallbacksPublished?: number;
 }
 
 function shouldUseV3(
@@ -624,6 +631,7 @@ export async function createHydraShieldArtworkPng(
     throw error;
   }
 
+  const perceptualCandidates = hydraPerceptualCandidates(raster);
   const region: ArtworkRegion = [0, 0, raster.width, raster.height];
   const sha256 = await hashCanonicalRaster(raster);
   const artworkId = generateArtworkId();
@@ -645,14 +653,22 @@ export async function createHydraShieldArtworkPng(
   let proofBytes: Uint8Array;
   let proofUrl: string;
   let signature: Uint8Array;
+  let hydraFallbacksPublished: number;
   try {
     const payloadBytes = encodeUnsignedPayload(unsignedManifest);
     const signingMessage = buildSigningMessage(payloadBytes, effectiveVersion);
     signature = await signWithAuthorKey(authorKey, signingMessage, passphraseIfEncrypted);
     proofBytes = encodeSignedProofEnvelope(payloadBytes, signature, effectiveVersion);
     proofUrl = await publishOnlineProofWithKey(proofBytes, key);
+    // Best-effort mirrors under perceptual-hash lookups so SNS recompression or
+    // uniform resizing can still recover the existing proof URL.
+    hydraFallbacksPublished = await publishOnlineProofFallbacks(
+      proofBytes,
+      perceptualCandidates.map((candidate) => candidate.key),
+    );
   } finally {
     key.fill(0);
+    for (const candidate of perceptualCandidates) candidate.key.fill(0);
   }
 
   const pngBytes = encodeCanonicalRgba8ToPng(raster, {
@@ -674,5 +690,6 @@ export async function createHydraShieldArtworkPng(
     proofUrl,
     hydraShieldApplied: true,
     hydraShieldPsnr,
+    hydraFallbacksPublished,
   };
 }

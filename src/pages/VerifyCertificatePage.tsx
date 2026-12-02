@@ -529,7 +529,7 @@ export function VerifyCertificatePage() {
           setProofInput(res.qrRawText);
           setQrInfoNote(
             res.hydraShield?.recovered
-              ? `${t.hydraShield.recoveredNote} · ${res.imageWidth}×${res.imageHeight} px (${res.sourceFormat})`
+              ? `${res.hydraShield.method === 'watermark' ? t.hydraShield.recoveredNote : t.hydraShield.recoveredPerceptualNote} · ${res.imageWidth}×${res.imageHeight} px (${res.sourceFormat})`
               : `QR decoded (${res.qrStrategy}) · ${res.imageWidth}×${res.imageHeight} px (${res.sourceFormat})`,
           );
           setResult(res.verification);
@@ -555,7 +555,7 @@ export function VerifyCertificatePage() {
         }
       });
     },
-    [evidenceInputRaw, locale, recordLog, runEvidenceVerification, suppliedEvidenceFiles, t.hydraShield.recoveredNote, triggerScannerSweep],
+    [evidenceInputRaw, locale, recordLog, runEvidenceVerification, suppliedEvidenceFiles, t.hydraShield.recoveredNote, t.hydraShield.recoveredPerceptualNote, triggerScannerSweep],
   );
 
   const handleLoadSampleArtwork = useCallback(async () => {

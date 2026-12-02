@@ -345,6 +345,22 @@ export async function publishOnlineProofWithKey(
   return url;
 }
 
+/**
+ * Best-effort SNS-resilient mirrors: publishes the same signed proof under
+ * additional caller-derived keys (dHash / pHash lookups). Failures are
+ * tolerated because the primary key/watermark copy is still authoritative.
+ */
+export async function publishOnlineProofFallbacks(
+  proof: Uint8Array,
+  keys: readonly Uint8Array[],
+  relays: readonly string[] = NOSTR_PROOF_RELAYS,
+): Promise<number> {
+  const results = await Promise.allSettled(
+    keys.map((key) => publishOnlineProofWithKey(proof, key, relays)),
+  );
+  return results.filter((result) => result.status === 'fulfilled').length;
+}
+
 export async function fetchOnlineProof(
   input: string,
   relays: readonly string[] = NOSTR_PROOF_RELAYS,
