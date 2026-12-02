@@ -1991,6 +1991,12 @@ export function CreateCertificatePage() {
                 </button>
               </div>
 
+              <HydraShieldToggle
+                variant="simple"
+                disabled={qrMode !== 'in-image'}
+                className="mt-1"
+              />
+
               {artworkRaster && qrMode === 'outer-frame' && (
                 <div
                   data-testid="create-outer-live-preview"

@@ -368,6 +368,10 @@ export const ja: Translations = {
   },
   hydraShield: {
     toggleLabel: 'Hydra Shield 不可視リカバリー透かし（実験的）',
+    simpleLabel: 'Hydra Shield（任意）',
+    simpleHint:
+      'QRが消えても証明URLを復元できる不可視の透かしを入れます。「絵の中にQR」のときに使えます。',
+    simpleOuterHint: '「絵の中にQR」を選ぶと使えます。',
     toggleHint:
       'ハッシュ計算前に16バイトのリカバリーキーだけを画像ピクセルへ埋め込み、既存の /p/ 証明リンクを再利用します。オンラインQRモードが必要です。既定では無効です。',
     verifyLabel: 'QRが読めない場合にHydra Shield透かしを復元する',

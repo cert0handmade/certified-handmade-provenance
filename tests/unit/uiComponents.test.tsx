@@ -14,6 +14,8 @@ import { AdvancedSettings } from '../../src/components/ui/AdvancedSettings';
 import { CompactStatus } from '../../src/components/ui/CompactStatus';
 import { HelpDisclosure } from '../../src/components/ui/HelpDisclosure';
 import { HelpIconButton } from '../../src/components/ui/HelpIconButton';
+import { HydraShieldToggle } from '../../src/components/HydraShieldToggle';
+import { isHydraShieldEnabled } from '../../src/core/hydra-shield';
 import type { EvidenceVerificationSummary } from '../../src/core/manifest/types';
 import { I18nProvider } from '../../src/i18n';
 
@@ -300,5 +302,34 @@ describe('Reusable progressive disclosure UI components', () => {
       target: { value: 'strong-passphrase-2026' },
     });
     expect(exportBtn.disabled).toBe(false);
+  });
+
+  it('exposes Hydra Shield as an optional simple-mode control and disables it for the outer frame', () => {
+    localStorage.clear();
+    const view = render(
+      <I18nProvider>
+        <HydraShieldToggle variant="simple" />
+      </I18nProvider>,
+    );
+
+    const toggle = screen.getByTestId('hydra-shield-simple-toggle') as HTMLInputElement;
+    expect(toggle.checked).toBe(false);
+    fireEvent.click(toggle);
+    expect(toggle.checked).toBe(true);
+    expect(localStorage.getItem('chm_hydra_shield_v1')).toBe('1');
+
+    view.unmount();
+    localStorage.setItem('chm_hydra_shield_v1', '1');
+    expect(localStorage.getItem('chm_hydra_shield_v1')).toBe('1');
+    expect(isHydraShieldEnabled()).toBe(true);
+    render(
+      <I18nProvider>
+        <HydraShieldToggle variant="simple" disabled />
+      </I18nProvider>,
+    );
+    const disabledToggle = screen.getByTestId('hydra-shield-simple-toggle') as HTMLInputElement;
+    expect(disabledToggle.disabled).toBe(true);
+    expect(disabledToggle.checked).toBe(true);
+    localStorage.clear();
   });
 });
