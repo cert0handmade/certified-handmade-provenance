@@ -24,6 +24,12 @@ describe('toFriendlyError (artist-centered plain language error mapping)', () =>
         'en',
       ).title,
     ).toContain('QR');
+    const hydra = toFriendlyError(
+      new Error('No readable Certified Handmade QR code or Hydra Shield watermark found in this image.'),
+      'ja',
+    );
+    expect(hydra.title).toContain('Hydra Shield');
+    expect(hydra.nextAction).toContain('#proof=');
     expect(toFriendlyError(new Error('Google OAuth popup closed by user'), 'en').title).toContain('Google Drive');
     expect(toFriendlyError(new Error('WebSocket relay fetch timeout'), 'ja').title).toContain('通信');
     expect(toFriendlyError(new Error('IndexedDB QuotaExceededError'), 'en').title).toContain('storage');

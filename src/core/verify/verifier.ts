@@ -320,7 +320,7 @@ export async function verifyImageWithEmbeddedQr(params: {
     const recovered = recoverHydraShieldProofUrl(raster);
     if (!recovered) {
       throw new Error(
-        'No readable Certified Handmade QR code or Hydra Shield watermark found in this image.',
+        'No readable Certified Handmade QR code or Hydra Shield watermark found in this image. Use the original Certified Handmade export, or open the proof link (#proof=...) or .chproof.json.',
       );
     }
     proofInput = recovered.proofUrl;

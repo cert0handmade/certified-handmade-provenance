@@ -13,6 +13,7 @@ type ErrorCategory =
   | 'image-decode'
   | 'image-size'
   | 'qr-not-found'
+  | 'hydra-not-found'
   | 'google-auth'
   | 'online-issue'
   | 'online-read'
@@ -34,6 +35,9 @@ function detectCategory(raw: string): ErrorCategory {
   }
   if (lower.includes('too large') || lower.includes('dimension') || lower.includes('pixel')) {
     return 'image-size';
+  }
+  if (lower.includes('hydra shield') || lower.includes('hydra-shield')) {
+    return 'hydra-not-found';
   }
   if (
     lower.includes('qr') &&
@@ -105,6 +109,14 @@ const JA_COPY: Record<ErrorCategory, Omit<FriendlyErrorCopy, 'technicalDetail'>>
     dataSafe: '画像は端末内だけで確認されており、外部には送信されていません。',
     nextAction: '証明リンク（#proof=...）や .chproof.json をお持ちの場合は、リンク・ファイル確認から開けます。',
   },
+  'hydra-not-found': {
+    title: '証明QRもHydra Shield透かしも見つかりませんでした',
+    whatHappened:
+      'この画像はCertified Handmadeの元PNGではないか、Hydra Shieldを有効にせず発行された可能性があります。スクリーンショット・SNS圧縮・トリミングでもQRや透かしは壊れます。',
+    dataSafe: '画像は端末内だけで確認されており、外部には送信されていません。',
+    nextAction:
+      '作成時に書き出した元のPNGを使うか、証明リンク（#proof=...）や .chproof.json を「リンク・バンドル」から開いてください。',
+  },
   'google-auth': {
     title: 'Googleドライブとの同期を完了できませんでした',
     whatHappened: 'Googleへの接続がキャンセルされたか、接続の有効期限が切れました。',
@@ -167,6 +179,14 @@ const EN_COPY: Record<ErrorCategory, Omit<FriendlyErrorCopy, 'technicalDetail'>>
     whatHappened: 'The image may not have a Certified Handmade QR code, or social-media compression damaged it.',
     dataSafe: 'Your file stayed strictly on your device.',
     nextAction: 'If you have a proof link (#proof=...) or .chproof.json file, try the Link / Bundle option.',
+  },
+  'hydra-not-found': {
+    title: 'No certificate QR or Hydra Shield watermark found',
+    whatHappened:
+      'This may not be an original Certified Handmade export, or Hydra Shield was not enabled when it was issued. Screenshots, social-media compression, and cropping can destroy both the QR and the watermark.',
+    dataSafe: 'Your file stayed strictly on your device.',
+    nextAction:
+      'Use the original PNG exported by Certified Handmade, or open a proof link (#proof=...) / .chproof.json from Link / Bundle.',
   },
   'google-auth': {
     title: 'Could not finish Google Drive sync',
