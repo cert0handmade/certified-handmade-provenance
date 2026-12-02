@@ -7,8 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.3] - 2026-12-02
+
 ### Added
+- One-command self-hosted installer: `scripts/selfhost.sh` downloads the requested release source, runs `npm ci` + `npm run build`, and serves the result on `127.0.0.1:8080`. It supports `--dir`, `--ref`, `--source`, `--port`, `--host`, `--google-client-id`, `--base-path`, `--no-start`, `--service` (systemd user unit), `--status` and `--stop`, keeps user configuration in `chm.env` across upgrades, and rewrites the lockfile's GitHub SSH dependency to anonymous HTTPS so a server needs no GitHub key.
+- Zero-dependency production static server (`scripts/serve-dist.mjs`): SPA fallback for client routes, the same CSP / COOP / CORP / `nosniff` / `no-referrer` / `Permissions-Policy` headers as Cloudflare Pages, immutable `/assets/*` caching, gzip, ETag/304, path-traversal rejection and a `/__chm_health` endpoint. No npm dependencies, no network calls, no telemetry.
+- README Quick Start with the copy-paste `curl` installer, the Caddy reverse-proxy line, option table and a download-inspect-then-run alternative; `DEPLOYMENT.md` §5.1 documents the same flow for reverse proxies, sub-paths and systemd.
+- Footer contact form (Formspree AJAX endpoint) with a honeypot, client-side validation, localized success/error states, an updated privacy policy for the Formspree data flow, and unit / E2E / axe coverage.
+- Official brand channels: GitHub links now point to `cert0handmade`, and the site exposes the official Facebook and GitHub accounts alongside the existing channels. JSON-LD `sameAs` / `codeRepository` were unified and the repository link resolves again.
 - AT Protocol (Bluesky) custom-domain handle support: `public/.well-known/atproto-did` returns the bare account DID as `text/plain` from the static build, so `@certified-handmade.com` verifies from Bluesky's "Change Handle → No DNS Panel → Verify Text File" flow. `_headers` forces the MIME type and `no-cache` for that path, and `npm run check:handle` (`scripts/verify-atproto-handle.mjs`) reproduces the resolver's 200/`text/plain`/bare-DID checks against the deployed origin, including the apex→`www` redirect. Documented in [`docs/BLUESKY-HANDLE.md`](./docs/BLUESKY-HANDLE.md).
+
+### Changed
+- The standalone release notes, changelog links and spec links now use `cert0handmade/hand-drawing-art-DRM-Toolkit` instead of the pre-transfer `yomiplush` URL.
+- README, the in-app changelog and the version strings report `1.4.3`.
 
 ### Fixed
 - GalleryDeck artworks restored from Google Drive / `.gdvault` no longer flip to "unsigned" when you verify or re-certify them. The encrypted vault manifest now stores the signed proof (`proofToken` / `proofUrl`), QR mode, canonical pixel hash and verification summary alongside the artwork, so a restore brings back a genuinely verifiable record instead of a `signed` flag with nothing behind it. Catalogs restored from older bundles (and already sitting in a browser as "signed" without a proof) recover the proof from the QR burned into the restored PNG — including compact `/p/#…` online proofs, which are fetched once and cached locally for offline re-verification.
@@ -17,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Tests
 - Added a `.gdvault` round-trip assertion that signed proof fields survive encryption and are not present in the encrypted manifest, a QR-text proof-recovery unit test, and an E2E regression that strips an artwork's proof (simulating a legacy Drive restore) and confirms verification recovers the burned QR and persists the proof.
+- Added contact-form unit tests (validation, honeypot, endpoint failures), an E2E flow, and axe checks.
 
 ## [1.4.2] - 2026-12-01
 

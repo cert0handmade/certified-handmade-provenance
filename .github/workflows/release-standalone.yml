@@ -44,6 +44,14 @@ jobs:
       - name: Install dependencies
         run: npm ci --legacy-peer-deps
 
+      - name: Validate the self-hosted installer and static server
+        run: |
+          set -euo pipefail
+          bash -n scripts/selfhost.sh
+          bash scripts/selfhost.sh --help > /dev/null
+          node --check scripts/serve-dist.mjs
+          test -n "$(node scripts/serve-dist.mjs --version)"
+
       - name: Typecheck
         run: npm run typecheck
 
@@ -592,6 +600,18 @@ jobs:
             echo "The port stays fixed at 43777 on purpose: browser keys are scoped to the"
             echo "\`http://127.0.0.1:43777\` origin, so the launcher refuses to silently switch ports."
             echo "If 43777 is taken, it tells you instead of losing access to your local keys."
+            echo ""
+            echo "### Self-host the web app"
+            echo ""
+            echo "The same static app can run on your own server. One command fetches this release's"
+            echo "source, builds it with your Node toolchain, and serves it on loopback"
+            echo "(put Caddy, nginx or Cloudflare Tunnel in front for HTTPS):"
+            echo ""
+            echo '```bash'
+            echo "curl -fsSL https://raw.githubusercontent.com/cert0handmade/hand-drawing-art-DRM-Toolkit/main/scripts/selfhost.sh | bash"
+            echo '```'
+            echo ""
+            echo "See the [Quick Start](https://github.com/cert0handmade/hand-drawing-art-DRM-Toolkit#quick-start) for options and the reverse-proxy example."
             echo ""
             echo "### Verify the download"
             echo ""

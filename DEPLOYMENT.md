@@ -154,3 +154,41 @@ The `dist/` directory built by `npm run build` is portable to any static HTTPS h
   ```bash
   VITE_BASE_PATH=/certified-handmade/ npm run build
   ```
+
+### 5.1 One-Command Self-Hosted Build
+
+[`scripts/selfhost.sh`](./scripts/selfhost.sh) wraps fetch → `npm ci` → `npm run build` → serve for a single host, and [`scripts/serve-dist.mjs`](./scripts/serve-dist.mjs) is a zero-dependency Node server that reproduces the Cloudflare Pages behaviour (SPA fallback, strict CSP/COOP, `nosniff`, `no-referrer`, gzip, immutable `/assets/*`, `/__chm_health`):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/cert0handmade/hand-drawing-art-DRM-Toolkit/main/scripts/selfhost.sh | bash
+```
+
+It installs into `~/certified-handmade` (`/opt/certified-handmade` when run as root) and listens on `127.0.0.1:8080`. Useful flags:
+
+```bash
+# build for your own OAuth client and a custom port
+curl -fsSL .../scripts/selfhost.sh | bash -s -- \
+  --google-client-id <id>.apps.googleusercontent.com --port 9000
+
+# build from a local checkout without starting the server
+bash scripts/selfhost.sh --source . --no-start
+
+# keep it running across reboots (systemd user service)
+bash scripts/selfhost.sh --service
+sudo loginctl enable-linger "$USER"
+
+# inspect / stop / rebuild
+bash ~/certified-handmade/app/scripts/selfhost.sh --status
+bash ~/certified-handmade/app/scripts/selfhost.sh --stop
+bash ~/certified-handmade/app/scripts/selfhost.sh --ref main
+```
+
+Terminate TLS in front of the loopback listener. With Caddy:
+
+```bash
+caddy reverse-proxy --from chm.example.com --to 127.0.0.1:8080
+```
+
+`--service` writes `~/.config/systemd/user/certified-handmade.service` with `WorkingDirectory`/`ExecStart` pointing at the installed `app/` directory, so upgrades done with the same `--dir` keep working. If you upgrade a service-backed install without `--service`, run `systemctl --user restart certified-handmade`.
+
+The script requires Node.js >= 20.19 and npm. It rewrites the lockfile's GitHub SSH dependency to HTTPS for the install, so no GitHub SSH key is needed on the server.

@@ -3,7 +3,7 @@
 [![CI](https://github.com/cert0handmade/hand-drawing-art-DRM-Toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/cert0handmade/hand-drawing-art-DRM-Toolkit/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-**Your Art. Your Rights. Your Freedom.** (v1.3.2)
+**Your Art. Your Rights. Your Freedom.** (v1.4.3)
 
 Certified Handmade is a free, open-source artwork provenance toolkit. It signs artwork locally with Ed25519. **New artwork QR issuance requires an internet connection:** the app encrypts the signed proof, confirms it can be read from two distinct free Nostr relays, and embeds a short `https://www.certified-handmade.com/p/#…` link. No artwork pixels or private signing keys are sent. Anyone holding the link can verify; it is not access control. Older self-contained QR codes and portable proof files still verify offline.
 
@@ -12,6 +12,52 @@ Certified Handmade is a free, open-source artwork provenance toolkit. It signs a
 - **License:** MIT (see [`LICENSE`](./LICENSE))
 
 > **Note on the repository name (`DRM-Toolkit`):** Despite `"DRM"` appearing in the repository URL, Certified Handmade is **not** a copy-protection, viewing-restriction, or encryption-based DRM system. It is an **open cryptographic signing, provenance verification, and machine-readable rights-declaration toolkit**—it never locks files, restricts viewing, or enforces technical copy blocks.
+
+---
+
+## Quick Start
+
+### Self-host the web app in one command
+
+This installer downloads the latest release source, builds the static PWA with your local Node toolchain, and serves it on `http://127.0.0.1:8080` using the zero-dependency server in [`scripts/serve-dist.mjs`](./scripts/serve-dist.mjs):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/cert0handmade/hand-drawing-art-DRM-Toolkit/main/scripts/selfhost.sh | bash
+```
+
+It needs **Node.js 20.19+** (with npm) and installs everything under `~/certified-handmade`. The bundled server binds to loopback on purpose, so terminate TLS in front of it — Caddy provisions certificates automatically once your domain points at the host:
+
+```bash
+caddy reverse-proxy --from chm.example.com --to 127.0.0.1:8080
+```
+
+Common options (run with `bash -s -- --help` for everything):
+
+| Option | Purpose |
+| --- | --- |
+| `--port 9000` | Change the local port |
+| `--dir /opt/certified-handmade` | Install somewhere else |
+| `--google-client-id <id>` | Bake in your own public OAuth Client ID for Google Drive sync |
+| `--service` | Install and start a systemd user service |
+| `--status` / `--stop` | Inspect or stop the running instance |
+| `--no-start` | Build only, then serve `dist/` with your own web server |
+| `--ref v1.4.3` | Pin a release instead of the latest one |
+
+Prefer to read before you run? Download, inspect, then execute:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/cert0handmade/hand-drawing-art-DRM-Toolkit/main/scripts/selfhost.sh -o selfhost.sh
+less selfhost.sh
+bash selfhost.sh
+```
+
+Rebuilds are safe: the installer keeps your `chm.env`, replaces only `app/`, and restarts the server. See [`DEPLOYMENT.md` §5](./DEPLOYMENT.md#5-self-hosting-without-cloudflare) for reverse-proxy, sub-path and systemd details.
+
+### Or use a packaged edition
+
+- **Web / PWA:** <https://www.certified-handmade.com/>
+- **Standalone desktop builds** (Linux x86_64, Windows x86_64, macOS Apple Silicon / Intel): [latest release](https://github.com/cert0handmade/hand-drawing-art-DRM-Toolkit/releases/latest) — single binaries with no installer and no network access, plus independent offline verifiers and `SHA256SUMS.txt`.
+- **Local development:** clone this repository and run `npm ci && npm run dev` (details in [Local Development & Standalone Builds](#local-development--standalone-builds)).
 
 ---
 

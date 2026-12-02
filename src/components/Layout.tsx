@@ -524,7 +524,31 @@ export function Layout({
             <div className="space-y-4 text-xs leading-relaxed">
               <div className="rounded-xl border border-sky-400/35 bg-sky-950/40 p-3.5 space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono font-semibold text-sky-200">v1.3.2</span>
+                  <span className="font-mono font-semibold text-sky-200">v1.4.3</span>
+                  <span className="text-[11px] text-sky-200/70">2026-12-02</span>
+                </div>
+                <ul className="list-disc pl-4 space-y-1 text-sky-100/95">
+                  {locale === 'ja' ? (
+                    <>
+                      <li>セルフホスト用ワンコマンドインストーラ（scripts/selfhost.sh）と依存ゼロの静的サーバーを追加</li>
+                      <li>フッターにお問い合わせフォーム（Formspree）を追加（多言語バリデーション・アクセシビリティ対応）</li>
+                      <li>公式リンクと JSON-LD を cert0handmade の GitHub アカウントと新しい SNS チャンネルに更新</li>
+                      <li>GalleryDeck の復元時に署名証明が欠落し、検証で「未署名」に戻ってしまう問題を修正</li>
+                    </>
+                  ) : (
+                    <>
+                      <li>Added a one-command self-hosted installer (scripts/selfhost.sh) with a zero-dependency static server</li>
+                      <li>Added a footer contact form (Formspree) with localized validation and accessibility coverage</li>
+                      <li>Official links and JSON-LD now point to the cert0handmade GitHub account and the new social channels</li>
+                      <li>Fixed GalleryDeck restores dropping the signed proof, so restored artwork verifies again</li>
+                    </>
+                  )}
+                </ul>
+              </div>
+
+              <div className="rounded-xl border border-sky-400/25 bg-sky-950/30 p-3.5 space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono font-semibold text-sky-300">v1.3.2</span>
                   <span className="text-[11px] text-sky-200/70">2026-11-28</span>
                 </div>
                 <ul className="list-disc pl-4 space-y-1 text-sky-100/95">
