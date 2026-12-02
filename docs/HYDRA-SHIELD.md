@@ -224,6 +224,7 @@ Create and GalleryDeck expose Hydra as a third issuance mode. Verify exposes the
   - deterministic embedding, PNG round-trip, noise, non-grid-aligned crop,
   - capacity rejection, URL reconstruction, opt-in preference.
 - `tests/integration/hydraShieldFlow.test.ts`
+  - issue a QR-less Hydra certificate, confirm no QR is present, and verify the full-raster hash,
   - sign in-image with Hydra Shield, verify the canonical hash covers watermarked pixels,
   - recover the exact URL key from the published raster,
   - destroy the visible QR and verify through the watermark,

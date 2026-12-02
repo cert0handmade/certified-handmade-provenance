@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added `tests/unit/hydraShield.test.ts` (payload/CRC, PSNR and alpha preservation, deterministic embedding, PNG round-trip, noise/crop recovery, capacity rejection, URL reconstruction, opt-in default).
 - Added `tests/integration/hydraShieldFlow.test.ts` (pre-hash watermark boundary, canonical masked hash, exact key/URL recovery, QR-destruction fallback, opt-out behavior, unsupported-mode rejection).
 - Added `tests/unit/pwaUpdate.test.ts` (cache-only reset, no IndexedDB/localStorage deletion) and simple-mode/GalleryDeck/banner UI coverage.
+- Added Hydra-only integration coverage: a QR-less certificate signs the full watermarked raster, recovers the `/p/` key, and verifies as `full-artwork` with no visible QR.
 
 ## [1.5.0] - 2026-12-02
 
