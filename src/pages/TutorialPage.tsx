@@ -3,14 +3,18 @@ import {
   ArrowRight,
   BookOpen,
   CheckCircle2,
+  Clock3,
   Compass,
   FileSignature,
   HelpCircle,
   Info,
   KeyRound,
+  QrCode,
   ShieldCheck,
   Sparkles,
+  User,
 } from 'lucide-react';
+import { ProofPreviewCard } from '../components/onboarding/ProofPreviewCard';
 import { useI18n } from '../i18n/context';
 
 interface TutorialPageProps {
@@ -97,6 +101,39 @@ export function TutorialPage({ onOpenInteractiveTutorial }: TutorialPageProps) {
             </div>
           ))}
         </div>
+      </section>
+
+      <section
+        className="ga-card grid min-w-0 gap-5 rounded-2xl p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-center"
+        data-testid="tutorial-verify-preview"
+      >
+        <div className="min-w-0 space-y-2.5">
+          <h2 className="text-base sm:text-lg font-semibold ga-text">
+            {t.simple.firstRun.previewSectionTitle}
+          </h2>
+          <p className="text-xs sm:text-sm ga-text-secondary leading-relaxed">
+            {t.simple.firstRun.previewSectionBody}
+          </p>
+          <ul className="grid grid-cols-2 gap-2 pt-1 text-xs ga-text-secondary">
+            <li className="flex items-center gap-2 rounded-xl border ga-border ga-surface-subtle px-3 py-2">
+              <User className="h-4 w-4 shrink-0 text-[var(--ga-accent)]" aria-hidden="true" />
+              <span>{t.simple.firstRun.previewSignerLabel}</span>
+            </li>
+            <li className="flex items-center gap-2 rounded-xl border ga-border ga-surface-subtle px-3 py-2">
+              <Clock3 className="h-4 w-4 shrink-0 text-[var(--ga-accent)]" aria-hidden="true" />
+              <span>{t.simple.firstRun.previewTimeLabel}</span>
+            </li>
+            <li className="flex items-center gap-2 rounded-xl border ga-border ga-surface-subtle px-3 py-2">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--ga-success-text)]" aria-hidden="true" />
+              <span>{t.simple.firstRun.previewVerified}</span>
+            </li>
+            <li className="flex items-center gap-2 rounded-xl border ga-border ga-surface-subtle px-3 py-2">
+              <QrCode className="h-4 w-4 shrink-0 text-[var(--ga-accent)]" aria-hidden="true" />
+              <span>{t.simple.firstRun.previewQrLabel}</span>
+            </li>
+          </ul>
+        </div>
+        <ProofPreviewCard />
       </section>
 
       <section className="space-y-4" data-testid="tutorial-cheat-section">

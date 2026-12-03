@@ -28,6 +28,7 @@ import {
 import type { AuthorKeyRecord } from '../core/storage/keyStore';
 import { inspectAuthorName } from '../core/security/authorNameGuard';
 import { useI18n } from '../i18n/context';
+import { FirstRunIntro } from './onboarding/FirstRunIntro';
 
 function downloadKeyBackup(backup: EncryptedKeyBackup, label: string) {
   const safe = (label || 'artist-key').replace(/[^a-zA-Z0-9_-]/g, '_');
@@ -54,6 +55,11 @@ interface SimpleKeysCardProps {
   onKeyReady?: (record: AuthorKeyRecord) => void;
   /** When true, shows a primary link to GalleryDeck once a key exists. */
   showContinueToDeck?: boolean;
+  /**
+   * Show the first-run value proposition above the form. It is also hidden
+   * automatically once a key exists, so returning artists land on their work.
+   */
+  showIntro?: boolean;
 }
 
 type Step = 1 | 2 | 3;
@@ -61,6 +67,7 @@ type Step = 1 | 2 | 3;
 export function SimpleKeysCard({
   onKeyReady,
   showContinueToDeck = true,
+  showIntro = true,
 }: SimpleKeysCardProps) {
   const { t, locale } = useI18n();
   const navigate = useNavigate();
@@ -81,6 +88,9 @@ export function SimpleKeysCard({
   const [verifyFile, setVerifyFile] = useState<File | null>(null);
   const [verifyFileName, setVerifyFileName] = useState<string>('');
   const [downloaded, setDownloaded] = useState(false);
+  // A download alone is not proof the artist kept the file. Requiring an
+  // explicit confirmation keeps the "seal" risk visible before Start unlocks.
+  const [savedConfirmed, setSavedConfirmed] = useState(false);
 
   const [restoreOpen, setRestoreOpen] = useState(false);
   const [restorePass, setRestorePass] = useState('');
@@ -113,9 +123,17 @@ export function SimpleKeysCard({
   }, []);
 
   const primaryKey = keys[0] ?? null;
+  const hasMountedRef = useRef(false);
 
   useEffect(() => {
-    if (!loading) headingRef.current?.focus();
+    if (loading) return;
+    // Do not pull focus past the first-run intro on the initial paint. Focus
+    // still moves to the step heading when the artist advances a step.
+    if (!hasMountedRef.current) {
+      hasMountedRef.current = true;
+      return;
+    }
+    headingRef.current?.focus({ preventScroll: true });
   }, [step, loading]);
 
   const announce = (message: string) => setStatus(message);
@@ -234,8 +252,11 @@ export function SimpleKeysCard({
   }
 
   const canDownload = Boolean(primaryKey?.encryptedBackup);
-  const canContinue = isAuthorKeyBackupReady(primaryKey);
+  const backupReady = isAuthorKeyBackupReady(primaryKey);
+  const canContinue = backupReady && savedConfirmed;
   const isLegacyUnbacked = Boolean(primaryKey && !primaryKey.encryptedBackup);
+  const showFirstRun = showIntro && step === 1 && !primaryKey;
+  const HeadingTag = showFirstRun ? 'h2' : 'h1';
   const steps: Array<{ num: Step; label: string }> = [
     { num: 1, label: o.step1 },
     { num: 2, label: o.step2 },
@@ -243,10 +264,12 @@ export function SimpleKeysCard({
   ];
 
   return (
-    <div
-      data-testid="simple-keys-card"
-      className="mx-auto w-full max-w-md rounded-3xl border border-sky-400/30 bg-gradient-to-b from-[#071c38]/95 to-[#041328]/98 text-sky-50 shadow-[0_24px_70px_rgba(3,18,42,0.55)] p-6 sm:p-7 space-y-5"
-    >
+    <div className="mx-auto w-full max-w-5xl space-y-5 sm:space-y-6 min-w-0">
+      {showFirstRun && <FirstRunIntro />}
+      <div
+        data-testid="simple-keys-card"
+        className="mx-auto w-full max-w-md rounded-3xl border border-sky-400/30 bg-gradient-to-b from-[#071c38]/95 to-[#041328]/98 text-sky-50 shadow-[0_24px_70px_rgba(3,18,42,0.55)] p-6 sm:p-7 space-y-5"
+      >
       <ol
         aria-label={o.progressAria}
         data-testid="simple-keys-steps"
@@ -290,7 +313,7 @@ export function SimpleKeysCard({
             <KeyRound aria-hidden="true" className="h-6 w-6" />
           )}
         </div>
-        <h1
+        <HeadingTag
           ref={headingRef}
           tabIndex={-1}
           className="text-lg sm:text-xl font-bold tracking-tight text-white focus:outline-none"
@@ -302,7 +325,7 @@ export function SimpleKeysCard({
               : isAuthorKeyBackupVerified(primaryKey)
                 ? o.verifiedTitle
                 : o.exportedTitle}
-        </h1>
+        </HeadingTag>
         <p className="text-xs leading-relaxed text-sky-100/85">
           {step === 1
             ? o.keySubtitle
@@ -434,6 +457,19 @@ export function SimpleKeysCard({
             </div>
           ) : (
             <>
+              <div
+                data-testid="simple-backup-ownership"
+                className="rounded-2xl border border-amber-300/50 bg-amber-400/10 p-3.5"
+              >
+                <p className="flex items-start gap-2 text-xs font-semibold leading-relaxed text-amber-50">
+                  <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{o.backupOwnershipTitle}</span>
+                </p>
+                <p className="mt-1.5 ps-6 text-[11px] leading-relaxed text-amber-50/85">
+                  {o.backupOwnershipBody}
+                </p>
+              </div>
+
               <ul className="space-y-2 text-xs" data-testid="simple-backup-checklist">
                 {[
                   { done: true, label: o.checklistPass },
@@ -465,6 +501,33 @@ export function SimpleKeysCard({
                 <span>{downloaded ? o.downloadedBtn : o.downloadBtn}</span>
               </button>
 
+              {downloaded && (
+                <div
+                  data-testid="simple-keys-saved-confirm-label"
+                  className="flex items-start gap-2.5 rounded-xl border border-sky-400/30 bg-sky-950/40 p-3 transition-colors hover:bg-sky-900/40"
+                >
+                  <input
+                    id="simple-backup-saved-confirm"
+                    type="checkbox"
+                    checked={savedConfirmed}
+                    onChange={(e) => setSavedConfirmed(e.target.checked)}
+                    data-testid="simple-keys-saved-confirm"
+                    className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-sky-300/60 bg-[#04142b] accent-sky-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300"
+                  />
+                  <label
+                    htmlFor="simple-backup-saved-confirm"
+                    className="min-w-0 cursor-pointer"
+                  >
+                    <span className="block text-[11px] font-semibold leading-relaxed text-sky-50">
+                      {o.savedConfirmLabel}
+                    </span>
+                    <span className="mt-0.5 block text-[10px] leading-relaxed text-sky-100/70">
+                      {o.savedConfirmHint}
+                    </span>
+                  </label>
+                </div>
+              )}
+
               <div className="space-y-1.5">
                 <button
                   type="button"
@@ -479,7 +542,7 @@ export function SimpleKeysCard({
                   <span>{o.continueBtn}</span>
                 </button>
                 <p className="px-1 text-[11px] text-sky-100/80">
-                  {canContinue ? o.continueHint : o.startBlockedHint}
+                  {!backupReady ? o.startBlockedHint : !savedConfirmed ? o.savedConfirmHint : o.continueHint}
                 </p>
               </div>
 
@@ -642,6 +705,7 @@ export function SimpleKeysCard({
           </button>
         </div>
       )}
+      </div>
     </div>
   );
 }

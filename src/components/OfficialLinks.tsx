@@ -1,6 +1,5 @@
-import { useRef } from 'react';
 import type { ReactNode } from 'react';
-import { ExternalLink, Globe, NotebookPen, UserRound, X as CloseIcon } from 'lucide-react';
+import { NotebookPen, UserRound } from 'lucide-react';
 
 interface OfficialLink {
   label: string;
@@ -8,7 +7,9 @@ interface OfficialLink {
   icon: ReactNode;
 }
 
-const ICON_CLASS = 'h-3.5 w-3.5';
+const ICON_CLASS = 'h-4 w-4';
+
+const GITHUB_HREF = 'https://github.com/cert0handmade';
 
 function XBrandIcon() {
   return (
@@ -158,79 +159,34 @@ const OFFICIAL_LINKS: OfficialLink[] = [
   },
   {
     label: 'GitHub · cert0handmade',
-    href: 'https://github.com/cert0handmade',
+    href: GITHUB_HREF,
     icon: <GitHubIcon />,
   },
 ];
 
-export function OfficialLinks() {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-
-  const openDialog = () => {
-    if (!dialogRef.current?.open) {
-      dialogRef.current?.showModal();
-    }
-  };
-
-  const closeDialog = () => {
-    dialogRef.current?.close();
-  };
+/**
+ * Compact, tap-friendly icon grid for the footer. GitHub lives in the
+ * documentation column, so it is intentionally filtered out here.
+ */
+export function OfficialSocialLinks() {
+  const socials = OFFICIAL_LINKS.filter((link) => link.href !== GITHUB_HREF);
 
   return (
-    <>
-      <button
-        type="button"
-        onClick={openDialog}
-        data-testid="footer-official-btn"
-        aria-label="Official links"
-        title="Official links"
-        aria-haspopup="dialog"
-        className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md transition-colors hover:bg-[var(--ga-accent-soft)] hover:text-[var(--ga-text)]"
-      >
-        <Globe className="h-3.5 w-3.5" aria-hidden="true" />
-      </button>
-
-      <dialog
-        ref={dialogRef}
-        aria-labelledby="official-links-title"
-        data-testid="official-links-dialog"
-        className="m-auto w-[min(20rem,calc(100vw-2rem))] max-h-[calc(100vh-2rem)] overflow-y-auto whitespace-normal rounded-2xl ga-card-solid p-4 text-xs ga-text backdrop:bg-[#041226]/70"
-      >
-        <div className="mb-2 flex items-center justify-between gap-3">
-          <h2 id="official-links-title" className="text-sm font-semibold ga-text">
-            Official channels · 公式リンク
-          </h2>
-          <button
-            type="button"
-            onClick={closeDialog}
-            aria-label="Close"
-            className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-[var(--ga-accent-soft)]"
+    <ul data-testid="footer-social-grid" className="grid grid-cols-5 gap-1.5 sm:grid-cols-10 lg:max-w-[17rem] lg:grid-cols-5">
+      {socials.map(({ label, href, icon }) => (
+        <li key={href} className="min-w-0">
+          <a
+            href={href}
+            target="_blank"
+            rel="me noopener noreferrer"
+            aria-label={label}
+            title={label}
+            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border ga-border ga-surface-subtle ga-text-secondary transition-colors hover:border-[var(--ga-accent)] hover:text-[var(--ga-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ga-focus)]"
           >
-            <CloseIcon className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
-        <p className="mb-2 text-[11px] leading-relaxed ga-text-secondary">
-          Certified Handmade | 手描き証明 — official hub and social accounts.
-        </p>
-        <ul className="space-y-0.5">
-          {OFFICIAL_LINKS.map(({ label, href, icon }) => (
-            <li key={href}>
-              <a
-                href={href}
-                target="_blank"
-                rel="me noopener noreferrer"
-                className="flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-[var(--ga-accent-soft)] hover:text-[var(--ga-text)]"
-              >
-                <span className="flex min-w-0 items-center gap-2">
-                  <span className="shrink-0">{icon}</span>
-                  <span className="truncate">{label}</span>
-                </span>
-                <ExternalLink className="h-3 w-3 shrink-0 opacity-60" aria-hidden="true" />
-              </a>
-            </li>
-          ))}
-        </ul>
-      </dialog>
-    </>
+            {icon}
+          </a>
+        </li>
+      ))}
+    </ul>
   );
 }

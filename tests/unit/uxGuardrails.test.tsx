@@ -5,6 +5,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { SnsSafeShareCard } from '../../src/components/SnsSafeShareCard';
 import { SnsRecoveryCard } from '../../src/components/SnsRecoveryCard';
+import { en } from '../../src/i18n/en';
+import { ja } from '../../src/i18n/ja';
 import { I18nProvider } from '../../src/i18n';
 import { SIMPLE_I18N } from '../../src/i18n/simple';
 
@@ -110,6 +112,18 @@ describe('SNS share guidance and recovery cards', () => {
       expect(simple.onboarding.startBlockedHint.trim().length).toBeGreaterThan(10);
       expect(simple.onboarding.exportedTitle.trim().length).toBeGreaterThan(3);
       expect(simple.onboarding.exportedSubtitle.trim().length).toBeGreaterThan(10);
+      expect(simple.onboarding.backupOwnershipTitle.trim().length).toBeGreaterThan(5);
+      expect(simple.onboarding.backupOwnershipBody.trim().length).toBeGreaterThan(30);
+      expect(simple.onboarding.savedConfirmLabel.trim().length).toBeGreaterThan(10);
+      expect(simple.firstRun.title.trim().length).toBeGreaterThan(10);
+      expect(simple.firstRun.step1Title.trim().length).toBeGreaterThan(3);
+      expect(simple.firstRun.step2Title.trim().length).toBeGreaterThan(3);
+      expect(simple.firstRun.step3Title.trim().length).toBeGreaterThan(3);
+      expect(simple.firstRun.previewVerified.trim().length).toBeGreaterThan(3);
+      expect(simple.firstRun.previewTryReal.trim().length).toBeGreaterThan(3);
+      expect(simple.firstRun.previewSectionTitle.trim().length).toBeGreaterThan(5);
+      expect(simple.firstRun.previewSectionBody.trim().length).toBeGreaterThan(20);
+      expect(simple.firstRun.previewQrLabel.trim().length).toBeGreaterThan(3);
       expect(simple.create.backupReminderTitle.trim().length).toBeGreaterThan(4);
       expect(simple.create.backupReminderBody.trim().length).toBeGreaterThan(20);
       expect(simple.create.backupReminderBodyNoFile.trim().length).toBeGreaterThan(20);
@@ -126,5 +140,9 @@ describe('SNS share guidance and recovery cards', () => {
     expect(SIMPLE_I18N.ja.verify.snsRecoveryTitle).not.toBe(
       SIMPLE_I18N.en.verify.snsRecoveryTitle,
     );
+    expect(en.footer.productTitle.trim().length).toBeGreaterThan(3);
+    expect(en.footer.communityAria.trim().length).toBeGreaterThan(5);
+    expect(ja.footer.productTitle).not.toBe(en.footer.productTitle);
+    expect(ja.footer.communityTitle).not.toBe(en.footer.communityTitle);
   });
 });

@@ -205,6 +205,46 @@ export interface SimpleTranslations {
     verifyOnlyHint: string;
     verifyOnlyBtn: string;
     verifyOnlyOptional: string;
+    /** Step-2 ownership warning shown before the download action. */
+    backupOwnershipTitle: string;
+    backupOwnershipBody: string;
+    /** Explicit "stored outside this device" confirmation after download. */
+    savedConfirmLabel: string;
+    savedConfirmHint: string;
+  };
+  firstRun: {
+    badge: string;
+    title: string;
+    subtitle: string;
+    step1Title: string;
+    step1Desc: string;
+    step2Title: string;
+    step2Desc: string;
+    step3Title: string;
+    step3Desc: string;
+    trustLocal: string;
+    trustNoUpload: string;
+    trustFree: string;
+    previewTitle: string;
+    previewSubtitle: string;
+    previewSectionTitle: string;
+    previewSectionBody: string;
+    previewDemoBadge: string;
+    previewVerified: string;
+    previewVerifiedHint: string;
+    previewSignerLabel: string;
+    previewSigner: string;
+    previewArtworkLabel: string;
+    previewArtwork: string;
+    previewTimeLabel: string;
+    previewTime: string;
+    previewFingerprintLabel: string;
+    previewFingerprint: string;
+    previewQrLabel: string;
+    previewReplay: string;
+    previewChecking: string;
+    previewDemoNote: string;
+    previewTryReal: string;
   };
   advancedTips: {
     ed25519Label: string;
@@ -439,13 +479,56 @@ const enSimple: SimpleTranslations = {
     restoreFileBtn: 'Select .chkey.json',
     restoreFailed: 'Could not restore from this file.',
     continueBtn: 'I saved it — continue',
-    continueHint: 'Start unlocks after the backup file is saved. You can re-open it now to be extra sure.',
-    startBlockedHint: 'Save .chkey.json first, or re-open the saved file below.',
+    continueHint:
+      'This file is the only way back to this key. Re-open it now if you want extra certainty.',
+    startBlockedHint: 'Save .chkey.json and confirm where you kept it before continuing.',
     verifyOnlyTitle: 'Verify backup only (recommended)',
     verifyOnlyHint:
       'This checks that the file you saved opens with your passphrase. It never changes, replaces, or uploads your key.',
     verifyOnlyBtn: 'Verify backup only',
-    verifyOnlyOptional: 'Optional — downloading is enough to continue, verification is safer.',
+    verifyOnlyOptional:
+      'Optional — confirming where you saved the file is enough to continue; re-opening it is safer.',
+    backupOwnershipTitle: 'This file is your artist seal.',
+    backupOwnershipBody:
+      'If it disappears when you clear browser data, lose this device, or switch computers, you can no longer prove yourself as the same artist. Keep a copy outside this device — cloud storage, a USB drive, or an external disk.',
+    savedConfirmLabel: 'I saved the downloaded .chkey.json somewhere outside this device',
+    savedConfirmHint: 'Tick this box to unlock Continue.',
+  },
+  firstRun: {
+    badge: '30-second tour',
+    title: 'Turn your drawing into something only you can prove.',
+    subtitle:
+      'Certified Handmade signs the artwork inside this browser. Fans and clients can check it offline — no account, no upload, no server.',
+    step1Title: 'Create a key on this device',
+    step1Desc: 'Made locally in your browser and never uploaded.',
+    step2Title: 'Sign your PNG',
+    step2Desc: 'A small QR proof is embedded into the image itself.',
+    step3Title: 'Share the proof',
+    step3Desc: 'A scan or link shows “authentic” to anyone — even offline.',
+    trustLocal: '100% local',
+    trustNoUpload: 'No upload',
+    trustFree: 'Free & open source',
+    previewTitle: 'What the receiving side sees',
+    previewSubtitle: 'The verification card after a successful check.',
+    previewSectionTitle: 'Preview the receiving experience',
+    previewSectionBody:
+      'After you hand over an artwork, fans and clients see a proof card like this — even offline.',
+    previewDemoBadge: 'Sample',
+    previewVerified: 'Tamper check passed',
+    previewVerifiedHint: 'Signature and pixels match the original.',
+    previewSignerLabel: 'Artist',
+    previewSigner: 'Sakura Ito',
+    previewArtworkLabel: 'Artwork',
+    previewArtwork: 'Morning Garden',
+    previewTimeLabel: 'Signed',
+    previewTime: '2026-12-04 09:12 JST',
+    previewFingerprintLabel: 'Key fingerprint',
+    previewFingerprint: '9F3A 71C2 5E08 B4D1',
+    previewQrLabel: 'Offline proof QR',
+    previewReplay: 'Replay check',
+    previewChecking: 'Checking pixels…',
+    previewDemoNote: 'Demo display. No real artwork or personal data is shown.',
+    previewTryReal: 'Try a real sample',
   },
   advancedTips: {
     ed25519Label: 'About Ed25519 keys',
@@ -685,13 +768,56 @@ const jaSimple: SimpleTranslations = {
     restoreFileBtn: '.chkey.json を選択',
     restoreFailed: 'このファイルから復元できませんでした。',
     continueBtn: '保存しました — 次へ',
-    continueHint: 'バックアップを保存すると「はじめる」が使えます。ファイルを開いて確認すると、さらに安心です。',
-    startBlockedHint: '先に .chkey.json を保存するか、下で保存済みファイルを開いて確認してください。',
+    continueHint:
+      'このファイルだけが、この鍵を取り戻す手段です。不安なときは、いま開いて確認できます。',
+    startBlockedHint: '先に .chkey.json を保存し、保管場所の確認にチェックを入れてください。',
     verifyOnlyTitle: 'バックアップだけ確認する（おすすめ）',
     verifyOnlyHint:
       '保存したファイルが合言葉で開けるかだけを確認します。鍵の変更・置き換え・アップロードは一切行いません。',
     verifyOnlyBtn: 'バックアップだけ確認する',
-    verifyOnlyOptional: '任意です。ダウンロードだけでも次へ進めますが、確認するとより安心です。',
+    verifyOnlyOptional:
+      '任意です。保存場所の確認だけでも次へ進めますが、ファイルを開いて確認するとより安心です。',
+    backupOwnershipTitle: 'このファイルは、あなたの「印鑑」そのものです',
+    backupOwnershipBody:
+      'ブラウザの履歴削除や機種変更で消えると、同じ作者として再証明できなくなります。クラウド、USBメモリ、外付けHDDなど、この端末の外にも必ず保管してください。',
+    savedConfirmLabel: 'ダウンロードした .chkey.json を、この端末とは別の場所に保存しました',
+    savedConfirmHint: 'チェックすると「次へ」が押せます。',
+  },
+  firstRun: {
+    badge: '30秒でわかる',
+    title: '描いた作品に、あなただけが作れる証明を。',
+    subtitle:
+      'Certified Handmade は、この端末の中で作品に電子署名します。ファンや依頼主は、アカウントもアップロードもなしで、オフラインでも本物かどうかを確かめられます。',
+    step1Title: '端末の中で鍵をつくる',
+    step1Desc: '署名鍵はこのブラウザ内で生まれ、外へは出ません。',
+    step2Title: 'PNGに電子署名する',
+    step2Desc: '画像そのものに小さなQR証明が埋め込まれます。',
+    step3Title: '証明を渡す',
+    step3Desc: 'QRを読み取るかリンクを開くだけで、オフラインでも「本物」とわかります。',
+    trustLocal: '100% 端末内',
+    trustNoUpload: 'アップロードなし',
+    trustFree: '無料・オープンソース',
+    previewTitle: '受け取る側には、こう見えます',
+    previewSubtitle: '検証が完了したときの証明カード。',
+    previewSectionTitle: '受け取り手の体験を、先に見てみる',
+    previewSectionBody:
+      '作品を渡したあと、ファンや依頼主の画面にはこのような証明カードが表示されます。オフラインでも確認できます。',
+    previewDemoBadge: 'サンプル',
+    previewVerified: '改ざん検知 OK',
+    previewVerifiedHint: '署名とピクセルが原本と一致しています。',
+    previewSignerLabel: '作家名',
+    previewSigner: 'さくら',
+    previewArtworkLabel: '作品',
+    previewArtwork: '朝の庭',
+    previewTimeLabel: '署名日時',
+    previewTime: '2026年12月4日 09:12 JST',
+    previewFingerprintLabel: '鍵のフィンガープリント',
+    previewFingerprint: '9F3A 71C2 5E08 B4D1',
+    previewQrLabel: 'オフライン証明QR',
+    previewReplay: 'もう一度検証',
+    previewChecking: 'ピクセルを照合しています…',
+    previewDemoNote: 'デモ表示です。実在の作品・個人情報は含まれません。',
+    previewTryReal: 'サンプルで試す',
   },
   advancedTips: {
     ed25519Label: 'Ed25519 署名鍵について',
@@ -719,6 +845,7 @@ function makeFallbackSimple(overrides: {
   create?: Partial<SimpleTranslations['create']>;
   verify?: Partial<SimpleTranslations['verify']>;
   onboarding?: Partial<SimpleTranslations['onboarding']>;
+  firstRun?: Partial<SimpleTranslations['firstRun']>;
   advancedTips?: Partial<SimpleTranslations['advancedTips']>;
 }): SimpleTranslations {
   return {
@@ -728,6 +855,7 @@ function makeFallbackSimple(overrides: {
     create: { ...enSimple.create, ...overrides.create },
     verify: { ...enSimple.verify, ...overrides.verify },
     onboarding: { ...enSimple.onboarding, ...overrides.onboarding },
+    firstRun: { ...enSimple.firstRun, ...overrides.firstRun },
     advancedTips: { ...enSimple.advancedTips, ...overrides.advancedTips },
   };
 }

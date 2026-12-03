@@ -297,7 +297,7 @@ test.describe('Dual-Mode UX Overhaul, Progressive HelpTips & Tactile Flows', () 
     await jaContext.close();
   });
 
-  test('single-line responsive footer and zero document horizontal overflow across routes on mobile (360px) and desktop', async ({
+  test('responsive footer grid and zero document horizontal overflow across routes on mobile (360px) and desktop', async ({
     browser,
   }) => {
     const context = await browser.newContext({
@@ -316,30 +316,40 @@ test.describe('Dual-Mode UX Overhaul, Progressive HelpTips & Tactile Flows', () 
       for (const route of routes) {
         await page.goto(route);
         await expect(page.locator('footer')).toBeVisible();
+        await expect(page.getByTestId('footer-grid')).toBeVisible();
+        await expect(page.getByTestId('footer-social-grid')).toBeVisible();
+        await expect(page.getByTestId('footer-legal-row')).toBeVisible();
 
         const metrics = await page.evaluate(() => {
           const docOverflow =
             document.documentElement.scrollWidth - document.documentElement.clientWidth;
-          const footerEl = document.querySelector('footer');
-          const rowEl = document.querySelector('[data-testid="footer-single-row"]');
-          const rowItems = rowEl
-            ? Array.from(rowEl.querySelectorAll('p, a, button')).map((el) => {
-                const r = el.getBoundingClientRect();
-                return { top: r.top, height: r.height };
-              })
-            : [];
-          const tops = rowItems.filter((i) => i.height > 0).map((i) => i.top);
-          const maxRowSpread = tops.length > 0 ? Math.max(...tops) - Math.min(...tops) : 0;
+          const viewport = document.documentElement.clientWidth;
+          const rect = (testId: string) => {
+            const el = document.querySelector(`[data-testid="${testId}"]`);
+            if (!el) return null;
+            const r = el.getBoundingClientRect();
+            return { left: r.left, right: r.right, width: r.width };
+          };
           return {
             docOverflow,
-            footerHeight: footerEl ? footerEl.getBoundingClientRect().height : 999,
-            maxRowSpread,
+            viewport,
+            grid: rect('footer-grid'),
+            social: rect('footer-social-grid'),
           };
         });
 
         expect(metrics.docOverflow, `${mode} ${route} docOverflow`).toBeLessThanOrEqual(1);
-        expect(metrics.footerHeight, `${mode} ${route} footerHeight`).toBeLessThanOrEqual(64);
-        expect(metrics.maxRowSpread, `${mode} ${route} single-line footer spread`).toBeLessThanOrEqual(14);
+        expect(metrics.grid, `${mode} ${route} footer grid`).not.toBeNull();
+        expect(metrics.social, `${mode} ${route} social grid`).not.toBeNull();
+        expect(metrics.grid!.right, `${mode} ${route} footer grid right`).toBeLessThanOrEqual(
+          metrics.viewport + 1,
+        );
+        expect(metrics.social!.right, `${mode} ${route} social grid right`).toBeLessThanOrEqual(
+          metrics.viewport + 1,
+        );
+        expect(metrics.social!.width, `${mode} ${route} social grid width`).toBeLessThanOrEqual(
+          metrics.viewport,
+        );
       }
     }
 

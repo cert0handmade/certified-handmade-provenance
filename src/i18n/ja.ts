@@ -15,6 +15,18 @@ export const ja: Translations = {
     menuLabel: 'ナビゲーションメニューを切り替え',
     langToggle: 'English',
   },
+  footer: {
+    tagline: '手描き作品のための、端末内で完結する証明。',
+    productTitle: 'プロダクトとドキュメント',
+    productAria: 'プロダクトと技術ドキュメント',
+    technicalDocs: '技術ドキュメント',
+    communityTitle: '公式コミュニティ',
+    communityAria: '公式SNSアカウント',
+    communityHint: '制作のヒントやアップデート情報を発信しています。',
+    socialHint: '新しいタブで開きます',
+    copyright: 'Certified Handmade · MITライセンス',
+    localFirst: 'ローカル完結・トラッキングなし',
+  },
   pwa: {
     offlineBadge: 'オフライン動作中',
     onlineReadyBadge: 'オフライン対応済み',

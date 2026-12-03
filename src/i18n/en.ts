@@ -13,6 +13,18 @@ export const en = {
     menuLabel: 'Toggle navigation menu',
     langToggle: '日本語',
   },
+  footer: {
+    tagline: 'Local-first proof for handmade art.',
+    productTitle: 'Product & docs',
+    productAria: 'Product and technical documentation',
+    technicalDocs: 'Technical docs',
+    communityTitle: 'Official community',
+    communityAria: 'Official social accounts',
+    communityHint: 'Tutorials, works in progress, and release notes.',
+    socialHint: 'Opens in a new tab',
+    copyright: 'Certified Handmade · MIT License',
+    localFirst: 'Local-first · zero tracking',
+  },
   pwa: {
     offlineBadge: 'Offline Mode',
     onlineReadyBadge: 'Offline Ready',

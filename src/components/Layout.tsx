@@ -4,8 +4,10 @@ import {
   Archive,
   BookOpen,
   Cloud,
+  ExternalLink,
   FileSignature,
   Gamepad2,
+  Code2,
   Globe,
   HardDriveDownload,
   Heart,
@@ -26,7 +28,7 @@ import { LOCALE_OPTIONS, useI18n } from '../i18n/context';
 import type { Locale } from '../i18n/context';
 import { useAppPreferences } from './useAppPreferences';
 import { ContactDialog } from './contact/ContactDialog';
-import { OfficialLinks } from './OfficialLinks';
+import { OfficialSocialLinks } from './OfficialLinks';
 import { ModeToggle } from './ui/ModeToggle';
 import { ThemeToggle } from './ui/ThemeToggle';
 
@@ -383,94 +385,186 @@ export function Layout({
         </div>
       </main>
 
-      <footer className="border-t ga-border ga-header py-1.5 sm:py-2 text-[11px] sm:text-xs ga-text-muted">
-        <div
-          data-testid="footer-single-row"
-          className="mx-auto max-w-5xl px-3 sm:px-6 flex items-center justify-between gap-3 sm:gap-4 whitespace-nowrap overflow-x-auto chm-no-scrollbar"
-        >
-          <p className="ga-text-secondary font-medium shrink-0">
-            {t.appName} · MIT
-          </p>
-          <nav
-            aria-label={t.a11y.footerNavAria}
-            className="flex items-center gap-3 sm:gap-4 shrink-0"
+      <footer className="border-t ga-border ga-header pt-6 pb-4 text-[11px] sm:text-xs ga-text-muted">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6">
+          <div
+            data-testid="footer-grid"
+            className="grid min-w-0 gap-7 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1.05fr)]"
           >
-            <ThemeToggle compact />
-            <Link to="/tutorial" className="hover:text-[var(--ga-text)] transition-colors py-1 shrink-0">
-              {t.tutorial.navLabel}
-            </Link>
-            <Link to="/storage" className="hover:text-[var(--ga-text)] transition-colors py-1 shrink-0">
-              {t.nextGen.navStorage}
-            </Link>
-            <Link
-              to="/docs#self-hosting"
-              data-testid="footer-selfhost-link"
-              className="hover:text-[var(--ga-text)] transition-colors py-1 shrink-0"
-            >
-              {t.minimal.nav.selfHostingItem}
-            </Link>
-            {isAdvanced && (
-              <Link to="/docs" className="hover:text-[var(--ga-text)] transition-colors py-1 shrink-0">
-                {t.nav.docs}
+            <div className="min-w-0 space-y-3">
+              <Link
+                to="/"
+                aria-label={t.appName}
+                className="inline-flex min-h-[36px] items-center gap-2 ga-text font-semibold tracking-tight"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 64 64"
+                  fill="none"
+                  aria-hidden="true"
+                  className="h-6 w-6 shrink-0 rounded-md"
+                >
+                  <rect x="4" y="4" width="56" height="56" rx="10" fill="var(--ga-accent)" />
+                  <rect
+                    x="10"
+                    y="10"
+                    width="44"
+                    height="44"
+                    rx="6"
+                    stroke="#FAF9F6"
+                    strokeWidth="2.5"
+                    strokeOpacity="0.85"
+                  />
+                  <path
+                    d="M21 41L25.5 27.5L39 18L44.5 23.5L35 37L21 41Z"
+                    stroke="#FAF9F6"
+                    strokeWidth="2.8"
+                    strokeLinejoin="round"
+                    fill="#FAF9F6"
+                    fillOpacity="0.18"
+                  />
+                  <circle cx="34.5" cy="27.5" r="2.2" fill="#FAF9F6" />
+                </svg>
+                <span className="min-w-0 truncate text-sm">{t.appName}</span>
               </Link>
-            )}
-            <Link
-              to="/privacypolicy"
-              data-testid="footer-privacy-link"
-              className="hover:text-[var(--ga-text)] transition-colors py-1 shrink-0"
-            >
-              {t.nav.privacy}
-            </Link>
-            <button
-              type="button"
-              onClick={onOpenCookieSettings}
-              data-testid="footer-cookie-settings"
-              className="hover:text-[var(--ga-text)] transition-colors cursor-pointer py-1 shrink-0"
-            >
-              {t.nav.cookieSettings}
-            </button>
-            <button
-              type="button"
-              onClick={() => setChangelogOpen(true)}
-              data-testid="footer-changelog-btn"
-              className="hover:text-[var(--ga-text)] transition-colors cursor-pointer py-1 shrink-0"
-            >
-              {t.a11y.changelogLabel}
-            </button>
-            <a
-              href={GITHUB_PROFILE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-[var(--ga-text)] transition-colors py-1 shrink-0"
-            >
-              GitHub
-            </a>
-            <a
-              href={SPONSOR_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-testid="footer-sponsor-link"
-              className="inline-flex items-center gap-1 text-rose-700 dark:text-rose-300 hover:underline transition-colors py-1 shrink-0"
-            >
-              <Heart className="h-3.5 w-3.5 fill-rose-400/30" aria-hidden="true" />
-              <span>Sponsor</span>
-            </a>
-            <span className="inline-flex shrink-0 items-center gap-1">
-              <OfficialLinks />
+
+              <p className="max-w-xs leading-relaxed ga-text-secondary">{t.footer.tagline}</p>
+
+              <span className="inline-flex items-center gap-1.5 rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-1 text-[10px] font-medium ga-text-secondary">
+                <ShieldCheck className="h-3 w-3 shrink-0 ga-text-accent" aria-hidden="true" />
+                <span>{t.pwa.localOnlyPill}</span>
+              </span>
+
+              <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                <a
+                  href={SPONSOR_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid="footer-sponsor-link"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-rose-400/35 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-500/20 dark:text-rose-200"
+                >
+                  <Heart className="h-3.5 w-3.5 fill-rose-400/30" aria-hidden="true" />
+                  <span>Sponsor</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setContactOpen(true)}
+                  data-testid="footer-contact-btn"
+                  aria-label={t.contact.navLabel}
+                  aria-haspopup="dialog"
+                  aria-expanded={contactOpen}
+                  className="ga-btn-secondary inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium transition-colors"
+                >
+                  <Mail className="h-3.5 w-3.5 text-[var(--ga-accent)]" strokeWidth={2.2} aria-hidden="true" />
+                  <span>{t.contact.navLabel}</span>
+                </button>
+              </div>
+            </div>
+
+            <nav aria-label={t.footer.productAria} className="min-w-0 space-y-2.5">
+              <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] ga-text">
+                {t.footer.productTitle}
+              </h2>
+              <ul className="grid grid-cols-2 gap-x-4 gap-y-0.5 sm:grid-cols-1">
+                <li>
+                  <Link
+                    to="/tutorial"
+                    className="inline-flex min-h-[38px] items-center py-0.5 transition-colors hover:text-[var(--ga-text)]"
+                  >
+                    {t.tutorial.navLabel}
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/storage"
+                    className="inline-flex min-h-[38px] items-center py-0.5 transition-colors hover:text-[var(--ga-text)]"
+                  >
+                    {t.nextGen.navStorage}
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/docs"
+                    data-testid="footer-techdocs-link"
+                    className="inline-flex min-h-[38px] items-center py-0.5 transition-colors hover:text-[var(--ga-text)]"
+                  >
+                    {t.footer.technicalDocs}
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/docs#self-hosting"
+                    data-testid="footer-selfhost-link"
+                    className="inline-flex min-h-[38px] items-center py-0.5 transition-colors hover:text-[var(--ga-text)]"
+                  >
+                    {t.minimal.nav.selfHostingItem}
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/privacypolicy"
+                    data-testid="footer-privacy-link"
+                    className="inline-flex min-h-[38px] items-center py-0.5 transition-colors hover:text-[var(--ga-text)]"
+                  >
+                    {t.nav.privacy}
+                  </Link>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => setChangelogOpen(true)}
+                    data-testid="footer-changelog-btn"
+                    className="inline-flex min-h-[38px] cursor-pointer items-center py-0.5 transition-colors hover:text-[var(--ga-text)]"
+                  >
+                    {t.a11y.changelogLabel}
+                  </button>
+                </li>
+                <li className="col-span-2 sm:col-span-1">
+                  <a
+                    href={GITHUB_PROFILE_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="footer-github-link"
+                    className="inline-flex min-h-[38px] items-center gap-1.5 py-0.5 transition-colors hover:text-[var(--ga-text)]"
+                  >
+                    <Code2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>GitHub</span>
+                    <ExternalLink className="h-3 w-3 shrink-0 opacity-60" aria-hidden="true" />
+                  </a>
+                </li>
+              </ul>
+            </nav>
+
+            <div className="min-w-0 space-y-2.5 sm:col-span-2 lg:col-span-1">
+              <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] ga-text">
+                {t.footer.communityTitle}
+              </h2>
+              <p className="max-w-xs leading-relaxed text-[11px] ga-text-secondary">
+                {t.footer.communityHint}
+              </p>
+              <OfficialSocialLinks />
+              <p className="text-[10px] ga-text-muted">{t.footer.socialHint}</p>
+            </div>
+          </div>
+
+          <div
+            data-testid="footer-legal-row"
+            className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t ga-border pt-3"
+          >
+            <p className="font-medium ga-text-secondary">{t.footer.copyright}</p>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="text-[10px]">{t.footer.localFirst}</span>
+              <ThemeToggle compact />
               <button
                 type="button"
-                onClick={() => setContactOpen(true)}
-                data-testid="footer-contact-btn"
-                aria-label={t.contact.navLabel}
-                aria-haspopup="dialog"
-                aria-expanded={contactOpen}
-                title={t.contact.navLabel}
-                className="chm-contact-glow inline-flex h-7 w-7 items-center justify-center rounded-lg hover:bg-[var(--ga-accent-soft)] transition-colors cursor-pointer shrink-0"
+                onClick={onOpenCookieSettings}
+                data-testid="footer-cookie-settings"
+                className="min-h-[36px] cursor-pointer py-1 transition-colors hover:text-[var(--ga-text)]"
               >
-                <Mail className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+                {t.nav.cookieSettings}
               </button>
-            </span>
-          </nav>
+            </div>
+          </div>
         </div>
       </footer>
 
