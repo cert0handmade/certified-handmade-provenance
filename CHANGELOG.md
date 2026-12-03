@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-03
+
 ### Distribution
 - **Official distribution is now Web/PWA + source only.** Removed the standalone Go launcher (`standalone/`), `scripts/build-standalone.sh`, `playwright.standalone.config.ts`, `tests/e2e-standalone/`, `release-standalone.yml`, and the `build:standalone` / `test:standalone` npm scripts. No official prebuilt desktop binaries, offline packages, verifier bundles, or `SHA256SUMS.txt` release assets are published.
 - Added `.github/workflows/release-source.yml`: version tags validate source, protocol vectors, the independent Go CLI, the production build, and the installer, then publish release notes only. GitHub's automatic source ZIP/TAR archives are the only downloads.

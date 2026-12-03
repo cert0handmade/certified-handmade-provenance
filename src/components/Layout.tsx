@@ -513,7 +513,31 @@ export function Layout({
             <div className="space-y-4 text-xs leading-relaxed">
               <div className="rounded-xl border border-sky-400/35 bg-sky-950/40 p-3.5 space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono font-semibold text-sky-200">v1.5.0</span>
+                  <span className="font-mono font-semibold text-sky-200">v1.6.0</span>
+                  <span className="text-[11px] text-sky-200/70">2026-12-03</span>
+                </div>
+                <ul className="list-disc pl-4 space-y-1 text-sky-100/95">
+                  {locale === 'ja' ? (
+                    <>
+                      <li>公式配布を Web/PWA とソースコードのみに変更し、デスクトップ用バイナリ・Standalone 版を廃止</li>
+                      <li>ソース専用リリースに移行（タグではリリースノートのみ公開、GitHub の自動ソースアーカイブを配布）</li>
+                      <li>セルフホスト用インストーラを強化（ステージング検証・原子的切替・失敗時ロールバック）し、/docs#self-hosting を追加</li>
+                      <li>セルフホスト先の Google Drive 同期は独自 OAuth クライアント ID が必要。ローカル署名・検証は従来どおり</li>
+                    </>
+                  ) : (
+                    <>
+                      <li>Official distribution is now Web/PWA + source only; desktop binaries and the Standalone Edition are discontinued</li>
+                      <li>Source-only releases publish notes only; GitHub's automatic source archives are the only downloads</li>
+                      <li>Hardened source installer (staged validation, atomic activation, rollback on failure) and new /docs#self-hosting guidance</li>
+                      <li>Google Drive sync on self-hosted origins needs your own OAuth Client ID; local signing and verification are unchanged</li>
+                    </>
+                  )}
+                </ul>
+              </div>
+
+              <div className="rounded-xl border border-sky-400/25 bg-sky-950/30 p-3.5 space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono font-semibold text-sky-300">v1.5.0</span>
                   <span className="text-[11px] text-sky-200/70">2026-12-02</span>
                 </div>
                 <ul className="list-disc pl-4 space-y-1 text-sky-100/95">
