@@ -28,6 +28,9 @@ const VerifyCertificatePage = lazy(() =>
   import('./pages/VerifyCertificatePage').then((m) => ({ default: m.VerifyCertificatePage })),
 );
 const KeysPage = lazy(() => import('./pages/KeysPage').then((m) => ({ default: m.KeysPage })));
+const ScannerPage = lazy(() =>
+  import('./pages/ScannerPage').then((m) => ({ default: m.ScannerPage })),
+);
 const DevicesPage = lazy(() =>
   import('./pages/DevicesPage').then((m) => ({ default: m.DevicesPage })),
 );
@@ -342,6 +345,7 @@ function AppRoutes() {
               <Route path="/V" element={<VerifyCertificatePage />} />
               <Route path="/n/:nostrId" element={<VerifyCertificatePage />} />
               <Route path="/N/:nostrId" element={<VerifyCertificatePage />} />
+              <Route path="/scanner" element={<ScannerPage />} />
               <Route path="/keys" element={<KeysPage />} />
               <Route path="/devices" element={<DevicesPage />} />
               <Route path="/vault" element={<VaultPage />} />

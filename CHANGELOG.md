@@ -8,6 +8,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Signed Content Usage Policy (Protocol v3 key `19`).** Optional, versioned `[1, flags]` array inside the Ed25519-signed manifest with eight 2-bit decisions (`searchIndexing`, `humanViewing`, `redistribution`, `commercialUse`, `aiTraining`, `generativeAiTraining`, `datasetInclusion`, `automatedBulkCollection`). Presets: No policy, Creator Protection, Search Friendly / No AI Training, Custom. All-unspecified policies are omitted, so policy-free proofs remain byte-identical. Includes XMP `plus:DataMining` export, documented IPTC/PLUS term mapping, CAWG `cawg.training-mining` JSON export, and UI display on `/create` and `/verify`.
+- **Hydra Scanner (`/scanner`)** local batch verification: drag-and-drop, folder picker, strict ZIP import (entry cap, per-entry and total limits, path-traversal rejection), QR + Hydra watermark detection, Ed25519 verification, exact SHA-256 / dHash / pHash matching against locally imported manifests and reference hashes, signed-policy display, cancellation, progress, and JSON/CSV export with CSV formula-injection neutralization.
+- **Offline scanner CLI** (`npm run scan -- ...`, `npm run build:cli`), bundled with rolldown from the same verification modules. Supports files, folders, ZIPs, manifest bundles, `--json`, `--csv`, `--no-watermark`, `--threshold`, and `--max-files`. No network access.
+- **Hydra Shield X**: opt-in Enhanced embedding (all three coefficient pairs, QIM step 40, 5 attempts), decoder support for both QIM steps and aggregated votes, and CRC-guided repair of up to two weak bits. UI exposes Standard/Enhanced and reports measured PSNR.
+- **Deterministic robustness benchmark** (`npm run bench:watermark`, `bench/`): 3 procedural fixtures × 15 transforms × 2 strengths; writes JSON and Markdown results under `docs/benchmarks/`, including detection/recovery, false positives, PSNR, SSIM, timing, and output size.
+- **Optional gallery protection toolkit** in `public/protection/`: robots.txt, W3C TDMRep ODRL JSON-LD, HTTP headers, HTML meta tags, and a rights-reservation template, linked from `/docs`.
+
+### Changed
+- `docs/HYDRA-SHIELD.md`, `SPEC.md`, and `docs/CHM-COMPACT-PROOF-V3.md` document the new manifest key and strength modes.
+- Independent Node and Go CLI verifiers decode and display the signed usage policy and accept protocol-v3 key `19`.
+- Added `tests/unit/artworkIntegrity`-backed refactor: the verifier and scanner share the same pure hash-check module.
+
+### Tests
+- Added `tests/unit/usagePolicy.test.ts` (binary round-trip, reserved codes, presets, strict import validation, XMP escaping, CAWG mapping, signed manifest round-trip, tamper rejection, backward-compatible omission).
+- Added `tests/unit/scanner.test.ts` (local proof verification, exact vs perceptual matching, tampered signatures, QR-less watermark recovery, manifest bounds, ZIP traversal, CSV injection, no private-key leakage).
+- Added `tests/unit/scannerUi.test.tsx` (local-only UI, manifest import, malformed input, no network) and `tests/e2e/scanner.spec.ts` (real worker scan, import, export enablement, zero external requests).
+- Added `tests/unit/usagePolicyCli.test.ts` (Node and Go CLI parity for signed usage policies).
+- Added `tests/unit/hydraShieldX.test.ts` (standard JPEG q75, enhanced JPEG q50, zero false positives on unmarked/noise images).
+- Added `bench/watermark.bench.test.ts` and committed measured results.
+- Added `docs/TRUSTMARK-FEASIBILITY.md` documenting why TrustMark is not integrated (decoder-only browser support, 45.2 MiB decoder, unclear model licence, free-hosting limits).
+
 - **Hydra Shield as a third, QR-less issuance mode.** Create, Simple/Advanced, and GalleryDeck certification now offer **QR outside**, **QR inside**, or **Hydra Shield (no QR)**. Hydra signs a Protocol `v2`/`v3` certificate with a 24-byte DCT-QIM payload carrying only the existing encrypted `/p/` proof key, and burns no visible QR. The watermark is applied before canonical hashing, so the signed SHA-256 still describes the published pixels and no hash → URL → watermark cycle exists.
 - Hydra-only issuance also publishes dHash- and pHash-derived encrypted proof mirrors. `/verify` automatically tries a QR code first, then the pixel watermark, then those perceptual-hash lookups when no QR is found. Ordinary SNS resizing/recompression can therefore still recover the existing `/p/` proof URL; the derived keys are public, and the Ed25519 signature plus pixel-hash result still decide trust (resized images correctly report `Mismatched`).
 - Hydra embedding now re-reads each 8×8 block and re-embeds until the requested bit actually survives pixel rounding/clamping, fixing recovery failures on smooth low-texture artwork. Legacy combined in-image + QR calls also skip every block touching `qrMask`, so the visible QR is rendered from untouched artwork.

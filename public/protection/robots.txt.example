@@ -1,0 +1,38 @@
+# Certified Handmade — optional robots.txt example for creators' own sites.
+#
+# robots.txt is a voluntary signal, not access control. Well-behaved crawlers
+# honour it; scrapers can ignore it. Keep normal search indexing only if YOU
+# want it (the rules below do).
+#
+# Replace https://example.com with your own domain.
+
+User-agent: *
+Allow: /
+# Optional: keep large originals out of generic crawlers while publishing
+# smaller display copies.
+# Disallow: /originals/
+
+# --- Optional, provider-specific AI/data-mining opt-outs -------------------
+# These user-agent names are examples, not a complete list. They are not
+# standards and they do not enforce anything.
+#
+# User-agent: GPTBot
+# Disallow: /
+#
+# User-agent: Google-Extended
+# Disallow: /
+#
+# User-agent: CCBot
+# Disallow: /
+#
+# User-agent: anthropic-ai
+# Disallow: /
+#
+# User-agent: ClaudeBot
+# Disallow: /
+#
+# User-agent: PerplexityBot
+# Disallow: /
+# --------------------------------------------------------------------------
+
+Sitemap: https://example.com/sitemap.xml

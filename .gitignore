@@ -11,3 +11,6 @@ test-results
 
 # Go CLI local build output
 tools/chm-verify/chm-verify
+
+# Scanner CLI bundle (built locally by npm run build:cli)
+dist-cli

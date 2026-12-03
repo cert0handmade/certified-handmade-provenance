@@ -4,12 +4,7 @@ import { ONLINE_PROOF_BASE } from '../nostr/onlineProof';
 import { recoverHydraShieldProofCandidates } from '../hydra-shield';
 import type { HydraRecoveryMethod } from '../hydra-shield';
 import { computePublicKeyFingerprint, verifyEd25519Signature } from '../crypto/ed25519';
-import { bytesToHex, constantTimeEqual } from '../crypto/sha256';
-import {
-  hashArtworkRegion,
-  hashCanonicalRaster,
-  hashMaskedArtworkRegion,
-} from '../image/canonicalRaster';
+import { checkArtworkIntegrity } from './artworkIntegrity';
 import { computeMaskCoverageStats } from '../image/inImageQr';
 import { decodeImageFileToCanonicalRgba8 } from '../image/pngCodec';
 import type { CanonicalRaster } from '../image/pngCodec';
@@ -206,61 +201,12 @@ export async function verifyProofAndArtwork(params: {
   let computedArtworkSha256Hex: string | null = null;
 
   if (artworkRaster) {
-    const [rx, ry, rw, rh] = manifest.region;
-    if (manifest.qrMask) {
-      const matchesExactSize = artworkRaster.width === rw && artworkRaster.height === rh;
-      const fitsRegion = rx + rw <= artworkRaster.width && ry + rh <= artworkRaster.height;
-      if (matchesExactSize || fitsRegion) {
-        const targetRegion = matchesExactSize ? ([0, 0, rw, rh] as const) : manifest.region;
-        const { digest, hex } = await hashMaskedArtworkRegion(
-          artworkRaster,
-          targetRegion,
-          manifest.qrMask,
-        );
-        computedArtworkSha256Hex = hex;
-        if (constantTimeEqual(digest, manifest.sha256)) {
-          integrityStatus = 'matched';
-          matchedMode = 'in-image-masked';
-        } else {
-          integrityStatus = 'mismatched';
-          errors.push(
-            'Artwork SHA-256 digest (outside QR mask) does not match the signed manifest.',
-          );
-        }
-      } else {
-        integrityStatus = 'mismatched';
-        errors.push(
-          `Image dimensions (${artworkRaster.width}x${artworkRaster.height}) are smaller than declared region [${rx}, ${ry}, ${rw}x${rh}].`,
-        );
-      }
-    } else if (artworkRaster.width === rw && artworkRaster.height === rh) {
-      const digest = await hashCanonicalRaster(artworkRaster);
-      computedArtworkSha256Hex = bytesToHex(digest);
-      if (constantTimeEqual(digest, manifest.sha256)) {
-        integrityStatus = 'matched';
-        matchedMode = 'full-artwork';
-      } else {
-        integrityStatus = 'mismatched';
-        errors.push('Artwork SHA-256 digest does not match the signed manifest.');
-      }
-    } else if (rx + rw <= artworkRaster.width && ry + rh <= artworkRaster.height) {
-      const { digest, hex } = await hashArtworkRegion(artworkRaster, manifest.region);
-      computedArtworkSha256Hex = hex;
-      if (constantTimeEqual(digest, manifest.sha256)) {
-        integrityStatus = 'matched';
-        matchedMode = 'embedded-region';
-      } else {
-        integrityStatus = 'mismatched';
-        errors.push(
-          `Extracted artwork region [${rx}, ${ry}, ${rw}x${rh}] SHA-256 does not match the signed manifest.`,
-        );
-      }
-    } else {
-      integrityStatus = 'mismatched';
-      errors.push(
-        `Image dimensions (${artworkRaster.width}x${artworkRaster.height}) are smaller than declared region [${rx}, ${ry}, ${rw}x${rh}].`,
-      );
-    }
+    const integrity = await checkArtworkIntegrity(manifest, artworkRaster);
+    integrityStatus = integrity.integrityStatus;
+    matchedMode = integrity.matchedMode;
+    computedArtworkSha256Hex = integrity.computedArtworkSha256Hex;
+    errors.push(...integrity.errors);
+    warnings.push(...integrity.warnings);
   }
 
   return {
@@ -329,6 +275,7 @@ export async function verifyImageWithEmbeddedQr(params: {
       );
     }
 
+    const hasWatermarkCandidate = candidates.some((candidate) => candidate.method === 'watermark');
     let accepted:
       | { candidate: (typeof candidates)[number]; verification: Awaited<ReturnType<typeof verifyProofAndArtwork>> }
       | null = null;
@@ -354,7 +301,11 @@ export async function verifyImageWithEmbeddedQr(params: {
     }
 
     if (!accepted) {
-      const detail = lastError instanceof Error ? ` (${lastError.message})` : '';
+      // Only surface relay errors when an actual watermark was found. Perceptual
+      // mirrors are speculative lookups for every unsigned image; their network
+      // failures must not be presented as "the online proof is unavailable".
+      const detail =
+        hasWatermarkCandidate && lastError instanceof Error ? ` (${lastError.message})` : '';
       throw new Error(
         `No readable Certified Handmade QR code or Hydra Shield watermark/proof was found in this image. Use the original Certified Handmade export, or open the proof link (#proof=...) or .chproof.json.${detail}`,
       );

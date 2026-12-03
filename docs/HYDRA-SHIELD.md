@@ -87,11 +87,12 @@ that must still pass the normal Nostr and Ed25519 verification.
 3. Embed one payload bit per non-transparent 8×8 luma block:
    - Luma `Y = 0.299R + 0.587G + 0.114B`.
    - 8×8 DCT-II.
-   - QIM with step `32` on the difference of a mid-frequency coefficient pair
-     `(3,2)`, `(4,1)`, or `(4,2)`.
-   - The parity of `round(difference / 32)` carries the bit. Moving to the nearest bin of
-     the requested parity changes the difference by at most `32`, which keeps the measured
-     distortion around one luma level (typically **> 40 dB PSNR**).
+   - QIM on the difference of a mid-frequency coefficient pair `(3,2)`, `(4,1)`, or `(4,2)`.
+   - **Standard** (default, original format): step `32`, one designated pair per slot.
+     Measured at **≈42.8–43.2 dB PSNR / 0.966–0.968 SSIM** across benchmark runs (the random key changes pixel rounding slightly).
+   - **Enhanced** (opt-in): step `40`, the same bit repeated in all three pairs, up to five
+     re-embed passes. Measured at **≈36.2–36.4 dB PSNR / 0.883–0.890 SSIM**. It trades roughly 6 dB of
+     PSNR for markedly better recovery after strong JPEG compression (see §7).
    - Hydra-only mode has no `qrMask`: the whole artwork is watermarked and the full raster is
      hashed. Legacy combined in-image + Hydra calls skip every block touching the `qrMask`,
      so the QR overlay is drawn over untouched artwork.
@@ -110,6 +111,20 @@ A crop or translation shifts every slot by the same constant. The decoder aggreg
 votes by slot, then tries all 192 cyclic rotations. A `16 × 12` block region (128 × 96 px)
 contains every payload bit at least once; larger artwork receives many redundant votes per
 bit. Non-multiple-of-8 crops are handled by searching the eight pixel alignments on each axis.
+
+The decoder tries both QIM steps (`32`, `40`) and both voting modes (designated pair, and
+all-three-pair aggregation). It never needs to know which strength produced an image.
+
+**Measured layer interference:** excluding a 16%-area QR mask region (`enhanced+mask` in the
+benchmark) left recovery identical to Enhanced alone (60.0% watermark-only, 84.4% with the
+perceptual fallback) while improving PSNR slightly because fewer blocks are modified. This is
+one coverage point, not a promise that larger masks are free: the mask removes blocks and
+therefore votes, and extreme masks can still starve recovery.
+
+After a magic match, if the payload CRC-32 fails, the decoder retries with at most two
+single-bit flips among the eight weakest soft votes. CRC-32 plus the 16-bit magic keep the
+false-positive probability negligible while recovering marginal images that a hard bit
+decision would lose. Repaired results report slightly lower confidence.
 
 ### 4.3 SNS-resilient perceptual mirrors
 
@@ -236,7 +251,8 @@ as a third issuance mode.
 | --- | --- |
 | **Separate QR-less mode** | Hydra Shield is its own issuance choice, not a QR variant. It burns no QR, so there is no visible QR fallback if the watermark is lost. Outer-frame Protocol `v1` remains a separate mode. |
 | **Online `/p/` only** | Offline Base45, `/N/<event-id>`, and portable `.chproof.json` proofs have no decryption key in the URL to embed. `/N/` event IDs also depend on the proof hash, which would be circular. |
-| **Recompression & resizing** | The pixel watermark survives lossless PNG, mild noise, and JPEG quality ~85. The dHash/pHash mirrors extend this to uniform SNS resizing and moderate JPEG recompression. Very strong JPEG (quality ≲ 60), arbitrary crops, overlays, or heavy color edits can still defeat all three candidates. |
+| **Recompression & resizing** | Standard mode survives lossless PNG, mild noise, and JPEG q75 in the benchmark; enhanced mode additionally survives JPEG q50. The dHash/pHash mirrors cover uniform SNS resizing, screenshots, and combined edits. Arbitrary rotation, heavy crops, overlays, or strong colour edits can still defeat all candidates. Measured numbers: `docs/benchmarks/watermark-benchmark.md`. |
+| **Enhanced format** | Enhanced embedding is **not readable by pre-2026 verifiers**, because it uses QIM step 40 and three-pair voting. Standard embedding remains byte-compatible with the original decoder. Enhanced is optional and off by default. |
 | **Geometry** | Needs at least one opaque 8×8 block per payload bit and enough `16 × 12` block coverage. Very small, extremely narrow, or mostly transparent images are rejected with a capacity error. Legacy combined calls skip the QR mask, which removes redundant votes; very large masks can make recovery unreliable. |
 | **Anyone with the image can recover the key** | The watermark is a recovery pointer, not access control. The encrypted `/p/` transport hides proof bytes from casual relay scanners; it does not hide them from someone who possesses the artwork. |
 | **Not DRM** | Hydra Shield does not prevent copying, AI training, or redistribution. It helps an honest verifier find the signed proof after the QR is gone. |
@@ -251,6 +267,11 @@ as a third issuance mode.
   - PSNR > 40 dB and alpha preservation,
   - deterministic embedding, PNG round-trip, noise, non-grid-aligned crop,
   - capacity rejection and URL reconstruction.
+- `bench/watermark.bench.test.ts` (run `npm run bench:watermark`)
+  - 3 procedural fixtures × 15 transforms, standard vs enhanced,
+  - PSNR/SSIM, recovery rate, timing, size, and false positives on unmarked images.
+- `tests/unit/scanner.test.ts`
+  - QR-less watermark recovery through a locally imported proof and key hint.
 - `tests/integration/hydraShieldFlow.test.ts`
   - issue a QR-less Hydra certificate, confirm no QR is present, and verify the full-raster hash,
   - resize the certificate by 70% and recover the proof through the dHash/pHash mirror,

@@ -76,6 +76,11 @@ const LICENSES = {
   7: 'CC-BY-NC-ND-4.0',
 };
 const POLICIES = { 0: 'unspecified', 1: 'allow', 2: 'disallow' };
+const USAGE_DECISIONS = { 0: 'unspecified', 1: 'allowed', 2: 'prohibited' };
+const USAGE_POLICY_FIELDS = [
+  'searchIndexing', 'humanViewing', 'redistribution', 'commercialUse',
+  'aiTraining', 'generativeAiTraining', 'datasetInclusion', 'automatedBulkCollection',
+];
 const NOTICE_TYPES = { 1: 'revocation', 2: 'rotation' };
 const NOTICE_REASONS = { 1: 'key-compromise', 2: 'key-superseded', 3: 'retired', 4: 'other' };
 const CREATION_METHOD_NAMES = {
@@ -249,6 +254,28 @@ function assertAllowedMapKeys(map, allowedSet, label) {
       throw new Error(`Unknown or invalid ${label} key: ${String(key)}`);
     }
   }
+}
+
+function decodeUsagePolicyValue(value) {
+  if (!Array.isArray(value) || value.length !== 2) {
+    throw new Error('usagePolicy must be a 2-element array');
+  }
+  const [version, flags] = value;
+  if (version !== 1) throw new Error('Unsupported usagePolicy version');
+  if (typeof flags !== 'number' || !Number.isSafeInteger(flags) || flags < 0 || flags > 0xffff) {
+    throw new Error('usagePolicy flags must be an unsigned 16-bit integer');
+  }
+  const policy = { version: 1 };
+  let specified = false;
+  USAGE_POLICY_FIELDS.forEach((field, index) => {
+    const code = (flags >>> (index * 2)) & 0x3;
+    const decision = USAGE_DECISIONS[code];
+    if (!decision) throw new Error('usagePolicy flags contain a reserved 2-bit code');
+    policy[field] = decision;
+    if (decision !== 'unspecified') specified = true;
+  });
+  if (!specified) throw new Error('All-unspecified usagePolicy must be omitted');
+  return policy;
 }
 
 function normalizeSample8(sample, depth) {
@@ -559,7 +586,7 @@ function verifyProofData(proofInput, raster) {
   if (!(m instanceof Map)) throw new Error('Manifest payload must be a CBOR map');
   const allowedKeys =
     ver === PROTOCOL_V3
-      ? new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18])
+      ? new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19])
       : ver === PROTOCOL_V2
         ? new Set([1, 2, 3, 4, 5, 6, 7, 8, 9])
         : new Set([1, 2, 3, 4, 5, 6, 7, 8]);
@@ -624,6 +651,7 @@ function verifyProofData(proofInput, raster) {
   let creationEnvironment = null;
   let evidenceHashes = null;
   let policyNote = null;
+  let usagePolicy = null;
 
   if (ver === PROTOCOL_V3) {
     if (m.has(10)) description = validateCanonicalText(m.get(10), 600, true, 'description');
@@ -702,6 +730,7 @@ function verifyProofData(proofInput, raster) {
       });
     }
     if (m.has(17)) policyNote = validateCanonicalText(m.get(17), 240, true, 'policyNote');
+    if (m.has(19)) usagePolicy = decodeUsagePolicyValue(m.get(19));
   }
 
   const reMap = new Map();
@@ -772,6 +801,7 @@ function verifyProofData(proofInput, raster) {
       creationEnvironment,
       evidenceHashes,
       policyNote,
+      usagePolicy,
       integrityError,
     },
     raw: {

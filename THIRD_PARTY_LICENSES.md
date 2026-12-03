@@ -20,6 +20,7 @@ All frontend runtime dependencies are open-source and bundled locally with zero 
 | `qrcode` | Local QR matrix generator | MIT |
 | `jsqr` | Local QR decoder | Apache-2.0 |
 | `lucide-react` | Bundled vector icons | ISC |
+| `fflate` | Local ZIP import for the scanner (browser + CLI) | MIT |
 
 ## Standalone Edition Launcher
 
@@ -41,3 +42,4 @@ Development tooling is not shipped in the runtime bundle (except the local Workb
 | `@axe-core/playwright` | Automated WCAG accessibility checks in E2E tests | MPL-2.0 |
 | `eslint` / `typescript-eslint` | Static linting | MIT |
 | `eslint-plugin-jsx-a11y` | Static JSX accessibility linting | MIT |
+| `jpeg-js` | Deterministic JPEG encode/decode for the benchmark and Node scanner CLI (not shipped in the web bundle) | BSD-3-Clause |

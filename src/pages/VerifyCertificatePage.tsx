@@ -47,6 +47,7 @@ import { HelpTip } from '../components/HelpTip';
 import { SafeArtworkImage } from '../components/SafeArtworkImage';
 import { ImageDropzone } from '../components/ImageDropzone';
 import { LicenseSummaryCard } from '../components/LicenseSummaryCard';
+import { UsagePolicyCard } from '../components/UsagePolicyCard';
 import { ScannerBeam } from '../components/motion/ScannerBeam';
 import { SparkleBurst } from '../components/motion/SparkleBurst';
 import { useAppPreferences } from '../components/useAppPreferences';
@@ -2013,6 +2014,14 @@ export function VerifyCertificatePage() {
                   </div>
                 )}
               </div>
+            )}
+
+            {result.manifest.usagePolicy && (
+              <UsagePolicyCard
+                policy={result.manifest.usagePolicy}
+                locale={locale === 'ja' ? 'ja' : 'en'}
+                testId="verify-usage-policy"
+              />
             )}
 
             {result.manifest.policyNote && (

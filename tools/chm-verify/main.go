@@ -30,14 +30,14 @@ import (
 const (
 	MaxProofBytes          = 2048
 	MaxV3DecompressedBytes = 8192
-	MaxNoticeBytes       = 2048
-	MaxInputChars        = 32768
-	MaxEvidenceBytes     = 32768
-	MaxEvidenceChars     = 131072
-	MaxEvidenceFileBytes = 512 * 1024 * 1024
-	MaxOutputDimension   = 10240
-	MaxTotalPixels       = 33554432
-	MaxPngFileBytes      = 50 * 1024 * 1024
+	MaxNoticeBytes         = 2048
+	MaxInputChars          = 32768
+	MaxEvidenceBytes       = 32768
+	MaxEvidenceChars       = 131072
+	MaxEvidenceFileBytes   = 512 * 1024 * 1024
+	MaxOutputDimension     = 10240
+	MaxTotalPixels         = 33554432
+	MaxPngFileBytes        = 50 * 1024 * 1024
 
 	MaxExtTitleBytes       = 256
 	MaxExtArtistBytes      = 128
@@ -709,6 +709,18 @@ type EvidenceExtensionSummary struct {
 	Warnings                  []string                     `json:"warnings"`
 }
 
+type UsagePolicySummary struct {
+	Version                 uint64 `json:"version"`
+	SearchIndexing          string `json:"searchIndexing"`
+	HumanViewing            string `json:"humanViewing"`
+	Redistribution          string `json:"redistribution"`
+	CommercialUse           string `json:"commercialUse"`
+	AiTraining              string `json:"aiTraining"`
+	GenerativeAiTraining    string `json:"generativeAiTraining"`
+	DatasetInclusion        string `json:"datasetInclusion"`
+	AutomatedBulkCollection string `json:"automatedBulkCollection"`
+}
+
 type CompactSnsLink struct {
 	URL      string `json:"url"`
 	Platform string `json:"platform,omitempty"`
@@ -757,6 +769,7 @@ type ProofSummary struct {
 	CreationEnvironment       *CreationEnvironmentData  `json:"creationEnvironment,omitempty"`
 	EvidenceHashes            []CompactEvidenceHash     `json:"evidenceHashes,omitempty"`
 	PolicyNote                string                    `json:"policyNote,omitempty"`
+	UsagePolicy               *UsagePolicySummary       `json:"usagePolicy,omitempty"`
 	EvidenceExtension         *EvidenceExtensionSummary `json:"evidenceExtension,omitempty"`
 	Errors                    []string                  `json:"errors,omitempty"`
 }
@@ -996,8 +1009,8 @@ func verifyProofWithRaw(proofInput string, artworkPath string) (ProofSummary, pr
 	if ver == 2 {
 		maxKey = 9
 	} else if ver == 3 {
-		// 18 is `tags` (v3 extension beyond the 1..17 core set).
-		maxKey = 18
+		// 18 is `tags`, 19 is the signed content usage policy.
+		maxKey = 19
 	}
 	fields := make(map[uint64]any, len(entries))
 	for _, e := range entries {
@@ -1376,6 +1389,13 @@ func verifyProofWithRaw(proofInput string, artworkPath string) (ProofSummary, pr
 			}
 			summary.PolicyNote = s
 		}
+		if v, ok := fields[19]; ok {
+			policy, err := decodeUsagePolicyValue(v)
+			if err != nil {
+				return summary, rawData, err
+			}
+			summary.UsagePolicy = policy
+		}
 	}
 
 	activeDomain := domainProofPrefix
@@ -1475,6 +1495,53 @@ func extractEvidenceBytes(rawInput string) ([]byte, error) {
 		return nil, fmt.Errorf("evidence extension bytes out of bounds (%d)", len(evidenceBytes))
 	}
 	return evidenceBytes, nil
+}
+
+func decodeUsagePolicyValue(v any) (*UsagePolicySummary, error) {
+	arr, ok := v.([]any)
+	if !ok || len(arr) != 2 {
+		return nil, errors.New("usagePolicy must be a 2-element array")
+	}
+	version, ok := arr[0].(uint64)
+	if !ok || version != 1 {
+		return nil, errors.New("unsupported usagePolicy version")
+	}
+	flags, ok := arr[1].(uint64)
+	if !ok || flags > 0xffff {
+		return nil, errors.New("usagePolicy flags must be an unsigned 16-bit integer")
+	}
+	decisions := map[uint64]string{0: "unspecified", 1: "allowed", 2: "prohibited"}
+	names := []string{
+		"searchIndexing", "humanViewing", "redistribution", "commercialUse",
+		"aiTraining", "generativeAiTraining", "datasetInclusion", "automatedBulkCollection",
+	}
+	values := make([]string, len(names))
+	specified := false
+	for i := range names {
+		code := (flags >> uint(2*i)) & 0x3
+		decision, ok := decisions[code]
+		if !ok {
+			return nil, errors.New("usagePolicy flags contain a reserved 2-bit code")
+		}
+		values[i] = decision
+		if decision != "unspecified" {
+			specified = true
+		}
+	}
+	if !specified {
+		return nil, errors.New("all-unspecified usagePolicy must be omitted")
+	}
+	return &UsagePolicySummary{
+		Version:                 version,
+		SearchIndexing:          values[0],
+		HumanViewing:            values[1],
+		Redistribution:          values[2],
+		CommercialUse:           values[3],
+		AiTraining:              values[4],
+		GenerativeAiTraining:    values[5],
+		DatasetInclusion:        values[6],
+		AutomatedBulkCollection: values[7],
+	}, nil
 }
 
 func mapEntriesToUintMap(val any, minKey, maxKey uint64, label string) (map[uint64]any, error) {
@@ -2424,6 +2491,12 @@ func run(args []string, stdout, stderr io.Writer) int {
 		}
 		if summary.PolicyNote != "" {
 			fmt.Fprintf(stdout, "Policy Note: %s\n", summary.PolicyNote)
+		}
+		if summary.UsagePolicy != nil {
+			p := summary.UsagePolicy
+			fmt.Fprintf(stdout, "Usage Policy (signed): search=%s human=%s redistribution=%s commercial=%s aiTraining=%s generativeAI=%s datasets=%s bulkCollection=%s\n",
+				p.SearchIndexing, p.HumanViewing, p.Redistribution, p.CommercialUse,
+				p.AiTraining, p.GenerativeAiTraining, p.DatasetInclusion, p.AutomatedBulkCollection)
 		}
 		if summary.QrMask != nil && summary.QrMaskCoveragePct != nil {
 			fmt.Fprintf(stdout, "Excluded qrMask: [%d, %d, %d, %d] (%.1f%% of artwork)\n", summary.QrMask[0], summary.QrMask[1], summary.QrMask[2], summary.QrMask[3], *summary.QrMaskCoveragePct)

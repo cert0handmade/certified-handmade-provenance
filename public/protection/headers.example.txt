@@ -1,0 +1,25 @@
+# Certified Handmade — optional static-hosting header examples.
+#
+# These headers can be set on Cloudflare Pages (_headers), Netlify (_headers),
+# or any web server you control. They are voluntary signals; archives and
+# scrapers can ignore them. Do not treat them as DRM.
+#
+# The TDMRep keys are from the W3C Community Group Final Report
+# "TDM Reservation Protocol" (10 May 2024).
+
+/*
+  TDM-Reservation: 1
+  TDM-Policy: https://example.com/tdmrep.json
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+# Serve originals only if you intend to publish them. Display copies can live
+# under /gallery/ and originals under /originals/ with a stricter policy.
+#/originals/*
+#  TDM-Reservation: 1
+#  Cache-Control: private, max-age=0
+
+# Minimal, dependency-free Content-Security-Policy for a static gallery.
+# Adjust to your own asset hosts before enabling.
+#/*
+#  Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'

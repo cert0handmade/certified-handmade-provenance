@@ -6,6 +6,7 @@ import {
   KeyRound,
   Package,
   Scale,
+  ShieldCheck,
   Smartphone,
   Terminal,
 } from 'lucide-react';
@@ -15,7 +16,7 @@ import { LICENSE_DEFINITIONS } from '../core/manifest/types';
 import { useI18n } from '../i18n/context';
 
 export function DocsPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const recovery = t.humanUx.keyRecoveryGuide;
 
   return (
@@ -202,6 +203,43 @@ export function DocsPage() {
           </pre>
         </section>
       </div>
+
+      <section className="ga-card rounded-2xl p-5 space-y-3" data-testid="docs-protection-toolkit">
+        <h2 className="text-base sm:text-lg font-medium ga-text flex items-center gap-2">
+          <ShieldCheck className="h-4 w-4 text-[var(--ga-accent)]" aria-hidden="true" />
+          <span>{locale === 'ja' ? 'ギャラリー保護ツールキット（任意）' : 'Gallery protection toolkit (optional)'}</span>
+        </h2>
+        <p className="text-xs sm:text-sm ga-text-secondary leading-relaxed">
+          {locale === 'ja'
+            ? '自分のサイトで使える静的ファイルのサンプルです。robots.txt や TDMRep などの宣言は任意の意思表示であり、技術的なアクセス制御ではありません。クローラーへの攻撃、追跡トラップ、データ汚染は含みません。'
+            : 'Copy-and-adapt static examples for your own site. robots.txt and TDMRep declarations are voluntary signals, not access control. No crawler exploits, tracking traps, or dataset poisoning are included.'}
+        </p>
+        <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+          {[
+            ['/protection/robots.txt.example', 'robots.txt example'],
+            ['/protection/tdmrep.json', 'TDMRep policy (ODRL JSON-LD)'],
+            ['/protection/headers.example.txt', 'HTTP headers example'],
+            ['/protection/meta-tags.example.html', 'HTML meta tags example'],
+            ['/protection/rights-reservation-template.md', 'Rights reservation template'],
+            ['/protection/README.md', 'Toolkit README'],
+          ].map(([href, label]) => (
+            <li key={href}>
+              <a
+                href={href}
+                download
+                className="ga-surface-subtle rounded-xl px-3 py-2 block text-[var(--ga-accent)] hover:underline underline-offset-4"
+              >
+                {label} ↓
+              </a>
+            </li>
+          ))}
+        </ul>
+        <p className="text-xs ga-text-secondary">
+          <Link to="/scanner" className="text-[var(--ga-accent)] font-medium hover:underline underline-offset-4">
+            {locale === 'ja' ? 'ローカル一括検証（Hydra Scanner）を開く →' : 'Open the local Hydra Scanner →'}
+          </Link>
+        </p>
+      </section>
 
       <section className="ga-card rounded-2xl p-5 space-y-3">
         <h2 className="text-base sm:text-lg font-medium ga-text flex items-center gap-2">

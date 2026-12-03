@@ -15,6 +15,12 @@ import {
   sanitizeV3SingleLine,
   unpackV3PolicyFlags,
 } from './compactDictionary';
+import {
+  decodeUsagePolicyValue,
+  encodeUsagePolicyValue,
+  isUsagePolicyUnspecified,
+} from '../policies/usagePolicy';
+import type { UsagePolicy } from '../policies/usagePolicy';
 import { deflateRawFixed, inflateRawBounded } from './deflateRaw';
 import {
   DOMAIN_SEPARATION_PREFIX,
@@ -191,6 +197,7 @@ function hasV3OnlyFields(manifest: UnsignedManifest): boolean {
     manifest.creationEnvironment !== undefined ||
     (manifest.evidenceHashes !== undefined && manifest.evidenceHashes.length > 0) ||
     manifest.policyNote !== undefined ||
+    (manifest.usagePolicy !== undefined && !isUsagePolicyUnspecified(manifest.usagePolicy)) ||
     manifest.license.allowsDerivatives !== undefined ||
     manifest.license.allowsModifications !== undefined ||
     manifest.license.requiresAttribution !== undefined
@@ -391,6 +398,9 @@ export function encodeUnsignedPayload(manifest: UnsignedManifest): Uint8Array {
     );
     if (policyNote !== undefined) {
       payloadMap.set(17, policyNote);
+    }
+    if (manifest.usagePolicy !== undefined && !isUsagePolicyUnspecified(manifest.usagePolicy)) {
+      payloadMap.set(19, encodeUsagePolicyValue(manifest.usagePolicy));
     }
     if (manifest.tags && manifest.tags.length > 0) {
       if (manifest.tags.length > 15) {
@@ -594,7 +604,7 @@ export function decodeSignedProofEnvelope(proofBytes: Uint8Array): DecodedProofE
 
   const allowedKeys =
     version === PROTOCOL_VERSION_COMPACT
-      ? new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18])
+      ? new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19])
       : version === PROTOCOL_VERSION_MASKED
         ? new Set([1, 2, 3, 4, 5, 6, 7, 8, 9])
         : new Set([1, 2, 3, 4, 5, 6, 7, 8]);
@@ -749,6 +759,7 @@ export function decodeSignedProofEnvelope(proofBytes: Uint8Array): DecodedProofE
   let creationEnvironment: CreationEnvironmentData | undefined;
   let evidenceHashes: EvidenceHashRecord[] | undefined;
   let policyNote: string | undefined;
+  let usagePolicy: UsagePolicy | undefined;
   let tags: string[] | undefined;
 
   if (isV3) {
@@ -927,6 +938,12 @@ export function decodeSignedProofEnvelope(proofBytes: Uint8Array): DecodedProofE
         'policyNote',
       );
     }
+    if (decodedPayload.has(19)) {
+      usagePolicy = decodeUsagePolicyValue(decodedPayload.get(19));
+      if (isUsagePolicyUnspecified(usagePolicy)) {
+        throw new Error('usagePolicy with every field unspecified must be omitted');
+      }
+    }
     if (decodedPayload.has(18)) {
       const rawTags = decodedPayload.get(18);
       if (!Array.isArray(rawTags) || rawTags.length === 0 || rawTags.length > 15) {
@@ -958,6 +975,7 @@ export function decodeSignedProofEnvelope(proofBytes: Uint8Array): DecodedProofE
     ...(creationEnvironment !== undefined ? { creationEnvironment } : {}),
     ...(evidenceHashes !== undefined ? { evidenceHashes } : {}),
     ...(policyNote !== undefined ? { policyNote } : {}),
+    ...(usagePolicy !== undefined ? { usagePolicy } : {}),
   };
 
   // Canonical inner payload check (anti-malleability)

@@ -37,6 +37,7 @@ import {
 import { HelpTip } from '../components/HelpTip';
 import { SafeArtworkImage } from '../components/SafeArtworkImage';
 import { LicenseSummaryCard } from '../components/LicenseSummaryCard';
+import { UsagePolicySelector } from '../components/UsagePolicyCard';
 import { StampCeremony } from '../components/motion/StampCeremony';
 import { useAppPreferences } from '../components/useAppPreferences';
 import { AdvancedSettings } from '../components/ui/AdvancedSettings';
@@ -44,6 +45,9 @@ import { FriendlyErrorAlert } from '../components/ui/FriendlyErrorAlert';
 import { HelpIconButton } from '../components/ui/HelpIconButton';
 import { ThreeStepIndicator, WorkerProgressBar } from '../components/ui/StepProgressBar';
 import { computePublicKeyFingerprint } from '../core/crypto/ed25519';
+import type { HydraShieldStrength } from '../core/hydra-shield';
+import { createUsagePolicy, isUsagePolicyUnspecified } from '../core/policies/usagePolicy';
+import type { UsagePolicy } from '../core/policies/usagePolicy';
 import { evaluatePassphraseStrength } from '../core/crypto/keyBackup';
 import { base64UrlEncode, bytesToHex } from '../core/crypto/sha256';
 import { pinIssuedProofForFallback } from '../core/decentralized-fallback';
@@ -321,6 +325,8 @@ export function CreateCertificatePage() {
   const [allowsModifications, setAllowsModifications] = useState<PolicySignal>('unspecified');
   const [requiresAttribution, setRequiresAttribution] = useState<boolean>(true);
   const [policyNote, setPolicyNote] = useState('');
+  const [usagePolicy, setUsagePolicy] = useState<UsagePolicy>(() => createUsagePolicy());
+  const [hydraStrength, setHydraStrength] = useState<HydraShieldStrength>('standard');
 
   // Creation Method, Environment, and Local Evidence Files
   const [detailsDraft, setDetailsDraft] = useState<ArtworkDetailsDraft>(
@@ -616,6 +622,7 @@ export function CreateCertificatePage() {
       creationEnvironment: sanitizedCreationEnv,
       evidenceHashes: evidenceHashes.length > 0 ? evidenceHashes : undefined,
       policyNote: policyNote.trim() || undefined,
+      usagePolicy: isUsagePolicyUnspecified(usagePolicy) ? undefined : usagePolicy,
       tags: sourceProjectProof ? [buildSourceProjectProofTag(sourceProjectProof)] : undefined,
       region: effectiveRegion,
       license: {
@@ -690,6 +697,7 @@ export function CreateCertificatePage() {
     sanitizedPortfolioLinks,
     sanitizedSnsLinks,
     sourceProjectProof,
+    usagePolicy,
     verifyBaseUrl,
   ]);
 
@@ -1012,6 +1020,7 @@ export function CreateCertificatePage() {
         creationEnvironment: sanitizedCreationEnv,
         evidenceHashes: evidenceHashes.length > 0 ? evidenceHashes : undefined,
         policyNote: policyNote.trim() || undefined,
+        usagePolicy: isUsagePolicyUnspecified(usagePolicy) ? undefined : usagePolicy,
         tags: [buildSourceProjectProofTag(sourceProjectProof)],
       };
 
@@ -1061,6 +1070,7 @@ export function CreateCertificatePage() {
             authorName: authorName.trim() || undefined,
             artworkTitle: artworkTitle.trim() || undefined,
             license: licensePayload,
+            hydraShieldStrength: hydraStrength,
             ...v3Metadata,
           },
           (percent, stage) => setWorkerProgress({ percent, stage }),
@@ -1704,6 +1714,17 @@ export function CreateCertificatePage() {
               compact
               testId="create-license-summary"
             />
+
+            <UsagePolicySelector
+              value={usagePolicy}
+              onChange={(next) => {
+                setUsagePolicy(next);
+                setSelectedPresetId('custom');
+              }}
+              locale={locale === 'ja' ? 'ja' : 'en'}
+              advanced={isAdvanced}
+              testId="create-usage-policy-selector"
+            />
           </div>
 
           {/* Signing Key Area: effortless auto-create in Simple Mode, full controls in Advanced Mode */}
@@ -2078,6 +2099,22 @@ export function CreateCertificatePage() {
                   <p className="text-[11px] ga-text-muted text-center leading-relaxed">
                     {t.hydraShield.modeDesc}
                   </p>
+                  <label className="text-[11px] ga-text-muted flex items-center gap-2">
+                    <span>{locale === 'ja' ? '透かし強度' : 'Watermark strength'}</span>
+                    <select
+                      value={hydraStrength}
+                      onChange={(e) => setHydraStrength(e.target.value as HydraShieldStrength)}
+                      className="ga-input rounded-lg px-2 py-1 text-[11px]"
+                      data-testid="create-hydra-strength-simple"
+                    >
+                      <option value="standard">
+                        {locale === 'ja' ? '標準（推奨）' : 'Standard (recommended)'}
+                      </option>
+                      <option value="enhanced">
+                        {locale === 'ja' ? '強化（耐久性重視）' : 'Enhanced (tougher)'}
+                      </option>
+                    </select>
+                  </label>
                 </div>
               )}
             </div>
@@ -2815,6 +2852,22 @@ export function CreateCertificatePage() {
                     <p className="text-[11px] ga-text-muted text-center leading-relaxed">
                       {t.hydraShield.modeDesc}
                     </p>
+                    <label className="text-[11px] ga-text-muted flex items-center gap-2">
+                      <span>{locale === 'ja' ? '透かし強度' : 'Watermark strength'}</span>
+                      <select
+                        value={hydraStrength}
+                        onChange={(e) => setHydraStrength(e.target.value as HydraShieldStrength)}
+                        className="ga-input rounded-lg px-2 py-1 text-[11px]"
+                        data-testid="create-hydra-strength-advanced"
+                      >
+                        <option value="standard">
+                          {locale === 'ja' ? '標準（推奨）' : 'Standard (recommended)'}
+                        </option>
+                        <option value="enhanced">
+                          {locale === 'ja' ? '強化（耐久性重視）' : 'Enhanced (tougher)'}
+                        </option>
+                      </select>
+                    </label>
                   </div>
                 )}
 
@@ -3067,6 +3120,15 @@ export function CreateCertificatePage() {
             >
               <p className="font-semibold">{t.hydraShield.createdTitle}</p>
               <p className="leading-relaxed opacity-90">{t.hydraShield.createdBody}</p>
+              {signedResult.hydraShieldPsnr !== undefined && (
+                <p className="text-[11px] ga-text-muted" data-testid="create-hydra-psnr">
+                  {locale === 'ja' ? '画質（PSNR）' : 'Watermark PSNR'}:{' '}
+                  {signedResult.hydraShieldPsnr === Infinity
+                    ? '∞'
+                    : `${signedResult.hydraShieldPsnr.toFixed(2)} dB`}{' '}
+                  · {hydraStrength === 'enhanced' ? (locale === 'ja' ? '強化' : 'Enhanced') : locale === 'ja' ? '標準' : 'Standard'}
+                </p>
+              )}
             </div>
           )}
 

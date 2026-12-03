@@ -1,0 +1,1720 @@
+{
+  "generatedAt": "2026-12-03T02:11:55.462Z",
+  "environment": {
+    "node": "v26.14.0",
+    "platform": "linux",
+    "arch": "x64",
+    "fixtureSize": 384,
+    "fixtures": [
+      {
+        "id": "gradient-geometry",
+        "description": "Gradients, hard-edged shapes, and fine hatching"
+      },
+      {
+        "id": "painted-texture",
+        "description": "Painterly texture with brush strokes and local detail"
+      },
+      {
+        "id": "smooth-grayscale",
+        "description": "Smooth low-texture grayscale (stress case)"
+      }
+    ],
+    "transforms": [
+      {
+        "id": "jpeg-90",
+        "label": "JPEG q90"
+      },
+      {
+        "id": "jpeg-75",
+        "label": "JPEG q75"
+      },
+      {
+        "id": "jpeg-50",
+        "label": "JPEG q50"
+      },
+      {
+        "id": "png",
+        "label": "PNG re-encode"
+      },
+      {
+        "id": "resize-75",
+        "label": "Resize 75%"
+      },
+      {
+        "id": "resize-150",
+        "label": "Resize 150%"
+      },
+      {
+        "id": "crop-15",
+        "label": "Crop 85% (offset 13,11)"
+      },
+      {
+        "id": "crop-40",
+        "label": "Crop 60% (offset 29,17)"
+      },
+      {
+        "id": "rotate-1",
+        "label": "Rotate 1°"
+      },
+      {
+        "id": "rotate-5",
+        "label": "Rotate 5°"
+      },
+      {
+        "id": "screenshot",
+        "label": "Screenshot resample 60%"
+      },
+      {
+        "id": "color",
+        "label": "Brightness/contrast/saturation"
+      },
+      {
+        "id": "metadata-strip",
+        "label": "Metadata strip (PNG text removed)"
+      },
+      {
+        "id": "reencode-x3",
+        "label": "Repeated JPEG x3 q75"
+      },
+      {
+        "id": "combined",
+        "label": "Resize 90% + JPEG q75 + color + crop 5%"
+      }
+    ],
+    "modelDownloadBytes": 0,
+    "pipeline": "DCT-QIM (model-free, fully local)"
+  },
+  "variants": [
+    {
+      "variant": "standard",
+      "samples": 45,
+      "watermarkRecovered": 24,
+      "watermarkRate": 0.5333333333333333,
+      "anyRecovered": 38,
+      "anyRate": 0.8444444444444444,
+      "meanExtractMs": 358.35338762222193,
+      "maxExtractMs": 1488.4945109999994
+    },
+    {
+      "variant": "enhanced",
+      "samples": 45,
+      "watermarkRecovered": 27,
+      "watermarkRate": 0.6,
+      "anyRecovered": 38,
+      "anyRate": 0.8444444444444444,
+      "meanExtractMs": 279.92729664444505,
+      "maxExtractMs": 1025.3670239999992
+    },
+    {
+      "variant": "enhanced+mask",
+      "samples": 45,
+      "watermarkRecovered": 27,
+      "watermarkRate": 0.6,
+      "anyRecovered": 38,
+      "anyRate": 0.8444444444444444,
+      "meanExtractMs": 278.088885044445,
+      "maxExtractMs": 966.9206169999998
+    }
+  ],
+  "embeddings": [
+    {
+      "fixture": "gradient-geometry",
+      "variant": "standard",
+      "psnr": 42.21801634244146,
+      "ssim": 0.9683960135836495,
+      "blocks": 2304,
+      "embedMs": 49.98713399999997,
+      "pngKiB": 192.5,
+      "jpeg90KiB": 49.7,
+      "heapUsedMiB": 32.6,
+      "controlRecovered": false,
+      "controlTimeMs": 1240.574685
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "enhanced",
+      "psnr": 36.43754131699887,
+      "ssim": 0.9112908897458912,
+      "blocks": 2304,
+      "embedMs": 69.0430150000011,
+      "pngKiB": 211.8,
+      "jpeg90KiB": 51.2,
+      "heapUsedMiB": 37.7,
+      "controlRecovered": false,
+      "controlTimeMs": 8774.837495000002
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "enhanced+mask",
+      "psnr": 37.03986487204765,
+      "ssim": 0.9224256619652764,
+      "blocks": 1904,
+      "embedMs": 64.30387400000109,
+      "pngKiB": 202.7,
+      "jpeg90KiB": 50.7,
+      "heapUsedMiB": 26.6,
+      "controlRecovered": false,
+      "controlTimeMs": 13588.098649000001
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "standard",
+      "psnr": 43.32304745183664,
+      "ssim": 0.9792484418091616,
+      "blocks": 2304,
+      "embedMs": 19.78092099999776,
+      "pngKiB": 386.4,
+      "jpeg90KiB": 77.7,
+      "heapUsedMiB": 34.9,
+      "controlRecovered": false,
+      "controlTimeMs": 807.1844239999991
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "enhanced",
+      "psnr": 36.61159747366402,
+      "ssim": 0.9224996359860032,
+      "blocks": 2304,
+      "embedMs": 33.36599999999817,
+      "pngKiB": 403.8,
+      "jpeg90KiB": 80.3,
+      "heapUsedMiB": 42.9,
+      "controlRecovered": false,
+      "controlTimeMs": 6279.029867999998
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "enhanced+mask",
+      "psnr": 37.25505072700042,
+      "ssim": 0.9321505214311904,
+      "blocks": 1904,
+      "embedMs": 60.9249149999996,
+      "pngKiB": 394.6,
+      "jpeg90KiB": 79.7,
+      "heapUsedMiB": 43.1,
+      "controlRecovered": false,
+      "controlTimeMs": 11268.013106999999
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "standard",
+      "psnr": 42.968292583108614,
+      "ssim": 0.9510284893622382,
+      "blocks": 2304,
+      "embedMs": 17.447818000000552,
+      "pngKiB": 76.1,
+      "jpeg90KiB": 10.8,
+      "heapUsedMiB": 31.4,
+      "controlRecovered": false,
+      "controlTimeMs": 758.3568630000009
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "enhanced",
+      "psnr": 35.64494050547413,
+      "ssim": 0.8160361449864255,
+      "blocks": 2304,
+      "embedMs": 43.14709500000026,
+      "pngKiB": 94.5,
+      "jpeg90KiB": 15.1,
+      "heapUsedMiB": 38.4,
+      "controlRecovered": false,
+      "controlTimeMs": 6260.148966000001
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "enhanced+mask",
+      "psnr": 36.951404019107656,
+      "ssim": 0.8638106719035898,
+      "blocks": 1904,
+      "embedMs": 56.51575299999968,
+      "pngKiB": 78.5,
+      "jpeg90KiB": 13,
+      "heapUsedMiB": 25.2,
+      "controlRecovered": false,
+      "controlTimeMs": 11146.201766999999
+    }
+  ],
+  "byTransform": [
+    {
+      "id": "jpeg-90",
+      "label": "JPEG q90",
+      "standard": {
+        "watermark": 1,
+        "any": 1
+      },
+      "enhanced": {
+        "watermark": 1,
+        "any": 1
+      },
+      "enhanced+mask": {
+        "watermark": 1,
+        "any": 1
+      }
+    },
+    {
+      "id": "jpeg-75",
+      "label": "JPEG q75",
+      "standard": {
+        "watermark": 1,
+        "any": 1
+      },
+      "enhanced": {
+        "watermark": 1,
+        "any": 1
+      },
+      "enhanced+mask": {
+        "watermark": 1,
+        "any": 1
+      }
+    },
+    {
+      "id": "jpeg-50",
+      "label": "JPEG q50",
+      "standard": {
+        "watermark": 0,
+        "any": 1
+      },
+      "enhanced": {
+        "watermark": 1,
+        "any": 1
+      },
+      "enhanced+mask": {
+        "watermark": 1,
+        "any": 1
+      }
+    },
+    {
+      "id": "png",
+      "label": "PNG re-encode",
+      "standard": {
+        "watermark": 1,
+        "any": 1
+      },
+      "enhanced": {
+        "watermark": 1,
+        "any": 1
+      },
+      "enhanced+mask": {
+        "watermark": 1,
+        "any": 1
+      }
+    },
+    {
+      "id": "resize-75",
+      "label": "Resize 75%",
+      "standard": {
+        "watermark": 0,
+        "any": 1
+      },
+      "enhanced": {
+        "watermark": 0,
+        "any": 1
+      },
+      "enhanced+mask": {
+        "watermark": 0,
+        "any": 1
+      }
+    },
+    {
+      "id": "resize-150",
+      "label": "Resize 150%",
+      "standard": {
+        "watermark": 0,
+        "any": 1
+      },
+      "enhanced": {
+        "watermark": 0,
+        "any": 1
+      },
+      "enhanced+mask": {
+        "watermark": 0,
+        "any": 1
+      }
+    },
+    {
+      "id": "crop-15",
+      "label": "Crop 85% (offset 13,11)",
+      "standard": {
+        "watermark": 1,
+        "any": 1
+      },
+      "enhanced": {
+        "watermark": 1,
+        "any": 1
+      },
+      "enhanced+mask": {
+        "watermark": 1,
+        "any": 1
+      }
+    },
+    {
+      "id": "crop-40",
+      "label": "Crop 60% (offset 29,17)",
+      "standard": {
+        "watermark": 1,
+        "any": 1
+      },
+      "enhanced": {
+        "watermark": 1,
+        "any": 1
+      },
+      "enhanced+mask": {
+        "watermark": 1,
+        "any": 1
+      }
+    },
+    {
+      "id": "rotate-1",
+      "label": "Rotate 1°",
+      "standard": {
+        "watermark": 0,
+        "any": 0.3333333333333333
+      },
+      "enhanced": {
+        "watermark": 0,
+        "any": 0.3333333333333333
+      },
+      "enhanced+mask": {
+        "watermark": 0,
+        "any": 0.3333333333333333
+      }
+    },
+    {
+      "id": "rotate-5",
+      "label": "Rotate 5°",
+      "standard": {
+        "watermark": 0,
+        "any": 0
+      },
+      "enhanced": {
+        "watermark": 0,
+        "any": 0
+      },
+      "enhanced+mask": {
+        "watermark": 0,
+        "any": 0
+      }
+    },
+    {
+      "id": "screenshot",
+      "label": "Screenshot resample 60%",
+      "standard": {
+        "watermark": 0,
+        "any": 1
+      },
+      "enhanced": {
+        "watermark": 0,
+        "any": 1
+      },
+      "enhanced+mask": {
+        "watermark": 0,
+        "any": 1
+      }
+    },
+    {
+      "id": "color",
+      "label": "Brightness/contrast/saturation",
+      "standard": {
+        "watermark": 1,
+        "any": 1
+      },
+      "enhanced": {
+        "watermark": 1,
+        "any": 1
+      },
+      "enhanced+mask": {
+        "watermark": 1,
+        "any": 1
+      }
+    },
+    {
+      "id": "metadata-strip",
+      "label": "Metadata strip (PNG text removed)",
+      "standard": {
+        "watermark": 1,
+        "any": 1
+      },
+      "enhanced": {
+        "watermark": 1,
+        "any": 1
+      },
+      "enhanced+mask": {
+        "watermark": 1,
+        "any": 1
+      }
+    },
+    {
+      "id": "reencode-x3",
+      "label": "Repeated JPEG x3 q75",
+      "standard": {
+        "watermark": 1,
+        "any": 1
+      },
+      "enhanced": {
+        "watermark": 1,
+        "any": 1
+      },
+      "enhanced+mask": {
+        "watermark": 1,
+        "any": 1
+      }
+    },
+    {
+      "id": "combined",
+      "label": "Resize 90% + JPEG q75 + color + crop 5%",
+      "standard": {
+        "watermark": 0,
+        "any": 0.3333333333333333
+      },
+      "enhanced": {
+        "watermark": 0,
+        "any": 0.3333333333333333
+      },
+      "enhanced+mask": {
+        "watermark": 0,
+        "any": 0.3333333333333333
+      }
+    }
+  ],
+  "rows": [
+    {
+      "fixture": "gradient-geometry",
+      "variant": "standard",
+      "transform": "jpeg-90",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.9730902777777778,
+      "timeMs": 8.202039999999897
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "standard",
+      "transform": "jpeg-75",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.9557291666666665,
+      "timeMs": 7.957578000000012
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "standard",
+      "transform": "jpeg-50",
+      "watermarkRecovered": false,
+      "perceptualRecovered": true,
+      "confidence": 0,
+      "timeMs": 1071.510669
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "standard",
+      "transform": "png",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 1,
+      "timeMs": 7.644279000000097
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "standard",
+      "transform": "resize-75",
+      "watermarkRecovered": false,
+      "perceptualRecovered": true,
+      "confidence": 0,
+      "timeMs": 610.3519629999996
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "standard",
+      "transform": "resize-150",
+      "watermarkRecovered": false,
+      "perceptualRecovered": true,
+      "confidence": 0,
+      "timeMs": 1488.4945109999994
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "standard",
+      "transform": "crop-15",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 1,
+      "timeMs": 503.0446379999994
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "standard",
+      "transform": "crop-40",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 1,
+      "timeMs": 334.78460600000017
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "standard",
+      "transform": "rotate-1",
+      "watermarkRecovered": false,
+      "perceptualRecovered": false,
+      "confidence": 0,
+      "timeMs": 837.6275480000004
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "standard",
+      "transform": "rotate-5",
+      "watermarkRecovered": false,
+      "perceptualRecovered": false,
+      "confidence": 0,
+      "timeMs": 625.101326
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "standard",
+      "transform": "screenshot",
+      "watermarkRecovered": false,
+      "perceptualRecovered": true,
+      "confidence": 0,
+      "timeMs": 607.957308
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "standard",
+      "transform": "color",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.972222222222222,
+      "timeMs": 11.663878000001205
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "standard",
+      "transform": "metadata-strip",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 1,
+      "timeMs": 4.821121000000858
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "standard",
+      "transform": "reencode-x3",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.9557291666666665,
+      "timeMs": 4.383132000000842
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "standard",
+      "transform": "combined",
+      "watermarkRecovered": false,
+      "perceptualRecovered": false,
+      "confidence": 0,
+      "timeMs": 458.5377690000005
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "enhanced",
+      "transform": "jpeg-90",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.9192708333333338,
+      "timeMs": 4.469780999999784
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "enhanced",
+      "transform": "jpeg-75",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.8706597222222222,
+      "timeMs": 4.441138999998657
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "enhanced",
+      "transform": "jpeg-50",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.7326388888888881,
+      "timeMs": 6.139688000001115
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "enhanced",
+      "transform": "png",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.9340277777777781,
+      "timeMs": 4.968453000001318
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "enhanced",
+      "transform": "resize-75",
+      "watermarkRecovered": false,
+      "perceptualRecovered": true,
+      "confidence": 0,
+      "timeMs": 365.6262970000007
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "enhanced",
+      "transform": "resize-150",
+      "watermarkRecovered": false,
+      "perceptualRecovered": true,
+      "confidence": 0,
+      "timeMs": 844.3980219999994
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "enhanced",
+      "transform": "crop-15",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.9344114508177003,
+      "timeMs": 314.6349770000015
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "enhanced",
+      "transform": "crop-40",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.7422222222222224,
+      "timeMs": 216.77705400000013
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "enhanced",
+      "transform": "rotate-1",
+      "watermarkRecovered": false,
+      "perceptualRecovered": false,
+      "confidence": 0,
+      "timeMs": 600.087203000001
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "enhanced",
+      "transform": "rotate-5",
+      "watermarkRecovered": false,
+      "perceptualRecovered": false,
+      "confidence": 0,
+      "timeMs": 630.8448420000004
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "enhanced",
+      "transform": "screenshot",
+      "watermarkRecovered": false,
+      "perceptualRecovered": true,
+      "confidence": 0,
+      "timeMs": 585.4183680000006
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "enhanced",
+      "transform": "color",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.8871527777777777,
+      "timeMs": 12.95615799999905
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "enhanced",
+      "transform": "metadata-strip",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.9340277777777781,
+      "timeMs": 4.401555000000371
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "enhanced",
+      "transform": "reencode-x3",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.8645833333333334,
+      "timeMs": 4.310357000000295
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "enhanced",
+      "transform": "combined",
+      "watermarkRecovered": false,
+      "perceptualRecovered": false,
+      "confidence": 0,
+      "timeMs": 464.4398000000001
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "enhanced+mask",
+      "transform": "jpeg-90",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.7560763888888894,
+      "timeMs": 4.314344000000347
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "enhanced+mask",
+      "transform": "jpeg-75",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.7083333333333338,
+      "timeMs": 4.407365999999456
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "enhanced+mask",
+      "transform": "jpeg-50",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.7262731481481479,
+      "timeMs": 4.854812999999922
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "enhanced+mask",
+      "transform": "png",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.764756944444445,
+      "timeMs": 4.361331000000064
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "enhanced+mask",
+      "transform": "resize-75",
+      "watermarkRecovered": false,
+      "perceptualRecovered": true,
+      "confidence": 0,
+      "timeMs": 345.9677049999991
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "enhanced+mask",
+      "transform": "resize-150",
+      "watermarkRecovered": false,
+      "perceptualRecovered": true,
+      "confidence": 0,
+      "timeMs": 966.9206169999998
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "enhanced+mask",
+      "transform": "crop-15",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.7719836008898503,
+      "timeMs": 292.102574999999
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "enhanced+mask",
+      "transform": "crop-40",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.7225000000000001,
+      "timeMs": 206.75166100000024
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "enhanced+mask",
+      "transform": "rotate-1",
+      "watermarkRecovered": false,
+      "perceptualRecovered": false,
+      "confidence": 0,
+      "timeMs": 597.2596459999986
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "enhanced+mask",
+      "transform": "rotate-5",
+      "watermarkRecovered": false,
+      "perceptualRecovered": false,
+      "confidence": 0,
+      "timeMs": 648.7149099999988
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "enhanced+mask",
+      "transform": "screenshot",
+      "watermarkRecovered": false,
+      "perceptualRecovered": true,
+      "confidence": 0,
+      "timeMs": 603.4836380000015
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "enhanced+mask",
+      "transform": "color",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.6593750000000003,
+      "timeMs": 8.599734999999782
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "enhanced+mask",
+      "transform": "metadata-strip",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.764756944444445,
+      "timeMs": 4.3693160000002536
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "enhanced+mask",
+      "transform": "reencode-x3",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.699652777777778,
+      "timeMs": 6.857164000000921
+    },
+    {
+      "fixture": "gradient-geometry",
+      "variant": "enhanced+mask",
+      "transform": "combined",
+      "watermarkRecovered": false,
+      "perceptualRecovered": false,
+      "confidence": 0,
+      "timeMs": 465.7512650000026
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "standard",
+      "transform": "jpeg-90",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.9809027777777778,
+      "timeMs": 4.3489580000023125
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "standard",
+      "transform": "jpeg-75",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.9505208333333334,
+      "timeMs": 4.492412999999942
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "standard",
+      "transform": "jpeg-50",
+      "watermarkRecovered": false,
+      "perceptualRecovered": true,
+      "confidence": 0,
+      "timeMs": 649.7924149999999
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "standard",
+      "transform": "png",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 1,
+      "timeMs": 4.357523999999103
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "standard",
+      "transform": "resize-75",
+      "watermarkRecovered": false,
+      "perceptualRecovered": true,
+      "confidence": 0,
+      "timeMs": 354.12671800000317
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "standard",
+      "transform": "resize-150",
+      "watermarkRecovered": false,
+      "perceptualRecovered": true,
+      "confidence": 0,
+      "timeMs": 841.6979979999996
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "standard",
+      "transform": "crop-15",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 1,
+      "timeMs": 341.3701790000014
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "standard",
+      "transform": "crop-40",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 1,
+      "timeMs": 199.74172899999758
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "standard",
+      "transform": "rotate-1",
+      "watermarkRecovered": false,
+      "perceptualRecovered": false,
+      "confidence": 0,
+      "timeMs": 573.9214579999971
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "standard",
+      "transform": "rotate-5",
+      "watermarkRecovered": false,
+      "perceptualRecovered": false,
+      "confidence": 0,
+      "timeMs": 647.2487970000002
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "standard",
+      "transform": "screenshot",
+      "watermarkRecovered": false,
+      "perceptualRecovered": true,
+      "confidence": 0,
+      "timeMs": 629.2365539999992
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "standard",
+      "transform": "color",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.9861111111111113,
+      "timeMs": 8.808320000000094
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "standard",
+      "transform": "metadata-strip",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 1,
+      "timeMs": 7.063624999998865
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "standard",
+      "transform": "reencode-x3",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.9505208333333334,
+      "timeMs": 4.3831109999991895
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "standard",
+      "transform": "combined",
+      "watermarkRecovered": false,
+      "perceptualRecovered": false,
+      "confidence": 0,
+      "timeMs": 448.0251930000013
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "enhanced",
+      "transform": "jpeg-90",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.9401041666666669,
+      "timeMs": 4.597837000001164
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "enhanced",
+      "transform": "jpeg-75",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.8211805555555552,
+      "timeMs": 4.596575999999914
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "enhanced",
+      "transform": "jpeg-50",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.7112268518518512,
+      "timeMs": 4.528108999998949
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "enhanced",
+      "transform": "png",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.9409722222222227,
+      "timeMs": 4.362102000002778
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "enhanced",
+      "transform": "resize-75",
+      "watermarkRecovered": false,
+      "perceptualRecovered": true,
+      "confidence": 0,
+      "timeMs": 351.2439540000014
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "enhanced",
+      "transform": "resize-150",
+      "watermarkRecovered": false,
+      "perceptualRecovered": true,
+      "confidence": 0,
+      "timeMs": 1025.3670239999992
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "enhanced",
+      "transform": "crop-15",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.9384443392255887,
+      "timeMs": 308.9757290000016
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "enhanced",
+      "transform": "crop-40",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.83921875,
+      "timeMs": 216.70325500000035
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "enhanced",
+      "transform": "rotate-1",
+      "watermarkRecovered": false,
+      "perceptualRecovered": false,
+      "confidence": 0,
+      "timeMs": 624.7172119999996
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "enhanced",
+      "transform": "rotate-5",
+      "watermarkRecovered": false,
+      "perceptualRecovered": false,
+      "confidence": 0,
+      "timeMs": 621.2427900000002
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "enhanced",
+      "transform": "screenshot",
+      "watermarkRecovered": false,
+      "perceptualRecovered": true,
+      "confidence": 0,
+      "timeMs": 598.4203669999988
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "enhanced",
+      "transform": "color",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.9140625000000003,
+      "timeMs": 8.85344299999997
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "enhanced",
+      "transform": "metadata-strip",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.9409722222222227,
+      "timeMs": 4.443021999999473
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "enhanced",
+      "transform": "reencode-x3",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.821180555555555,
+      "timeMs": 4.759165999999823
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "enhanced",
+      "transform": "combined",
+      "watermarkRecovered": false,
+      "perceptualRecovered": false,
+      "confidence": 0,
+      "timeMs": 461.40151900000274
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "enhanced+mask",
+      "transform": "jpeg-90",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.7847222222222224,
+      "timeMs": 4.555569000000105
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "enhanced+mask",
+      "transform": "jpeg-75",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.6779513888888885,
+      "timeMs": 4.6994550000017625
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "enhanced+mask",
+      "transform": "jpeg-50",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.6791087962962957,
+      "timeMs": 7.299190000001545
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "enhanced+mask",
+      "transform": "png",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.7829861111111115,
+      "timeMs": 5.349025999999867
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "enhanced+mask",
+      "transform": "resize-75",
+      "watermarkRecovered": false,
+      "perceptualRecovered": true,
+      "confidence": 0,
+      "timeMs": 351.81187800000043
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "enhanced+mask",
+      "transform": "resize-150",
+      "watermarkRecovered": false,
+      "perceptualRecovered": true,
+      "confidence": 0,
+      "timeMs": 940.6534539999993
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "enhanced+mask",
+      "transform": "crop-15",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.7109703057359299,
+      "timeMs": 308.9976149999966
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "enhanced+mask",
+      "transform": "crop-40",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.9241319444444445,
+      "timeMs": 206.4651989999984
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "enhanced+mask",
+      "transform": "rotate-1",
+      "watermarkRecovered": false,
+      "perceptualRecovered": false,
+      "confidence": 0,
+      "timeMs": 619.4168950000021
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "enhanced+mask",
+      "transform": "rotate-5",
+      "watermarkRecovered": false,
+      "perceptualRecovered": false,
+      "confidence": 0,
+      "timeMs": 673.489924000005
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "enhanced+mask",
+      "transform": "screenshot",
+      "watermarkRecovered": false,
+      "perceptualRecovered": true,
+      "confidence": 0,
+      "timeMs": 659.5720100000035
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "enhanced+mask",
+      "transform": "color",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.7569444444444446,
+      "timeMs": 9.144351000002644
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "enhanced+mask",
+      "transform": "metadata-strip",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.7829861111111115,
+      "timeMs": 7.712984999998298
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "enhanced+mask",
+      "transform": "reencode-x3",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.6770833333333329,
+      "timeMs": 4.719012000001385
+    },
+    {
+      "fixture": "painted-texture",
+      "variant": "enhanced+mask",
+      "transform": "combined",
+      "watermarkRecovered": false,
+      "perceptualRecovered": false,
+      "confidence": 0,
+      "timeMs": 470.8826840000038
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "standard",
+      "transform": "jpeg-90",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 1,
+      "timeMs": 4.379032999997435
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "standard",
+      "transform": "jpeg-75",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 1,
+      "timeMs": 4.314153999999689
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "standard",
+      "transform": "jpeg-50",
+      "watermarkRecovered": false,
+      "perceptualRecovered": true,
+      "confidence": 0,
+      "timeMs": 655.6740800000043
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "standard",
+      "transform": "png",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 1,
+      "timeMs": 4.4485920000006445
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "standard",
+      "transform": "resize-75",
+      "watermarkRecovered": false,
+      "perceptualRecovered": true,
+      "confidence": 0,
+      "timeMs": 390.1719279999961
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "standard",
+      "transform": "resize-150",
+      "watermarkRecovered": false,
+      "perceptualRecovered": true,
+      "confidence": 0,
+      "timeMs": 886.2520689999947
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "standard",
+      "transform": "crop-15",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 1,
+      "timeMs": 345.06509899999946
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "standard",
+      "transform": "crop-40",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 1,
+      "timeMs": 206.15883799999574
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "standard",
+      "transform": "rotate-1",
+      "watermarkRecovered": false,
+      "perceptualRecovered": true,
+      "confidence": 0,
+      "timeMs": 603.8406939999986
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "standard",
+      "transform": "rotate-5",
+      "watermarkRecovered": false,
+      "perceptualRecovered": false,
+      "confidence": 0,
+      "timeMs": 629.2279940000008
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "standard",
+      "transform": "screenshot",
+      "watermarkRecovered": false,
+      "perceptualRecovered": true,
+      "confidence": 0,
+      "timeMs": 603.7417290000012
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "standard",
+      "transform": "color",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 1,
+      "timeMs": 11.335630000001402
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "standard",
+      "transform": "metadata-strip",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 1,
+      "timeMs": 4.49911499999871
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "standard",
+      "transform": "reencode-x3",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 1,
+      "timeMs": 4.568492999998853
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "standard",
+      "transform": "combined",
+      "watermarkRecovered": false,
+      "perceptualRecovered": true,
+      "confidence": 0,
+      "timeMs": 471.52763699999923
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "enhanced",
+      "transform": "jpeg-90",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 1,
+      "timeMs": 4.8253680000052555
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "enhanced",
+      "transform": "jpeg-75",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.9496527777777778,
+      "timeMs": 4.54303699999582
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "enhanced",
+      "transform": "jpeg-50",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.7178819444444442,
+      "timeMs": 18.71150299999863
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "enhanced",
+      "transform": "png",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 1,
+      "timeMs": 6.171557000001485
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "enhanced",
+      "transform": "resize-75",
+      "watermarkRecovered": false,
+      "perceptualRecovered": true,
+      "confidence": 0,
+      "timeMs": 377.5547929999957
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "enhanced",
+      "transform": "resize-150",
+      "watermarkRecovered": false,
+      "perceptualRecovered": true,
+      "confidence": 0,
+      "timeMs": 971.2930380000034
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "enhanced",
+      "transform": "crop-15",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 1,
+      "timeMs": 339.2100219999993
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "enhanced",
+      "transform": "crop-40",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 1,
+      "timeMs": 239.44850200000656
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "enhanced",
+      "transform": "rotate-1",
+      "watermarkRecovered": false,
+      "perceptualRecovered": true,
+      "confidence": 0,
+      "timeMs": 640.0796409999966
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "enhanced",
+      "transform": "rotate-5",
+      "watermarkRecovered": false,
+      "perceptualRecovered": false,
+      "confidence": 0,
+      "timeMs": 617.7534059999962
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "enhanced",
+      "transform": "screenshot",
+      "watermarkRecovered": false,
+      "perceptualRecovered": true,
+      "confidence": 0,
+      "timeMs": 590.5335680000062
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "enhanced",
+      "transform": "color",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 1,
+      "timeMs": 8.549010000002454
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "enhanced",
+      "transform": "metadata-strip",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 1,
+      "timeMs": 4.471464000002015
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "enhanced",
+      "transform": "reencode-x3",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.9496527777777778,
+      "timeMs": 4.357173000003968
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "enhanced",
+      "transform": "combined",
+      "watermarkRecovered": false,
+      "perceptualRecovered": true,
+      "confidence": 0,
+      "timeMs": 461.1004680000042
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "enhanced+mask",
+      "transform": "jpeg-90",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.8437500000000003,
+      "timeMs": 4.55742299999838
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "enhanced+mask",
+      "transform": "jpeg-75",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.7289062500000002,
+      "timeMs": 4.412495000004128
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "enhanced+mask",
+      "transform": "jpeg-50",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.8081597222222227,
+      "timeMs": 4.730061999995087
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "enhanced+mask",
+      "transform": "png",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.8437500000000003,
+      "timeMs": 4.893834999995306
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "enhanced+mask",
+      "transform": "resize-75",
+      "watermarkRecovered": false,
+      "perceptualRecovered": true,
+      "confidence": 0,
+      "timeMs": 358.3361169999989
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "enhanced+mask",
+      "transform": "resize-150",
+      "watermarkRecovered": false,
+      "perceptualRecovered": true,
+      "confidence": 0,
+      "timeMs": 875.6322020000007
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "enhanced+mask",
+      "transform": "crop-15",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.8575426887926882,
+      "timeMs": 349.14085100000375
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "enhanced+mask",
+      "transform": "crop-40",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.9784722222222223,
+      "timeMs": 199.79290700000274
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "enhanced+mask",
+      "transform": "rotate-1",
+      "watermarkRecovered": false,
+      "perceptualRecovered": true,
+      "confidence": 0,
+      "timeMs": 570.9629300000015
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "enhanced+mask",
+      "transform": "rotate-5",
+      "watermarkRecovered": false,
+      "perceptualRecovered": false,
+      "confidence": 0,
+      "timeMs": 620.6762390000004
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "enhanced+mask",
+      "transform": "screenshot",
+      "watermarkRecovered": false,
+      "perceptualRecovered": true,
+      "confidence": 0,
+      "timeMs": 593.5227230000019
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "enhanced+mask",
+      "transform": "color",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.8437500000000003,
+      "timeMs": 8.47374100000161
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "enhanced+mask",
+      "transform": "metadata-strip",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.8437500000000003,
+      "timeMs": 4.468618999999308
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "enhanced+mask",
+      "transform": "reencode-x3",
+      "watermarkRecovered": true,
+      "perceptualRecovered": false,
+      "confidence": 0.7289062500000002,
+      "timeMs": 4.465963000002375
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "variant": "enhanced+mask",
+      "transform": "combined",
+      "watermarkRecovered": false,
+      "perceptualRecovered": true,
+      "confidence": 0,
+      "timeMs": 470.448387000004
+    }
+  ],
+  "falsePositiveSamples": [
+    {
+      "fixture": "gradient-geometry",
+      "kind": "unmarked-fixture",
+      "detected": false
+    },
+    {
+      "fixture": "painted-texture",
+      "kind": "unmarked-fixture",
+      "detected": false
+    },
+    {
+      "fixture": "smooth-grayscale",
+      "kind": "unmarked-fixture",
+      "detected": false
+    }
+  ],
+  "limitations": [
+    "WebP conversion is not measured: no deterministic, pure-JS WebP encoder is available offline. PNG re-encode is measured instead.",
+    "Screenshot rasterization is approximated by a 60% downscale + restore-size bilinear resample, not by a real browser screenshot.",
+    "Perceptual recovery assumes the optional dHash/pHash mirrors were published; it does not contact a relay.",
+    "TrustMark (independent ONNX watermark backend) was not evaluated in-browser; see docs/TRUSTMARK-FEASIBILITY.md."
+  ]
+}

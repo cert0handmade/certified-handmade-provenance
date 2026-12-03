@@ -17,6 +17,7 @@ export type {
   HydraShieldEmbedOptions,
   HydraShieldEmbedResult,
   HydraShieldExtractResult,
+  HydraShieldStrength,
 } from './watermark';
 export {
   recoverHydraShieldProofCandidates,

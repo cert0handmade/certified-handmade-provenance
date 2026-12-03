@@ -1,0 +1,25 @@
+{
+  "@context": [
+    "http://www.w3.org/ns/odrl.jsonld",
+    "http://www.w3.org/ns/tdmrep.jsonld"
+  ],
+  "@type": "Offer",
+  "profile": "http://www.w3.org/ns/tdmrep",
+  "uid": "https://example.com/tdmrep.json",
+  "assigner": {
+    "uid": "https://example.com",
+    "vcard:fn": "Example Artist",
+    "vcard:hasEmail": "mailto:contact@example.com",
+    "vcard:hasURL": "https://example.com/rights"
+  },
+  "permission": [
+    {
+      "action": "tdm:mine",
+      "duty": [
+        {
+          "action": "obtainConsent"
+        }
+      ]
+    }
+  ]
+}

@@ -6,6 +6,7 @@ import {
   decodeHydraShieldPayload,
   encodeHydraShieldPayload,
 } from './payload';
+import type { HydraShieldPayload } from './payload';
 
 /**
  * Invisible QIM watermark over 8x8 luma DCT blocks.
@@ -28,7 +29,17 @@ import {
 
 const BLOCK = DCT_BLOCK_SIZE;
 const BLOCK_PIXELS = BLOCK * BLOCK;
+/** Standard embedding step (unchanged, keeps existing images decodable). */
 const QIM_STEP = 32;
+/** Enhanced embedding step: stronger parity, slightly larger pixel delta. */
+const ENHANCED_QIM_STEP = 40;
+/** Decoder tries the standard step first, then the enhanced step. */
+const QIM_STEPS = [QIM_STEP, ENHANCED_QIM_STEP] as const;
+/** CRC-guided repair examines only the weakest payload bits. */
+const MAX_REPAIR_BITS = 8;
+const MAX_REPAIR_FLIPS = 2;
+const STANDARD_ATTEMPTS = 3;
+const ENHANCED_ATTEMPTS = 5;
 const MIN_BLOCK_ALPHA = 64;
 const MAX_SAMPLED_BLOCKS = 50_000;
 const PAYLOAD_BITS = HYDRA_SHIELD_PAYLOAD_BYTES * 8;
@@ -51,9 +62,18 @@ export class HydraShieldCapacityError extends Error {
   }
 }
 
+export type HydraShieldStrength = 'standard' | 'enhanced';
+
 export interface HydraShieldEmbedOptions {
   /** Blocks touching this region are left untouched (for example the QR mask). */
   excludeRegion?: ArtworkRegion;
+  /**
+   * `standard` reproduces the original v1 embedding exactly (one coefficient
+   * pair per slot, QIM step 32). `enhanced` repeats the same bit in all three
+   * coefficient pairs with a wider step. Both remain readable by the standard
+   * decoder, so existing verifiers keep working.
+   */
+  strength?: HydraShieldStrength;
 }
 
 export interface HydraShieldEmbedResult {
@@ -186,31 +206,35 @@ function embedBit(
   bx: number,
   by: number,
   bit: number,
-  pairIndex: number,
+  pairs: ReadonlyArray<readonly [number, number]>,
+  step: number,
+  maxAttempts: number,
 ): { squaredError: number; channels: number } {
   let squaredError = 0;
   let channels = 0;
-  const [u, v] = COEFF_PAIRS[pairIndex]!;
-  const a = v * BLOCK + u;
-  const b = u * BLOCK + v;
 
   // Pixel rounding/clamping can flip the quantisation parity for smooth or
-  // nearly white blocks. Re-embed against the actual pixels until the block
+  // nearly white blocks. Re-embed against the actual pixels until every pair
   // really reads back as the requested bit (bounded to avoid visible banding).
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const luma = new Float64Array(BLOCK_PIXELS);
     readBlockLuma(raster, bx, by, luma);
     const coeff = new Float64Array(BLOCK_PIXELS);
     forwardDct8(luma, coeff);
-    const diff = coeff[a]! - coeff[b]!;
-    const bin = Math.round(diff / QIM_STEP);
-    if (qimParity(bin) !== bit) {
-      const up = bin + 1;
-      const down = bin - 1;
-      const next = Math.abs(diff - up * QIM_STEP) <= Math.abs(diff - down * QIM_STEP) ? up : down;
-      const adjustment = (next * QIM_STEP - diff) / 2;
-      coeff[a] = coeff[a]! + adjustment;
-      coeff[b] = coeff[b]! - adjustment;
+
+    for (const [u, v] of pairs) {
+      const a = v * BLOCK + u;
+      const b = u * BLOCK + v;
+      const diff = coeff[a]! - coeff[b]!;
+      const bin = Math.round(diff / step);
+      if (qimParity(bin) !== bit) {
+        const up = bin + 1;
+        const down = bin - 1;
+        const next = Math.abs(diff - up * step) <= Math.abs(diff - down * step) ? up : down;
+        const adjustment = (next * step - diff) / 2;
+        coeff[a] = coeff[a]! + adjustment;
+        coeff[b] = coeff[b]! - adjustment;
+      }
     }
 
     const spatial = new Float64Array(BLOCK_PIXELS);
@@ -223,16 +247,23 @@ function embedBit(
     readBlockLuma(raster, bx, by, checkLuma);
     const checkCoeff = new Float64Array(BLOCK_PIXELS);
     forwardDct8(checkLuma, checkCoeff);
-    const checkDiff = checkCoeff[a]! - checkCoeff[b]!;
-    if (qimParity(Math.round(checkDiff / QIM_STEP)) === bit) break;
+    if (
+      pairs.every(([u, v]) => {
+        const checkDiff = checkCoeff[v * BLOCK + u]! - checkCoeff[u * BLOCK + v]!;
+        return qimParity(Math.round(checkDiff / step)) === bit;
+      })
+    ) {
+      break;
+    }
   }
 
   return { squaredError, channels };
 }
 
 interface ScoreCollection {
-  scores: Float64Array[];
-  weights: Uint32Array[];
+  /** scores[stepIndex][pairIndex][slot] */
+  scores: Float64Array[][];
+  weights: Uint32Array[][];
   blocksUsed: number;
 }
 
@@ -242,8 +273,8 @@ function collectScores(
   sampleModulo = 1,
 ): ScoreCollection {
   const { bw, bh } = gridSize(raster, candidate);
-  const scores = COEFF_PAIRS.map(() => new Float64Array(PAYLOAD_BITS));
-  const weights = COEFF_PAIRS.map(() => new Uint32Array(PAYLOAD_BITS));
+  const scores = QIM_STEPS.map(() => COEFF_PAIRS.map(() => new Float64Array(PAYLOAD_BITS)));
+  const weights = QIM_STEPS.map(() => COEFF_PAIRS.map(() => new Uint32Array(PAYLOAD_BITS)));
   if (bw <= 0 || bh <= 0) return { scores, weights, blocksUsed: 0 };
 
   const stride = samplingStride(bw * bh);
@@ -263,9 +294,11 @@ function collectScores(
       for (let pairIndex = 0; pairIndex < COEFF_PAIRS.length; pairIndex++) {
         const [u, v] = COEFF_PAIRS[pairIndex]!;
         const diff = coeff[v * BLOCK + u]! - coeff[u * BLOCK + v]!;
-        const bit = qimParity(Math.round(diff / QIM_STEP));
-        scores[pairIndex]![slot] += bit === 1 ? 1 : -1;
-        weights[pairIndex]![slot]++;
+        for (let stepIndex = 0; stepIndex < QIM_STEPS.length; stepIndex++) {
+          const bit = qimParity(Math.round(diff / QIM_STEPS[stepIndex]!));
+          scores[stepIndex]![pairIndex]![slot] += bit === 1 ? 1 : -1;
+          weights[stepIndex]![pairIndex]![slot]++;
+        }
       }
       blocksUsed++;
     }
@@ -273,37 +306,125 @@ function collectScores(
   return { scores, weights, blocksUsed };
 }
 
-function decodeWithRotation(
-  collection: ScoreCollection,
-  rotation: number,
-  magicOnly: boolean,
-): { bits: Uint8Array; confidence: number } | null {
-  const bits = new Uint8Array(PAYLOAD_BITS);
-  const limit = magicOnly ? MAGIC_BITS.length : PAYLOAD_BITS;
-  let marginSum = 0;
-  for (let j = 0; j < limit; j++) {
-    const raw = (j - rotation + PAYLOAD_BITS) % PAYLOAD_BITS;
-    const pairIndex = j % COEFF_PAIRS.length;
-    const weight = collection.weights[pairIndex]![raw]!;
-    if (weight === 0) return null;
-    const score = collection.scores[pairIndex]![raw]!;
-    bits[j] = score >= 0 ? 1 : 0;
-    if (!magicOnly) marginSum += Math.abs(score) / weight;
-  }
-  if (magicOnly) {
-    for (let i = 0; i < MAGIC_BITS.length; i++) {
-      if (bits[i] !== MAGIC_BITS[i]) return null;
-    }
-  }
-  return {
-    bits,
-    confidence: magicOnly ? 0 : marginSum / PAYLOAD_BITS,
-  };
+interface DecodeOptions {
+  aggregate: boolean;
+  stepIndex: number;
 }
 
-function findMagicRotation(collection: ScoreCollection): number | null {
-  for (let rotation = 0; rotation < PAYLOAD_BITS; rotation++) {
-    if (decodeWithRotation(collection, rotation, true)) return rotation;
+/**
+ * Soft vote for one payload bit. `aggregate` combines all three coefficient
+ * pairs (used by enhanced embedding); otherwise the slot's designated pair is
+ * read exactly like the original v1 decoder.
+ */
+function voteFor(
+  collection: ScoreCollection,
+  rotation: number,
+  j: number,
+  options: DecodeOptions,
+): { score: number; weight: number } | null {
+  const raw = (j - rotation + PAYLOAD_BITS) % PAYLOAD_BITS;
+  let score = 0;
+  let weight = 0;
+  if (options.aggregate) {
+    for (let pairIndex = 0; pairIndex < COEFF_PAIRS.length; pairIndex++) {
+      score += collection.scores[options.stepIndex]![pairIndex]![raw]!;
+      weight += collection.weights[options.stepIndex]![pairIndex]![raw]!;
+    }
+  } else {
+    const pairIndex = j % COEFF_PAIRS.length;
+    score = collection.scores[options.stepIndex]![pairIndex]![raw]!;
+    weight = collection.weights[options.stepIndex]![pairIndex]![raw]!;
+  }
+  if (weight === 0) return null;
+  return { score, weight };
+}
+
+/** Cheap 16-bit magic pre-check that allocates nothing. */
+function hasMagic(
+  collection: ScoreCollection,
+  rotation: number,
+  options: DecodeOptions,
+): boolean {
+  for (let j = 0; j < MAGIC_BITS.length; j++) {
+    const vote = voteFor(collection, rotation, j, options);
+    if (!vote) return false;
+    if ((vote.score >= 0 ? 1 : 0) !== MAGIC_BITS[j]) return false;
+  }
+  return true;
+}
+
+interface DecodedBits {
+  bits: Uint8Array;
+  margins: Float64Array;
+  confidence: number;
+}
+
+function decodeBits(
+  collection: ScoreCollection,
+  rotation: number,
+  options: DecodeOptions,
+): DecodedBits | null {
+  const bits = new Uint8Array(PAYLOAD_BITS);
+  const margins = new Float64Array(PAYLOAD_BITS);
+  let marginSum = 0;
+  for (let j = 0; j < PAYLOAD_BITS; j++) {
+    const vote = voteFor(collection, rotation, j, options);
+    if (!vote) return null;
+    bits[j] = vote.score >= 0 ? 1 : 0;
+    margins[j] = Math.abs(vote.score) / vote.weight;
+    marginSum += margins[j]!;
+  }
+  return { bits, margins, confidence: marginSum / PAYLOAD_BITS };
+}
+
+function findMagicRotation(collection: ScoreCollection): boolean {
+  for (let stepIndex = 0; stepIndex < QIM_STEPS.length; stepIndex++) {
+    for (const aggregate of [false, true]) {
+      const options = { stepIndex, aggregate };
+      for (let rotation = 0; rotation < PAYLOAD_BITS; rotation++) {
+        if (hasMagic(collection, rotation, options)) return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Decodes the payload, then (only when the CRC rejects it) retries with up to
+ * two single-bit flips among the eight weakest payload bits. CRC-32 plus the
+ * 16-bit magic keep the false-positive probability negligible while recovering
+ * marginal images that a hard bit decision would lose.
+ */
+function decodePayloadWithRepair(
+  decoded: DecodedBits,
+): { payload: HydraShieldPayload; flips: number } | null {
+  const direct = decodeHydraShieldPayload(bitsToBytes(decoded.bits));
+  if (direct) return { payload: direct, flips: 0 };
+
+  const candidates: number[] = [];
+  for (let j = MAGIC_BITS.length; j < PAYLOAD_BITS; j++) candidates.push(j);
+  candidates.sort((a, b) => decoded.margins[a]! - decoded.margins[b]!);
+  const weakest = candidates.slice(0, MAX_REPAIR_BITS);
+
+  const attempt = (indices: number[]): HydraShieldPayload | null => {
+    const repaired = new Uint8Array(decoded.bits);
+    for (const index of indices) repaired[index] ^= 1;
+    return decodeHydraShieldPayload(bitsToBytes(repaired));
+  };
+
+  if (MAX_REPAIR_FLIPS >= 1) {
+    for (const index of weakest) {
+      const payload = attempt([index]);
+      if (payload) return { payload, flips: 1 };
+    }
+  }
+  if (MAX_REPAIR_FLIPS >= 2) {
+    for (let a = 0; a < weakest.length; a++) {
+      for (let b = a + 1; b < weakest.length; b++) {
+        const payload = attempt([weakest[a]!, weakest[b]!]);
+        if (payload) return { payload, flips: 2 };
+      }
+    }
   }
   return null;
 }
@@ -313,18 +434,26 @@ function decodeFullAt(
   candidate: OffsetCandidate,
 ): HydraShieldExtractResult | null {
   const collection = collectScores(raster, candidate);
-  for (let rotation = 0; rotation < PAYLOAD_BITS; rotation++) {
-    const decoded = decodeWithRotation(collection, rotation, false);
-    if (!decoded) continue;
-    const payload = decodeHydraShieldPayload(bitsToBytes(decoded.bits));
-    if (!payload) continue;
-    return {
-      version: payload.version,
-      key: payload.key,
-      confidence: Math.max(0, Math.min(1, decoded.confidence)),
-      offset: { x: candidate.x, y: candidate.y },
-      blocksUsed: collection.blocksUsed,
-    };
+  for (let stepIndex = 0; stepIndex < QIM_STEPS.length; stepIndex++) {
+    for (const aggregate of [false, true]) {
+      const options = { stepIndex, aggregate };
+      for (let rotation = 0; rotation < PAYLOAD_BITS; rotation++) {
+        if (!hasMagic(collection, rotation, options)) continue;
+        const decoded = decodeBits(collection, rotation, options);
+        if (!decoded) continue;
+        const result = decodePayloadWithRepair(decoded);
+        if (!result) continue;
+        // A repaired bit set is still CRC-valid, but report lower confidence.
+        const confidence = Math.max(0, Math.min(1, decoded.confidence * (1 - 0.1 * result.flips)));
+        return {
+          version: result.payload.version,
+          key: result.payload.key,
+          confidence,
+          offset: { x: candidate.x, y: candidate.y },
+          blocksUsed: collection.blocksUsed,
+        };
+      }
+    }
   }
   return null;
 }
@@ -361,6 +490,10 @@ export function embedHydraShield(
     );
   }
 
+  const strength: HydraShieldStrength = options.strength ?? 'standard';
+  const step = strength === 'enhanced' ? ENHANCED_QIM_STEP : QIM_STEP;
+  const maxAttempts = strength === 'enhanced' ? ENHANCED_ATTEMPTS : STANDARD_ATTEMPTS;
+
   const out: CanonicalRaster = {
     width: raster.width,
     height: raster.height,
@@ -383,7 +516,9 @@ export function embedHydraShield(
       if (readBlockLuma(out, bx, by, new Float64Array(BLOCK_PIXELS)) < MIN_BLOCK_ALPHA) {
         continue;
       }
-      const result = embedBit(out, bx, by, bits[slot]!, slot % COEFF_PAIRS.length);
+      const pairs =
+        strength === 'enhanced' ? COEFF_PAIRS : [COEFF_PAIRS[slot % COEFF_PAIRS.length]!];
+      const result = embedBit(out, bx, by, bits[slot]!, pairs, step, maxAttempts);
       squaredError += result.squaredError;
       channels += result.channels;
       covered[slot] = 1;

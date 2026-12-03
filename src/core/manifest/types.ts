@@ -1,3 +1,5 @@
+import type { UsagePolicy } from '../policies/usagePolicy';
+
 export const PROTOCOL_VERSION = 1 as const;
 export const PROTOCOL_VERSION_MASKED = 2 as const;
 export const PROTOCOL_VERSION_COMPACT = 3 as const;
@@ -176,6 +178,8 @@ export interface UnsignedManifest {
   creationEnvironment?: CreationEnvironmentData;
   evidenceHashes?: EvidenceHashRecord[];
   policyNote?: string;
+  /** Optional signed content usage policy (protocol v3 manifest key 19). */
+  usagePolicy?: UsagePolicy;
 }
 
 export interface SignedManifest extends UnsignedManifest {

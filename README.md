@@ -118,6 +118,10 @@ Place UI screenshots under `docs/screenshots/` and uncomment the table below whe
    - Post-render QR readability self-check verifies every generated PNG before export, saves a compact `CHM-VAULT-v1` proof record to `/vault`, and optionally exports a `.chproof.json` portable proof bundle.
 
    - **Hydra Shield as a third QR-less mode (`docs/HYDRA-SHIELD.md`):** Choose **QR outside**, **QR inside**, or **Hydra Shield (no QR)**. Hydra signs a Protocol `v2`/`v3` certificate with a 24-byte DCT-QIM payload carrying only the existing `/p/` proof key, and burns no visible QR. The watermark is applied **before** canonical hashing, so the signed SHA-256 still describes the published pixels; there is no hash → URL → watermark cycle. Recovery rebuilds the same encrypted `/p/#...#2<...>` lookup and runs the normal Nostr + Ed25519 + pixel-hash verification. It does not change the manifest, proof format, relay flow, or any existing certificate.
+   - **Hydra Shield X strength modes & decoder hardening:** Standard embedding keeps the original 24-byte DCT-QIM format (measured ≈42.8–43.2 dB PSNR / 0.966–0.968 SSIM). Optional Enhanced mode repeats each bit across three coefficient pairs at QIM step 40 (≈36.2–36.4 dB / 0.883–0.890 SSIM) and survives JPEG q50 where standard mode does not. The decoder now tries both steps, aggregates redundant votes, and applies CRC-guided repair to at most two of the eight weakest bits. Standard certificates remain readable byte-for-byte; Enhanced certificates require an updated verifier. See [`docs/benchmarks/watermark-benchmark.md`](./docs/benchmarks/watermark-benchmark.md).
+   - **Signed Content Usage Policy (optional, Protocol v3 key `19`):** Records independent Allowed/Prohibited/Unspecified decisions for search indexing, human viewing, redistribution, commercial use, AI training, generative AI training, dataset inclusion, and automated bulk collection. Four presets (No policy, Creator Protection, Search Friendly / No AI Training, Custom) bind the policy inside the existing Ed25519-signed manifest; policy-free proofs stay byte-identical. XMP (`plus:DataMining`), IPTC/PLUS term mapping, and CAWG `cawg.training-mining` JSON exports are included. These declarations communicate permissions; they do not enforce them.
+   - **Hydra Scanner (`/scanner`, `npm run scan`):** Local batch verification with drag-and-drop, folder selection, strict ZIP import, QR + Hydra watermark detection, Ed25519 verification, exact SHA-256 and dHash/pHash comparison against locally imported manifests, signed-policy display, cancellation, progress, and JSON/CSV export. Results distinguish verified signature, exact match, probable visual match, watermark detected, manifest unavailable, invalid signature, and inconclusive. Nothing is uploaded, and similarity is never labelled as theft.
+   - **Optional gallery protection toolkit (`/protection/*`):** Downloadable `robots.txt`, W3C TDMRep ODRL policy, HTTP header, HTML meta-tag, and human-readable rights-reservation examples. They are voluntary signals, not access control, and contain no crawler exploits or dataset poisoning.
 
 3. **Encrypted Proof Vault & Pluggable Storage Providers (`/vault`, `/storage`)**
    - **Three Built-In Pluggable `StorageProvider` Backends (`src/core/storage/providers/`):**
@@ -160,6 +164,9 @@ node tools/chm-verify.mjs --notice notice.chnotice.json
 cd tools/chm-verify
 go run . --proof /path/to/art.chproof.json --artwork /path/to/original.png --evidence-file /path/to/sketch.kra --json
 go run . --notice /path/to/notice.chnotice.json
+
+# Local batch scanner (offline; reuses the web verification modules)
+npm run scan -- --manifests my-manifests.json --json results.json --csv results.csv images/ archive.zip
 ```
 
 ---
@@ -249,9 +256,13 @@ See [`DEPLOYMENT.md`](./DEPLOYMENT.md) for:
 - [`docs/SNS-WORKFLOW.md`](./docs/SNS-WORKFLOW.md) — Practical artist workflow guide for SNS posting (handling JPEG/WebP recompression, original PNG distribution, and `dHash64`/`pHash64` visual similarity helper).
 - [`docs/GOOGLE-DRIVE-SETUP.md`](./docs/GOOGLE-DRIVE-SETUP.md) — Google OAuth 2.0 GIS setup, `drive.appdata` (`appDataFolder`) personal folder structure (`appProperties`, recovery), multi-device passphrase/key-share unlock, account switching, and disconnect vs. revoke guide.
 - [`docs/STORAGE-PROVIDERS.md`](./docs/STORAGE-PROVIDERS.md) — Pluggable `StorageProvider` architecture (`IndexedDbStorageProvider`, `PortableFileStorageProvider`, `GoogleDriveStorageProvider`), Vault encryption epochs, 3-way conflict resolution, tombstones, and extension points (IPFS/WebDAV/P2P).
-- [`docs/CHM-COMPACT-PROOF-V3.md`](./docs/CHM-COMPACT-PROOF-V3.md) — Protocol `v3` (`CHM3\0`) self-contained compact QR specification, CBOR keys `1..17`, 12-bit policy flags, 15-code URL dictionary, raw DEFLATE framing & measured QR size benchmarks.
+- [`docs/CHM-COMPACT-PROOF-V3.md`](./docs/CHM-COMPACT-PROOF-V3.md) — Protocol `v3` (`CHM3\0`) self-contained compact QR specification, CBOR keys `1..19`, 12-bit policy flags, 15-code URL dictionary, raw DEFLATE framing & measured QR size benchmarks.
 - [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) — Clean layered architecture across CHM Crypto Core, Device Identity, Pluggable Storage & Auth-Only Sync, and UI.
-- [`docs/HYDRA-SHIELD.md`](./docs/HYDRA-SHIELD.md) — Optional invisible `/p/` proof-lookup recovery watermark: 24-byte payload, DCT-QIM embedding, pre-hash trust-boundary ordering, recovery limits, and backward compatibility.
+- [`docs/SCANNER.md`](./docs/SCANNER.md) — Local batch scanner statuses, manifest formats, CLI usage, resource limits, and why similarity is never called theft.
+- [`docs/HYDRA-SHIELD.md`](./docs/HYDRA-SHIELD.md) — Optional invisible `/p/` proof-lookup recovery watermark: 24-byte payload, DCT-QIM Standard/Enhanced embedding, CRC-guided decoding, pre-hash trust-boundary ordering, recovery limits, and backward compatibility.
+- [`docs/BENCHMARKS.md`](./docs/BENCHMARKS.md) — Deterministic local watermark robustness suite (JPEG, resize, crop, rotate, screenshot-like resample, colour, re-encoding) with measured PSNR/SSIM, recovery, timing, and size results.
+- [`docs/GALLERY-PROTECTION.md`](./docs/GALLERY-PROTECTION.md) — Optional robots.txt, W3C TDMRep, HTTP header, HTML meta, and rights-reservation examples for creators' own sites.
+- [`docs/TRUSTMARK-FEASIBILITY.md`](./docs/TRUSTMARK-FEASIBILITY.md) — Why Adobe TrustMark (Layer B) is not integrated: decoder-only browser support, 45.2 MiB models, unclear model licence, and free-hosting limits.
 - [`docs/THREAT-MODEL.md`](./docs/THREAT-MODEL.md) — Detailed threat analysis across local keys, device pairing, Nostr auth sync, Vault, and browser origins.
 - [`docs/CHM-SYNC-PROTOCOL.md`](./docs/CHM-SYNC-PROTOCOL.md) — Normative `CHM-SYNC-v1` wire spec, adopted NIPs (`bec0fc8`), priority queue, and NIP-59 rumor framing.
 - [`docs/KEY-MANAGEMENT.md`](./docs/KEY-MANAGEMENT.md) — Strict separation and custody rules for CHM Ed25519 keys vs. Nostr secp256k1 keys (`.chkey.json` & NIP-49 `ncryptsec1`).

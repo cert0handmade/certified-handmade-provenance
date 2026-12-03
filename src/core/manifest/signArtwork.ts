@@ -25,7 +25,14 @@ import {
   publishProofToNostrRelays,
 } from '../nostr/proofRelay';
 import { buildCompactBase45ProofUrl, buildProofUrl } from './proofUrl';
-import { embedHydraShield, generateHydraShieldKey, hydraPerceptualCandidates } from '../hydra-shield';
+import {
+  embedHydraShield,
+  generateHydraShieldKey,
+  hydraPerceptualCandidates,
+} from '../hydra-shield';
+import type { HydraShieldStrength } from '../hydra-shield';
+import { isUsagePolicyUnspecified } from '../policies/usagePolicy';
+import type { UsagePolicy } from '../policies/usagePolicy';
 import {
   DEFAULT_VERIFY_BASE_URL,
   PROTOCOL_VERSION,
@@ -55,6 +62,8 @@ export interface CompactPublicMetadataParams {
   creationEnvironment?: CreationEnvironmentData;
   evidenceHashes?: EvidenceHashRecord[];
   policyNote?: string;
+  /** Optional signed content usage policy (forces protocol v3 when present). */
+  usagePolicy?: UsagePolicy;
 }
 
 export interface SignedArtworkResult {
@@ -118,6 +127,7 @@ function shouldUseV3(
     params.creationEnvironment !== undefined ||
     (params.evidenceHashes && params.evidenceHashes.length > 0) ||
     params.policyNote !== undefined ||
+    (params.usagePolicy !== undefined && !isUsagePolicyUnspecified(params.usagePolicy)) ||
     params.license.allowsDerivatives !== undefined ||
     params.license.allowsModifications !== undefined ||
     params.license.requiresAttribution !== undefined
@@ -144,6 +154,9 @@ function pickOptionalV3Fields(params: CompactPublicMetadataParams) {
       ? { evidenceHashes: params.evidenceHashes }
       : {}),
     ...(params.policyNote !== undefined ? { policyNote: params.policyNote } : {}),
+    ...(params.usagePolicy !== undefined && !isUsagePolicyUnspecified(params.usagePolicy)
+      ? { usagePolicy: params.usagePolicy }
+      : {}),
   };
 }
 
@@ -419,6 +432,8 @@ export async function createInImageSignedArtworkPng(
     onlineCompactQr?: boolean;
     /** Opt-in invisible Hydra Shield recovery watermark (in-image QR only). */
     hydraShield?: boolean;
+    /** Watermark embedding strength; defaults to the original standard mode. */
+    hydraShieldStrength?: HydraShieldStrength;
     issuedAt?: number;
   },
 ): Promise<InImageSignedArtworkResult> {
@@ -435,6 +450,7 @@ export async function createInImageSignedArtworkPng(
     nostrUltraCompactQr = false,
     onlineCompactQr = false,
     hydraShield = false,
+    hydraShieldStrength = 'standard',
     issuedAt = Math.floor(Date.now() / 1000),
   } = params;
 
@@ -468,7 +484,10 @@ export async function createInImageSignedArtworkPng(
       throw new Error('Hydra Shield requires online compact proof mode (/p/ links).');
     }
     hydraKey = generateHydraShieldKey();
-    const embedded = embedHydraShield(artworkRaster, hydraKey, { excludeRegion: qrMask });
+    const embedded = embedHydraShield(artworkRaster, hydraKey, {
+      excludeRegion: qrMask,
+      strength: hydraShieldStrength,
+    });
     workingRaster = embedded.raster;
     hydraShieldPsnr = embedded.psnr;
     hydraShieldApplied = true;
@@ -601,6 +620,7 @@ export async function createHydraShieldArtworkPng(
     authorName?: string;
     artworkTitle?: string;
     license: LicenseDeclaration;
+    hydraShieldStrength?: HydraShieldStrength;
     issuedAt?: number;
   },
 ): Promise<HydraShieldSignedArtworkResult> {
@@ -611,6 +631,7 @@ export async function createHydraShieldArtworkPng(
     authorName,
     artworkTitle,
     license,
+    hydraShieldStrength = 'standard',
     issuedAt = Math.floor(Date.now() / 1000),
   } = params;
 
@@ -623,7 +644,7 @@ export async function createHydraShieldArtworkPng(
   let raster: CanonicalRaster;
   let hydraShieldPsnr: number;
   try {
-    const embedded = embedHydraShield(artworkRaster, key);
+    const embedded = embedHydraShield(artworkRaster, key, { strength: hydraShieldStrength });
     raster = embedded.raster;
     hydraShieldPsnr = embedded.psnr;
   } catch (error) {

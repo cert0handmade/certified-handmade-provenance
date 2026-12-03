@@ -24,7 +24,10 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:standalone": "playwright test -c playwright.standalone.config.ts",
-    "check:handle": "node scripts/verify-atproto-handle.mjs"
+    "check:handle": "node scripts/verify-atproto-handle.mjs",
+    "bench:watermark": "vitest run --config vitest.bench.config.ts",
+    "build:cli": "node scripts/build-scan-cli.mjs",
+    "scan": "npm run build:cli && node dist-cli/chm-scan.mjs"
   },
   "dependencies": {
     "@helia/json": "^6.0.6",
@@ -37,6 +40,7 @@
     "blockstore-idb": "^4.0.1",
     "cborg": "^7.0.0",
     "fast-png": "^8.0.0",
+    "fflate": "^0.8.3",
     "fzstd": "^0.1.1",
     "helia": "^7.2.0",
     "jsqr": "^1.4.0",
@@ -64,6 +68,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^17.14.0",
+    "jpeg-js": "^0.4.4",
     "jsdom": "^31.0.1",
     "rolldown": "^1.3.4",
     "tailwindcss": "^4.3.5",
