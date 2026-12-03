@@ -274,6 +274,6 @@ See [`DEPLOYMENT.md`](./DEPLOYMENT.md) for:
 - [`docs/RELAY-POLICY.md`](./docs/RELAY-POLICY.md) — Zero-cost NIP-11 relay filtering, runtime `payment-required` auto-pause, and NIP-65 relay lists.
 - [`docs/STORAGE-BUDGET.md`](./docs/STORAGE-BUDGET.md) — Compact `CHM-VAULT-v1` record schema and 1 MiB / 30-day rolling sync budget.
 - [`docs/OFFLINE-MODE.md`](./docs/OFFLINE-MODE.md) — Offline-first PWA, Portable Standalone Edition, and graceful offline fallbacks.
-- [`docs/DECENTRALIZED-FALLBACK.md`](./docs/DECENTRALIZED-FALLBACK.md) — Optional Nostr fallback transports: Waku Light Push/Filter for encrypted `CHM-SYNC-v1` mirrors and browser Helia/IPFS pins for public proofs and reactions.
+- [`docs/DECENTRALIZED-FALLBACK.md`](./docs/DECENTRALIZED-FALLBACK.md) — Optional Nostr fallback transport: browser Helia/IPFS pins for public proofs and reactions (device sync stays Nostr-only; no third-party discovery service).
 - [`docs/SCALABILITY.md`](./docs/SCALABILITY.md) — Client-side scaling to 10,000+ local proofs and relay traffic politeness.
 - [`docs/DATA-PORTABILITY.md`](./docs/DATA-PORTABILITY.md) — Open standard export/import formats (`.chkey.json`, `.chproof.json`, `.chmevidence`, `.chdevreg`, `.chmvault.json`).

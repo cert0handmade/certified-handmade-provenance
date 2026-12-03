@@ -35,7 +35,6 @@
     "@noble/curves": "^2.4.0",
     "@noble/ed25519": "^3.2.0",
     "@noble/hashes": "^2.4.0",
-    "@waku/sdk": "^0.0.36",
     "@yomiplush/chm-exchange": "git+https://github.com/yomiplush/CHM-Exchange.git#703f367832c412a424bc42ab229197496492c4f2",
     "blockstore-idb": "^4.0.1",
     "cborg": "^7.0.0",

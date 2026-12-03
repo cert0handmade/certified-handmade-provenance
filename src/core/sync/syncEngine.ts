@@ -45,11 +45,6 @@ import {
   validateRelayUrl,
 } from './relayManager';
 import {
-  WAKU_SYNC_CONTENT_TOPIC,
-  fetchSyncFromWaku,
-  pushSyncToWaku,
-} from '../decentralized-fallback/wakuSync';
-import {
   type DecodedBindingAttestation,
   type DecodedSyncOperation,
   ZERO_HASH_BYTES_32,
@@ -736,25 +731,7 @@ async function queueBundleForActivePeers(params: {
 
   await enqueueSyncOutboxItems(outboxItems);
 
-  // Dual-write fallback: mirror the same encrypted NIP-59 gift wraps to Waku.
-  // Fire-and-forget so relay latency/outages never block queueing or the UI.
-  for (const item of outboxItems) {
-    void pushSyncToWaku({
-      recipientNostrPubkeyHex: item.recipientNostrPubkeyHex,
-      event: parseOutboxEvent(item.nostrEventJson),
-      outboxId: item.id,
-    });
-  }
-
   return outboxItems.length;
-}
-
-function parseOutboxEvent(raw: string): unknown {
-  try {
-    return JSON.parse(raw) as unknown;
-  } catch {
-    return null;
-  }
 }
 
 async function flushOutbox(
@@ -998,25 +975,6 @@ export async function runDecentralizedSyncCycle(params?: {
         localNostrSecretKey: secretKey,
       }),
   );
-
-  // Fallback read: only when every enabled Nostr relay was unreachable do we
-  // ask Waku Filter for mirrored gift wraps. Decryption/validation below is the
-  // same code path, so a Waku event has no more authority than a relay event.
-  if (fetchRes.reachableRelayCount === 0) {
-    const wakuFallback = await fetchSyncFromWaku({
-      recipientPubkeyHex: nostrKey.nostrPubkeyHex,
-    });
-    if (wakuFallback.ok) {
-      const localRecipient = nostrKey.nostrPubkeyHex.toLowerCase();
-      for (const message of wakuFallback.messages) {
-        if (message.envelope.recipient !== localRecipient) continue;
-        fetchRes.events.push({
-          relayUrl: `waku:${WAKU_SYNC_CONTENT_TOPIC}`,
-          rawEvent: message.envelope.event,
-        });
-      }
-    }
-  }
 
   await persistRelayFeedbackAndUsage({
     paymentRejectedRelays: fetchRes.paymentRejectedRelays,

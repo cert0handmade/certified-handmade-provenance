@@ -1,4 +1,4 @@
-# Decentralized Fallback Transports (Waku + IPFS/Helia)
+# Decentralized Fallback Transport (IPFS/Helia)
 
 Certified Handmade keeps **Nostr as the primary transport**. This document
 describes the optional, strictly best-effort secondary transports that keep
@@ -7,27 +7,33 @@ or offline:
 
 | Data | Primary | Secondary |
 | --- | --- | --- |
-| Device sync (CHM-SYNC-v1) | Nostr relays (NIP-59 gift wrap) | Waku Light Push / Filter |
+| Device sync (CHM-SYNC-v1) | Nostr relays (NIP-59 gift wrap) | — (Nostr only) |
 | Public proof (QR issuance) | Nostr relays (kind `30078` / encrypted `/p/`) | Helia local pin + public IPFS gateways |
 | Reactions (NIP-25 likes) | Nostr relays (kind `7`) | Helia local pin + public IPFS gateways |
 
 Everything runs in the browser. There is no Worker, API key, or server-side
 component, and Nostr event creation/signing/relay logic is unchanged.
 
+> **Waku was removed.** The former Waku Light Push/Filter mirror for
+> CHM-SYNC-v1 envelopes started a Waku light node with default bootstrap, which
+> made third-party DNS-over-HTTPS requests (`dns.google`) and extra peer
+> connections that the relay-consent UI did not disclose. Device sync now uses
+> only the Nostr relays the user enabled. No fallback transport contacts a
+> discovery service.
+
 ## Module layout
 
 ```
 src/core/decentralized-fallback/
-  config.ts       Topics, timeouts, gateway list, record schemas
-  wakuSync.ts     @waku/sdk lazy load, Light Push / Filter
+  config.ts       Timeouts, gateway list, record schemas
   ipfsProof.ts    Helia (+ IndexedDB blockstore) lazy load, CID pin/read
   localIndex.ts   Local CID hints (localStorage), never uploaded
   resolve.ts      Nostr-first read-side fallback helpers
   utils.ts        Timeouts, CID parsing, optional `?cid=` URL helper
 ```
 
-`@waku/sdk`, `helia`, `@helia/json`, and `blockstore-idb` are loaded with
-dynamic `import()`. The main entry chunk does not include them.
+`helia`, `@helia/json`, and `blockstore-idb` are loaded with dynamic
+`import()`. The main entry chunk does not include them.
 
 ## Write path (dual-write, fire-and-forget)
 
@@ -37,10 +43,8 @@ dynamic `import()`. The main entry chunk does not include them.
    The default budget is **1500 ms**. On timeout or error the QR/certificate is
    already finished and unaffected; if the CID arrives later it is attached to
    the local result metadata (`ipfsCid`) and the local CID index.
-2. **Device sync** — `queueBundleForActivePeers()` mirrors each already
-   NIP-44/NIP-59 encrypted gift wrap to Waku content topic
-   `/certified-handmade/1/sync/proto` with `pushSyncToWaku()`. The call is not
-   awaited, so relay queueing and the UI are unaffected.
+2. **Device sync** — encrypted NIP-44/NIP-59 gift wraps are queued to the
+   enabled Nostr relays only. There is no secondary sync transport.
 3. **Reactions** — `publishArtworkLike()` exposes an optional
    `onSignedEvent` hook; the verify screen pins the signed kind-7 event to
    Helia in parallel with the relay publish.
@@ -54,9 +58,9 @@ dynamic `import()`. The main entry chunk does not include them.
   explicit `?cid=` hint is used.
 - **Direct CID input** — a bare CID, `ipfs://<cid>`, or
   `https://<gateway>/ipfs/<cid>` can be pasted/scanned on the verify screen.
-- **Device sync** — `fetchSyncFromWaku()` only runs when
-  `reachableRelayCount === 0`. Mirrored wraps then go through the same NIP-59
-  unwrap and signature/chain validation as relay events.
+- **Device sync** — no fallback transport is consulted. If every enabled relay
+  is unreachable the sync operation reports that state instead of contacting a
+  third party.
 - **Reactions** — if the Nostr count is zero, locally pinned reaction records
   are read from Helia, signature-checked, deduplicated, and counted.
 
@@ -78,11 +82,9 @@ verification before it is displayed as valid.
 
 ## Privacy and limits
 
-- The Waku envelope contains the same encrypted gift wrap that Nostr carries,
-  plus the recipient Nostr pubkey already present in the gift-wrap `p` tag.
 - The IPFS record contains the **public signed proof** (or a public signed
   reaction). It never contains owner keys, passphrases, or plaintext vault data.
-- Both transports are best-effort. Every function resolves to a result object
+- Transports are best-effort. Every function resolves to a result object
   (or `null`) and never rejects into the primary flow. Timeouts, blocked
   WebSockets, and missing gateways degrade silently.
 - Helia pins live in IndexedDB (`chm-helia-proofs-v1`). Cross-device reads rely

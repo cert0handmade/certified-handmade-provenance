@@ -2,9 +2,12 @@
  * Optional decentralized fallback transports for Certified Handmade.
  *
  * Primary transport: Nostr relays (unchanged).
- * Secondary transports:
- *  - Waku Light Push / Filter for encrypted CHM-SYNC-v1 payloads;
- *  - Helia + public IPFS gateways for public proof and reaction payloads.
+ * Secondary transport: Helia + public IPFS gateways for public proof, reaction
+ * and encrypted sync-envelope mirrors.
+ *
+ * The former Waku Light Push / Filter transport was removed because starting a
+ * default-bootstrap Waku light node made third-party DNS-over-HTTPS requests
+ * and extra peer connections that the relay-consent UI did not disclose.
  *
  * Nothing here is on the critical path: callers fire-and-forget writes and only
  * consult the read helpers after the Nostr path has failed.
@@ -14,7 +17,6 @@ export * from './config';
 export * from './ipfsProof';
 export * from './localIndex';
 export * from './resolve';
-export * from './wakuSync';
 export {
   appendOptionalCidToUrl,
   extractCidFromInput,

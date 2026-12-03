@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- **Removed the Waku fallback transport.** Starting a default-bootstrap Waku light node made third-party DNS-over-HTTPS requests (`dns.google`, `*.waku.nodes.status.im`) and peer connections that the relay-consent UI did not disclose. Device sync now uses only the Nostr relays the user enabled, and `@waku/sdk` is no longer a dependency. Proof/reaction IPFS/Helia mirroring is unchanged.
+- **No IP identifiers in like events.** The heart-like button no longer reads `/cdn-cgi/trace` or publishes any IP-derived hash; the once-per-day limit is local-only and the privacy text was corrected.
+- **Consent-gated perceptual discovery.** Public dHash/pHash proof mirrors are only queried after an explicit opt-in, recovered proofs are marked discovery-only, and conflicting proofs under one lookup are rejected instead of first-match.
+- **Signature-gated matching and scanner budgets.** Artwork ids from signature-invalid proofs no longer drive local matching, unsigned bundle fields cannot override signed proof fields, and every scanner path shares one enforced resource budget (ZIP/PNG/JPEG bounds, settle-on-dispose workers, serialized imports).
+- GitHub Actions are pinned to commit SHAs.
+
 ### Added
 - **Signed Content Usage Policy (Protocol v3 key `19`).** Optional, versioned `[1, flags]` array inside the Ed25519-signed manifest with eight 2-bit decisions (`searchIndexing`, `humanViewing`, `redistribution`, `commercialUse`, `aiTraining`, `generativeAiTraining`, `datasetInclusion`, `automatedBulkCollection`). Presets: No policy, Creator Protection, Search Friendly / No AI Training, Custom. All-unspecified policies are omitted, so policy-free proofs remain byte-identical. Includes XMP `plus:DataMining` export, documented IPTC/PLUS term mapping, CAWG `cawg.training-mining` JSON export, and UI display on `/create` and `/verify`.
 - **Hydra Scanner (`/scanner`)** local batch verification: drag-and-drop, folder picker, strict ZIP import (entry cap, per-entry and total limits, path-traversal rejection), QR + Hydra watermark detection, Ed25519 verification, exact SHA-256 / dHash / pHash matching against locally imported manifests and reference hashes, signed-policy display, cancellation, progress, and JSON/CSV export with CSV formula-injection neutralization.
