@@ -64,7 +64,7 @@ export const en = {
       },
       {
         title: '3. Purposes & Legal Bases for Processing (Art. 6(1) GDPR)',
-        body: '• Art. 6(1)(b) (Strictly Necessary Local Execution Requested by You): Reading image files you select, generating/verifying cryptographic proofs, caching static assets via Service Worker for offline PWA use, and storing local keys, GalleryDeck catalogs, and encrypted vaults on your device.\n• Art. 6(1)(f) (Legitimate Interests — Security & Abuse Prevention): Recording your consent status locally (no tracking ID), delivering static assets securely via Cloudflare Pages, and enforcing a once-per-day per-IP anti-spam limit when you click the Nostr heart-like button on /verify by fetching your IP from Cloudflare’s same-origin /cdn-cgi/trace endpoint and computing a daily salted SHA-256 hash locally in your browser (your raw IP address is never stored or published).\n• Art. 6(1)(a) (Explicit Consent): Storing optional UI preference cookies/localStorage (chosen language), accessing your camera during QR scanning, connecting over wss:// ONLY if you explicitly opt in to Decentralized Device Sync (/devices) or Nostr Proof Relays, connecting Google Drive (drive.appdata) on /storage, or sending certificate embeds to a user-configured Discord Webhook.\n• Art. 6(1)(a) (Explicit Consent) / Art. 6(1)(b) (Requested by You): Only when you choose to send a message through the footer contact form, the name, email address, topic, message, optional artwork ID, and originating page you enter are transmitted to the maintainer through our form processor Formspree, Inc., and are used solely to reply to and handle your inquiry.',
+        body: '• Art. 6(1)(b) (Strictly Necessary Local Execution Requested by You): Reading image files you select, generating/verifying cryptographic proofs, caching static assets via Service Worker for offline PWA use, and storing local keys, GalleryDeck catalogs, and encrypted vaults on your device.\n• Art. 6(1)(f) (Legitimate Interests — Security & Abuse Prevention): Recording your consent status locally (no tracking ID), delivering static assets securely via Cloudflare Pages, and enforcing a once-per-day heart-like limit entirely inside your browser when you click the Nostr heart-like button on /verify (the limit is kept only on your device; no IP address, device id, or other network-derived identifier is read, hashed, or published).\n• Art. 6(1)(a) (Explicit Consent): Storing optional UI preference cookies/localStorage (chosen language), accessing your camera during QR scanning, connecting over wss:// ONLY if you explicitly opt in to Decentralized Device Sync (/devices) or Nostr Proof Relays, connecting Google Drive (drive.appdata) on /storage, or sending certificate embeds to a user-configured Discord Webhook.\n• Art. 6(1)(a) (Explicit Consent) / Art. 6(1)(b) (Requested by You): Only when you choose to send a message through the footer contact form, the name, email address, topic, message, optional artwork ID, and originating page you enter are transmitted to the maintainer through our form processor Formspree, Inc., and are used solely to reply to and handle your inquiry.',
       },
       {
         title: '4. Cookies & Client-Side Storage Inventory (ePrivacy & Art. 13 GDPR)',
@@ -383,7 +383,7 @@ export const en = {
     modeBadge: 'WATERMARK',
     createdTitle: 'Hydra Shield certificate created',
     createdBody:
-      'No QR was burned into this image. To verify it, open /verify and upload this PNG. When no QR is found, Hydra Shield recovery runs automatically (watermark, then dHash/pHash mirrors). Keep the original file; ordinary SNS resizing or recompression may still be recoverable.',
+      'No QR was burned into this image. To verify it, open /verify and upload this PNG. When no QR is found, the embedded Hydra Shield watermark is recovered automatically; public dHash/pHash mirrors are only searched if you opt in. Keep the original file; ordinary SNS resizing or recompression may still be recoverable.',
     toggleHint:
       'Embeds only a 16-byte recovery key in image pixels before hashing, then reuses the existing /p/ proof link. Requires online QR mode. Off by default.',
     verifyLabel: 'Recover Hydra Shield watermark when no QR is readable',
@@ -393,7 +393,10 @@ export const en = {
     recoveredPerceptualNote:
       'Proof URL recovered from a Hydra Shield perceptual-hash mirror (the image was likely recompressed or resized)',
     autoDetectNote:
-      'No QR? Hydra Shield watermark and perceptual-hash recovery are tried automatically.',
+      'No QR? The embedded Hydra Shield watermark is tried automatically. Public perceptual-hash (visual) mirrors are off unless you opt in below.',
+    perceptualOptInLabel: 'Also search public visual mirrors (dHash/pHash)',
+    perceptualOptInHint:
+      'Sends a fingerprint derived from this image to public relays. Anyone holding the image can compute the same lookup, so treat a hit as a lead and confirm it with the artist.',
   },
   docs: {
     title: 'Documentation & Technical Overview',

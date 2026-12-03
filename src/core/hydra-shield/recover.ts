@@ -43,12 +43,26 @@ export function recoverHydraShieldProofUrl(raster: CanonicalRaster): HydraShield
   };
 }
 
+export interface HydraCandidateOptions {
+  /**
+   * Public dHash/pHash lookups are derived from image content alone. Anyone
+   * holding the image can compute them (and can therefore publish under the
+   * same lookup), so they are discovery hints, never authentication. They are
+   * only produced when the caller has explicit user consent.
+   */
+  includePerceptual?: boolean;
+}
+
 /**
- * Ordered recovery candidates: the exact pixel watermark first, then the
- * dHash/pHash lookups published as SNS-resilient mirrors. The caller still has
- * to fetch and cryptographically verify whichever candidate resolves.
+ * Ordered recovery candidates: the exact pixel watermark first, then (only when
+ * explicitly opted in) the dHash/pHash lookups published as SNS-resilient
+ * mirrors. The caller still has to fetch and cryptographically verify whichever
+ * candidate resolves.
  */
-export function recoverHydraShieldProofCandidates(raster: CanonicalRaster): HydraProofCandidate[] {
+export function recoverHydraShieldProofCandidates(
+  raster: CanonicalRaster,
+  options: HydraCandidateOptions = {},
+): HydraProofCandidate[] {
   const candidates: HydraProofCandidate[] = [];
   const watermark = recoverHydraShieldProofUrl(raster);
   if (watermark) {
@@ -60,6 +74,7 @@ export function recoverHydraShieldProofCandidates(raster: CanonicalRaster): Hydr
       offset: watermark.offset,
     });
   }
+  if (!options.includePerceptual) return candidates;
   for (const candidate of hydraPerceptualCandidates(raster)) {
     if (candidates.some((existing) => existing.proofUrl === candidate.proofUrl)) continue;
     candidates.push({

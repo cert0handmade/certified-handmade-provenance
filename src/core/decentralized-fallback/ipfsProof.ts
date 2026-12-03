@@ -202,6 +202,53 @@ async function readLocalJson(cid: CID): Promise<unknown> {
   }
 }
 
+/**
+ * Reads a gateway response with a hard byte budget. A malicious or broken
+ * gateway must not be able to make the tab allocate an unbounded body: the
+ * declared Content-Length is checked first and streaming stops at the cap.
+ */
+export async function readCappedResponseText(
+  response: Response,
+  maxBytes: number,
+): Promise<string | null> {
+  const declared = Number(response.headers.get('content-length') ?? '');
+  if (Number.isFinite(declared) && declared > maxBytes) return null;
+  const body = response.body;
+  if (!body) {
+    const text = await response.text();
+    return new TextEncoder().encode(text).byteLength > maxBytes ? null : text;
+  }
+  const reader = body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => undefined);
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    try {
+      reader.releaseLock();
+    } catch {
+      // Already released/cancelled.
+    }
+  }
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(out);
+}
+
 async function fetchJsonFromGateways(cid: string): Promise<unknown> {
   if (!canUseNetwork()) return null;
   for (const prefix of IPFS_GATEWAY_PREFIXES) {
@@ -214,8 +261,8 @@ async function fetchJsonFromGateways(cid: string): Promise<unknown> {
         headers: { accept: 'application/json' },
       });
       if (!response.ok) continue;
-      const text = await response.text();
-      if (!text || text.length > MAX_FALLBACK_RECORD_BYTES) continue;
+      const text = await readCappedResponseText(response, MAX_FALLBACK_RECORD_BYTES);
+      if (!text) continue;
       return JSON.parse(text) as unknown;
     } catch {
       // Try the next gateway.

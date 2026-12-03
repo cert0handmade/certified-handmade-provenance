@@ -12,7 +12,7 @@
  * against the artist's Ed25519 signature.
  */
 
-import { base64UrlDecode, base64UrlEncode, sha256Hex } from '../crypto/sha256';
+import { base64UrlDecode, base64UrlEncode } from '../crypto/sha256';
 import { MAX_PROOF_BYTES } from '../manifest/types';
 import { createSignedNostrEvent, verifyNostrEvent } from './nip01';
 import type { NostrEvent } from './nip01';
@@ -251,6 +251,98 @@ function fetchFromSingleRelay(
 }
 
 /**
+ * Collects every relay event published under a `d` lookup (bounded per relay).
+ *
+ * A lookup is a public namespace: for caller-derived keys (dHash/pHash
+ * mirrors) anyone who holds the image can publish under it. Returning the
+ * first matching event would let a third party shadow the legitimate proof, so
+ * the caller must be able to see conflicting publications and refuse to pick.
+ */
+function collectLookupEventsFromSingleRelay(
+  relayUrl: string,
+  lookup: string,
+  maxEvents: number,
+): Promise<NostrEvent[]> {
+  return new Promise((resolve) => {
+    if (typeof WebSocket === 'undefined') {
+      resolve([]);
+      return;
+    }
+    const collected: NostrEvent[] = [];
+    let settled = false;
+    const subId = `chm_lookup_${Math.random().toString(36).slice(2, 10)}`;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      globalThis.clearTimeout(timer);
+      try {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify(['CLOSE', subId]));
+        }
+        ws.close();
+      } catch {
+        // ignore
+      }
+      resolve(collected);
+    };
+
+    let ws: WebSocket;
+    try {
+      ws = new WebSocket(relayUrl);
+    } catch {
+      resolve([]);
+      return;
+    }
+
+    const timer = globalThis.setTimeout(finish, RELAY_TIMEOUT_MS);
+
+    ws.onopen = () => {
+      try {
+        ws.send(JSON.stringify([
+          'REQ',
+          subId,
+          { kinds: [NOSTR_PROOF_EVENT_KIND], '#d': [lookup], limit: maxEvents },
+        ]));
+      } catch {
+        finish();
+      }
+    };
+
+    ws.onmessage = (msg) => {
+      try {
+        if (typeof msg.data !== 'string' || msg.data.length > MAX_ONLINE_CONTENT_CHARS + 8192) return;
+        const parsed = JSON.parse(msg.data) as unknown[];
+        if (!Array.isArray(parsed)) return;
+        if (parsed[0] === 'EVENT' && parsed[1] === subId && parsed[2]) {
+          const candidate = parsed[2] as NostrEvent;
+          if (
+            candidate.kind === NOSTR_PROOF_EVENT_KIND &&
+            typeof candidate.content === 'string' &&
+            candidate.content.length <= MAX_ONLINE_CONTENT_CHARS &&
+            Array.isArray(candidate.tags) &&
+            candidate.tags.some((tag) => tag[0] === 'd' && tag[1] === lookup) &&
+            verifyNostrEvent(candidate) &&
+            !collected.some((existing) => existing.id === candidate.id)
+          ) {
+            collected.push(candidate);
+            if (collected.length >= maxEvents) finish();
+          }
+        } else if (parsed[0] === 'EOSE' && parsed[1] === subId) {
+          finish();
+        }
+      } catch {
+        // ignore malformed relay output
+      }
+    };
+
+    ws.onerror = finish;
+    ws.onclose = finish;
+  });
+}
+
+const MAX_LOOKUP_EVENTS_PER_RELAY = 4;
+
+/**
  * Publishes signed proofBytes to free public Nostr relays in parallel.
  * Returns the ultra-compact `/N/<EVENT_ID>` URL if at least 1 relay accepts it,
  * or `null` if offline / all relays fail (caller falls back to offline Base45 URL).
@@ -372,17 +464,48 @@ export async function fetchOnlineProof(
   if (!key) throw new Error('Invalid online proof link');
   try {
     const lookup = await onlineProofLookup(key);
-    // Each request owns a key copy because slower relays may finish after Promise.any.
-    return await Promise.any([...new Set(relays)].map(async (relay) => {
-      const copy = Uint8Array.from(key);
-      try {
-        const event = await fetchFromSingleRelay(relay, '', lookup);
-        if (!event) throw new Error('Proof not found');
-        return await openOnlineProof(event.content, copy);
-      } finally {
-        copy.fill(0);
+    const candidates = await Promise.all(
+      [...new Set(relays)].map((relay) =>
+        collectLookupEventsFromSingleRelay(relay, lookup, MAX_LOOKUP_EVENTS_PER_RELAY).catch(
+          () => [] as NostrEvent[],
+        ),
+      ),
+    );
+    const seenEventIds = new Set<string>();
+    const decrypted = new Map<string, Uint8Array>();
+    let undecryptable = 0;
+    for (const list of candidates) {
+      for (const event of list) {
+        if (seenEventIds.has(event.id)) continue;
+        seenEventIds.add(event.id);
+        const copy = Uint8Array.from(key);
+        try {
+          const proof = await openOnlineProof(event.content, copy);
+          const hex = Array.from(proof, (byte) => byte.toString(16).padStart(2, '0')).join('');
+          if (!decrypted.has(hex)) decrypted.set(hex, proof);
+        } catch {
+          // Wrong key, corrupt envelope, or a third-party publication under the
+          // same lookup. Keep counting: a conflicting publication must not make
+          // the legitimate one unreachable, and must not be silently preferred.
+          undecryptable += 1;
+        } finally {
+          copy.fill(0);
+        }
       }
-    })).catch(() => { throw new Error('Online proof unavailable or unreadable. Please try again later.'); });
+    }
+    if (decrypted.size === 0) {
+      throw new Error(
+        undecryptable > 0
+          ? 'Online proof events were found under this lookup but none could be decrypted. This can indicate a conflicting publication; try again later.'
+          : 'Online proof unavailable or unreadable. Please try again later.',
+      );
+    }
+    if (decrypted.size > 1) {
+      throw new Error(
+        'Multiple conflicting proofs are published under this lookup. Refusing to choose one automatically; verify the artist out-of-band.',
+      );
+    }
+    return [...decrypted.values()][0]!;
   } finally {
     key.fill(0);
   }
@@ -487,42 +610,8 @@ export function hasLikedArtworkLocally(artworkIdHex: string): boolean {
   return map[artworkIdHex.trim().toLowerCase()] === getUtcDayKey();
 }
 
-let cachedClientIpPromise: Promise<string | null> | null = null;
-
-/**
- * Fetches the visitor's public IP from Cloudflare's same-origin /cdn-cgi/trace endpoint
- * (zero third-party requests). Returns null on localhost/standalone or offline.
- */
-async function getClientIpForDailyLikeLimit(): Promise<string | null> {
-  if (typeof window === 'undefined' || typeof fetch !== 'function') return null;
-  if (cachedClientIpPromise) return cachedClientIpPromise;
-  cachedClientIpPromise = (async () => {
-    try {
-      const host = window.location.hostname;
-      if (host === 'localhost' || host === '127.0.0.1' || host === '::1') return null;
-      const res = await fetch('/cdn-cgi/trace', { cache: 'no-store' });
-      if (!res.ok) return null;
-      const text = await res.text();
-      const match = text.match(/^ip=(.+)$/m);
-      return match?.[1]?.trim() || null;
-    } catch {
-      return null;
-    }
-  })();
-  return cachedClientIpPromise;
-}
-
-async function computeDailyIpHash(artworkIdHex: string, dayKey: string): Promise<string | null> {
-  const ip = await getClientIpForDailyLikeLimit();
-  if (!ip) return null;
-  const raw = new TextEncoder().encode(`chm-like-day:${artworkIdHex}:${ip}:${dayKey}`);
-  const hex = await sha256Hex(raw);
-  return hex.slice(0, 32);
-}
-
 interface LikeRelayRecord {
   dedupeKey: string;
-  dailyIpHash?: string;
 }
 
 function fetchLikeRecordsFromSingleRelay(
@@ -584,12 +673,11 @@ function fetchLikeRecordsFromSingleRelay(
             typeof candidate.pubkey === 'string' &&
             verifyNostrEvent(candidate)
           ) {
-            const ipTag = candidate.tags?.find(
-              (t) => Array.isArray(t) && t[0] === 'd' && typeof t[1] === 'string' && t[1].startsWith('ipday:'),
-            );
-            const dailyIpHash = ipTag ? ipTag[1].slice('ipday:'.length) : undefined;
-            const dedupeKey = dailyIpHash ? `ipday:${dailyIpHash}` : `pk:${candidate.pubkey}`;
-            records.set(dedupeKey, { dedupeKey, dailyIpHash });
+            // Deduplicate by the (ephemeral) reaction pubkey only. Reaction
+            // events never carry network- or device-derived identifiers, so a
+            // public relay cannot be used to correlate likers.
+            const dedupeKey = `pk:${candidate.pubkey}`;
+            records.set(dedupeKey, { dedupeKey });
           }
         } else if (parsed[0] === 'EOSE' && parsed[1] === subId) {
           finish();
@@ -605,8 +693,9 @@ function fetchLikeRecordsFromSingleRelay(
 }
 
 /**
- * Fetches the deduplicated NIP-25 heart-like count for an artwork from free Nostr relays,
- * enforcing once-per-day-per-IP deduplication via salted SHA-256 IP+day hashes.
+ * Fetches the deduplicated NIP-25 heart-like count for an artwork from free Nostr relays.
+ * Deduplication uses only the ephemeral reaction pubkey; no IP address, device id or
+ * other network-derived identifier is read, hashed or published.
  */
 export async function fetchArtworkLikeStatus(
   artworkIdHex: string,
@@ -617,29 +706,20 @@ export async function fetchArtworkLikeStatus(
   if (!cleanId || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
     return { count: likedLocally ? 1 : 0, likedToday: likedLocally };
   }
-  const dayKey = getUtcDayKey();
   const tagValue = `chm-like:${cleanId}`;
   const activeRelays = getActiveFreeRelays(relays);
-  const [myDailyIpHash, results] = await Promise.all([
-    computeDailyIpHash(cleanId, dayKey),
-    Promise.all(activeRelays.map((url) => fetchLikeRecordsFromSingleRelay(url, tagValue))),
-  ]);
+  const results = await Promise.all(
+    activeRelays.map((url) => fetchLikeRecordsFromSingleRelay(url, tagValue)),
+  );
   const uniqueKeys = new Set<string>();
-  let likedByIpToday = false;
   for (const list of results) {
     for (const rec of list) {
       uniqueKeys.add(rec.dedupeKey);
-      if (myDailyIpHash && rec.dailyIpHash === myDailyIpHash) {
-        likedByIpToday = true;
-      }
     }
-  }
-  if (likedByIpToday && !likedLocally) {
-    markArtworkLikedTodayLocally(cleanId, dayKey);
   }
   return {
     count: uniqueKeys.size,
-    likedToday: likedLocally || likedByIpToday,
+    likedToday: likedLocally,
   };
 }
 
@@ -652,8 +732,10 @@ export async function fetchArtworkLikeCount(
 }
 
 /**
- * Publishes a once-per-day-per-IP NIP-25 heart reaction (kind: 7, content: "+") for an artwork
- * to free public Nostr relays using an ephemeral keypair (no login required).
+ * Publishes a NIP-25 heart reaction (kind: 7, content: "+") for an artwork to free
+ * public Nostr relays using a fresh ephemeral keypair (no login required). The
+ * once-per-day limit is enforced locally only; no network-derived identifier is
+ * attached to the event.
  */
 export async function publishArtworkLike(
   artworkIdHex: string,
@@ -671,8 +753,6 @@ export async function publishArtworkLike(
     return false;
   }
 
-  const dailyIpHash = await computeDailyIpHash(cleanId, dayKey);
-
   const keypair = generateNostrKeypair();
   let event: NostrEvent;
   try {
@@ -680,9 +760,6 @@ export async function publishArtworkLike(
       ['t', `chm-like:${cleanId}`],
       ['t', 'certified-handmade'],
     ];
-    if (dailyIpHash) {
-      tags.push(['d', `ipday:${dailyIpHash}`]);
-    }
     event = createSignedNostrEvent(
       {
         kind: NOSTR_REACTION_KIND,

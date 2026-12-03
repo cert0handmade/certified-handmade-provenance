@@ -229,6 +229,7 @@ class ImageWorkerClient {
     params: {
       fileOrBytes: File | Blob | Uint8Array;
       computePerceptual?: boolean;
+      allowPerceptualDiscovery?: boolean;
       lookupTrustedKey?: TrustedKeyLookup;
       lookupKeyNotices?: KeyNoticeLookup;
     },
@@ -247,6 +248,7 @@ class ImageWorkerClient {
       method?: 'watermark' | 'dhash' | 'phash';
       confidence: number;
       offset: { x: number; y: number };
+      recoveryTrust?: 'embedded-watermark' | 'public-perceptual-lookup';
     } | null;
   }> {
     if (params.lookupTrustedKey || params.lookupKeyNotices) {
@@ -273,11 +275,15 @@ class ImageWorkerClient {
           bytes,
           mimeType,
           computePerceptual: params.computePerceptual,
+          allowPerceptualDiscovery: params.allowPerceptualDiscovery === true,
         },
       }),
       async () => {
         onProgress?.(25, 'decoding');
-        const verified = await verifyImageWithEmbeddedQr({ fileOrBytes: params.fileOrBytes });
+        const verified = await verifyImageWithEmbeddedQr({
+          fileOrBytes: params.fileOrBytes,
+          allowPerceptualDiscovery: params.allowPerceptualDiscovery === true,
+        });
         const perceptualHashes = params.computePerceptual
           ? computePerceptualHashes(verified.raster)
           : undefined;

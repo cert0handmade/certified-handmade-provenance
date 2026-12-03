@@ -355,14 +355,28 @@ describe('Hydra Shield end-to-end flow', () => {
     expect(signed.hydraFallbacksPublished).toBeGreaterThan(0);
 
     // Simulate a uniform SNS downscale. The pixel watermark is expected to fail,
-    // but at least one perceptual-hash mirror should still resolve.
+    // so only the opt-in perceptual-hash mirrors can resolve it.
     const resized = resizeRaster(signed.raster, 0.7);
+    const resizedPng = encodeCanonicalRgba8ToPng(resized);
+
+    // Default (no consent): no public fingerprint lookup may happen.
+    await expect(
+      verifyImageWithEmbeddedQr({
+        fileOrBytes: resizedPng,
+        lookupTrustedKey: async () => undefined,
+      }),
+    ).rejects.toThrow(/perceptual-hash\) mirror lookup is off by default/i);
+
+    // Explicit opt-in: the mirrors are searched and the result is marked as
+    // discovery-only rather than an embedded-watermark match.
     const verified = await verifyImageWithEmbeddedQr({
-      fileOrBytes: encodeCanonicalRgba8ToPng(resized),
+      fileOrBytes: resizedPng,
       lookupTrustedKey: async () => undefined,
+      allowPerceptualDiscovery: true,
     });
     expect(verified.qrStrategy).toMatch(/hydra-shield-(dhash|phash)-fallback/);
     expect(verified.verification.signatureStatus).toBe('valid');
     expect(verified.hydraShield?.method).toMatch(/^(dhash|phash)$/);
+    expect(verified.hydraShield?.recoveryTrust).toBe('public-perceptual-lookup');
   }, 45_000);
 });

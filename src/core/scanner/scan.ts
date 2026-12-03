@@ -39,6 +39,17 @@ function emptyResult(fileName: string, byteLength: number): ScanResult {
   };
 }
 
+/**
+ * Artwork ids are displayed as dashed UUIDs but imported manifests may carry a
+ * dashless 32-hex form. Compare a single normalized form so the two spellings
+ * cannot create duplicate identities (and so matching is only ever driven by a
+ * signature-checked id).
+ */
+function normalizeArtworkId(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  return value.replace(/-/g, '').toLowerCase();
+}
+
 function matchEntry(
   entry: LocalManifestEntry,
   params: {
@@ -51,7 +62,9 @@ function matchEntry(
   },
 ): { kind: ScanMatchKind; hamming?: number } | null {
   if (entry.sha256Hex && entry.sha256Hex === params.sha256Hex) return { kind: 'exact-hash' };
-  if (entry.artworkIdHex && params.artworkIdHex && entry.artworkIdHex === params.artworkIdHex) {
+  const entryArtworkId = normalizeArtworkId(entry.artworkIdHex);
+  const scannedArtworkId = normalizeArtworkId(params.artworkIdHex);
+  if (entryArtworkId && scannedArtworkId && entryArtworkId === scannedArtworkId) {
     return { kind: 'artwork-id' };
   }
   if (
@@ -216,7 +229,11 @@ export async function scanImageBytes(
           'A signed usage policy is attached. It communicates creator permissions but cannot enforce them.',
         );
       }
-      return decoded.manifest.artworkIdHex;
+      // Only a signature-checked artwork id may influence local matching.
+      // An unverified id is attacker-chosen metadata and must stay display-only.
+      // Only a signature-checked artwork id may influence local matching.
+      // An unverified id is attacker-chosen metadata and must stay display-only.
+      return signatureValid ? decoded.manifest.artworkIdHex : undefined;
     } catch (error) {
       const unsupported = error instanceof UnsupportedProtocolVersionError;
       result.proof = {

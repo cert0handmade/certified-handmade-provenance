@@ -26,10 +26,20 @@
 
 ## Limits
 
-- 2 MB manifest files, 500 entries per bundle, 500 queued images.
-- 50 MB per image, 512 MB total queue, 32 MP raster cap.
-- ZIP: 200 MB archive, 1,000 entries, 50 MB/entry, 250 MB total, traversal
-  rejected.
+All limits live in `src/core/scanner/resourceBudget.ts` and are enforced before
+allocation on every path (page, worker, CLI):
+
+- Manifests: 2 MiB per file, 20 files, 8 MiB total, 1,000 entries.
+- Batch: 500 queued images, 128 MiB compressed in total.
+- Images: 50 MiB per file, 32 MP raster cap (128 MiB RGBA8).
+- ZIP: 64 MiB archive, 1,000 entries (files and directories), 32 MiB/entry,
+  96 MiB decompressed total, max 1032:1 deflate ratio, nested archives,
+  duplicate names, ZIP64 inconsistencies and traversal rejected.
+- PNG: bounded chunk table (4,096) and 1 MiB of ancillary text; the IDAT stream
+  is preflight-inflated against the exact IHDR-derived size so a small file can
+  never inflate into an arbitrarily large frame.
+- One image is decoded at a time with a 90 s inactivity watchdog; cancelling or
+  disposing the scanner always settles the pending promise.
 - Watermark search costs roughly 0.3–1.5 s per image in the benchmark corpus
   (device dependent); disable it for a fast hash/QR pass.
 - No network access: `/p/` links are only resolved when a matching proof file

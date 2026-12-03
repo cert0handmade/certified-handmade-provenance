@@ -236,6 +236,14 @@ export async function verifyImageWithEmbeddedQr(params: {
   fileOrBytes: File | Blob | Uint8Array;
   lookupTrustedKey?: TrustedKeyLookup;
   lookupKeyNotices?: KeyNoticeLookup;
+  /**
+   * Explicit opt-in for public dHash/pHash proof lookups when no embedded
+   * watermark is found. These lookups are derived from image pixels, so they
+   * leak the image fingerprint to the relays that host them and can be
+   * published by anyone who holds the image. Defaults to false (offline-safe
+   * apart from the watermark's own lookup).
+   */
+  allowPerceptualDiscovery?: boolean;
 }): Promise<{
   qrRawText: string;
   qrStrategy: string;
@@ -249,6 +257,8 @@ export async function verifyImageWithEmbeddedQr(params: {
     method: HydraRecoveryMethod;
     confidence: number;
     offset: { x: number; y: number };
+    /** `embedded-watermark` is bound into the artwork; perceptual lookups are discovery only. */
+    recoveryTrust: 'embedded-watermark' | 'public-perceptual-lookup';
   } | null;
 }> {
   const { raster, sourceFormat } = await decodeImageFileToCanonicalRgba8(params.fileOrBytes);
@@ -261,6 +271,7 @@ export async function verifyImageWithEmbeddedQr(params: {
         method: HydraRecoveryMethod;
         confidence: number;
         offset: { x: number; y: number };
+        recoveryTrust: 'embedded-watermark' | 'public-perceptual-lookup';
       }
     | null = null;
 
@@ -268,10 +279,14 @@ export async function verifyImageWithEmbeddedQr(params: {
     proofInput = qr.rawText;
     qrStrategy = qr.strategy;
   } else {
-    const candidates = recoverHydraShieldProofCandidates(raster);
+    const candidates = recoverHydraShieldProofCandidates(raster, {
+      includePerceptual: params.allowPerceptualDiscovery === true,
+    });
     if (candidates.length === 0) {
       throw new Error(
-        'No readable Certified Handmade QR code or Hydra Shield watermark found in this image. Use the original Certified Handmade export, or open the proof link (#proof=...) or .chproof.json.',
+        params.allowPerceptualDiscovery === true
+          ? 'No readable Certified Handmade QR code or Hydra Shield watermark found in this image. Use the original Certified Handmade export, or open the proof link (#proof=...) or .chproof.json.'
+          : 'No readable Certified Handmade QR code or Hydra Shield watermark found in this image. Visual (perceptual-hash) mirror lookup is off by default because it discloses an image fingerprint; enable it explicitly to search public mirrors, or open the proof link (#proof=...) or .chproof.json.',
       );
     }
 
@@ -317,15 +332,21 @@ export async function verifyImageWithEmbeddedQr(params: {
       candidate.method === 'watermark'
         ? 'hydra-shield-watermark'
         : `hydra-shield-${candidate.method}-fallback`;
+    const recoveryTrust =
+      candidate.method === 'watermark' ? 'embedded-watermark' : 'public-perceptual-lookup';
     hydraShield = {
       recovered: true,
       method: candidate.method,
       confidence: candidate.confidence,
       offset: candidate.offset,
+      recoveryTrust,
     };
-    if (candidate.method !== 'watermark') {
+    if (recoveryTrust === 'public-perceptual-lookup') {
       verification.warnings.push(
         'Proof URL was recovered from a perceptual-hash mirror. The image was likely recompressed or resized by a social platform, so its canonical pixel hash may not match the original.',
+      );
+      verification.warnings.push(
+        'This lookup key is derived from image pixels, so anyone who holds this image can compute it and publish a competing proof under the same lookup. Treat the discovered proof as a research lead: confirm it with the artist or a trusted channel before relying on it.',
       );
     }
 

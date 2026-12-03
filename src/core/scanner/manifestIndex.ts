@@ -11,7 +11,7 @@ export const MAX_MANIFEST_ENTRIES = 500;
 
 const HEX_32 = /^[0-9a-fA-F]{64}$/;
 const HEX_16 = /^[0-9a-fA-F]{16}$/;
-const HEX_ID = /^[0-9a-fA-F]{32}$/;
+const HEX_ID = /^(?:[0-9a-fA-F]{32}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/;
 const BASE64URL = /^[A-Za-z0-9_-]{40,1024}$/;
 const MAX_PROOF_INPUT_CHARS = 4096;
 const MAX_LABEL_CHARS = 200;
@@ -77,7 +77,7 @@ export function parseManifestBundle(jsonText: string, sourceName = 'manifests.js
     const sha256Hex = asHex(entry.sha256Hex, `entries[${index}].sha256Hex`, HEX_32);
     const dHashHex = asHex(entry.dHashHex, `entries[${index}].dHashHex`, HEX_16);
     const pHashHex = asHex(entry.pHashHex, `entries[${index}].pHashHex`, HEX_16);
-    const artworkIdHex = asHex(entry.artworkIdHex, `entries[${index}].artworkIdHex`, HEX_ID);
+    const artworkIdHex = asHex(entry.artworkIdHex, `entries[${index}].artworkIdHex`, HEX_ID)?.replace(/-/g, '');
     const label = asString(entry.label, `entries[${index}].label`, MAX_LABEL_CHARS);
     let usagePolicy: UsagePolicy | undefined;
     if (entry.usagePolicy !== undefined) {
@@ -91,17 +91,28 @@ export function parseManifestBundle(jsonText: string, sourceName = 'manifests.js
       throw new Error(`entries[${index}] has no proof, hash, or artwork id`);
     }
     const derived = proofInput ? deriveFromProofInput(proofInput) : null;
+    // A bundle entry may carry both a proof and hand-written fields. Anything
+    // inside the proof bytes is the only candidate for a *signed* claim, so it
+    // must win: unsigned JSON must never override the signed artwork hash,
+    // artwork id, or usage policy (invariant I12).
+    const signed = derived ? 'signed-proof' : null;
+    if (signed && sha256Hex && derived?.sha256Hex && sha256Hex !== derived.sha256Hex) {
+      throw new Error(`entries[${index}].sha256Hex contradicts the attached signed proof`);
+    }
+    if (signed && artworkIdHex && derived?.artworkIdHex && artworkIdHex !== derived.artworkIdHex) {
+      throw new Error(`entries[${index}].artworkIdHex contradicts the attached signed proof`);
+    }
     entries.push({
       id: `local-${index + 1}`,
       label: label ?? derived?.label ?? sourceName,
       proofInput,
-      sha256Hex: sha256Hex ?? derived?.sha256Hex,
-      artworkIdHex: artworkIdHex ?? derived?.artworkIdHex,
+      sha256Hex: derived?.sha256Hex ?? sha256Hex,
+      artworkIdHex: derived?.artworkIdHex ?? artworkIdHex,
       dHashHex,
       pHashHex,
       authorName: derived?.authorName,
       artworkTitle: derived?.artworkTitle,
-      usagePolicy: usagePolicy ?? derived?.usagePolicy,
+      usagePolicy: derived?.usagePolicy ?? usagePolicy,
       onlineProofKeyHex: derived?.onlineProofKeyHex,
       publicKeyBase64Url: derived?.publicKeyBase64Url,
       source: proofInput ? 'proof' : 'reference-image',
@@ -131,7 +142,7 @@ function deriveFromProofInput(proofInput: string): {
     const manifest = decoded.manifest;
     return {
       sha256Hex: hexOf(manifest.sha256),
-      artworkIdHex: manifest.artworkIdHex,
+      artworkIdHex: manifest.artworkIdHex.replace(/-/g, ''),
       authorName: manifest.authorName,
       artworkTitle: manifest.artworkTitle,
       usagePolicy: manifest.usagePolicy,

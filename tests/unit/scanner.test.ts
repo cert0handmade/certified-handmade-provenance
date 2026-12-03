@@ -1,5 +1,6 @@
 import jpeg from 'jpeg-js';
 import { zipSync } from 'fflate';
+import QRCode from 'qrcode';
 import { describe, expect, it } from 'vitest';
 import {
   base64UrlEncode,
@@ -297,5 +298,91 @@ describe('local batch scanner', () => {
     const serialized = JSON.stringify(result);
     expect(serialized).not.toContain(base64UrlEncode(seed));
     expect(serialized).not.toMatch(/private/i);
+  });
+});
+
+describe('scanner trust boundary', () => {
+  it('never lets an artwork id from a signature-invalid proof drive local matching', async () => {
+    const raster = makeRaster();
+    const proof = await makeProof(raster, { tamper: true });
+
+    // Burn the (tampered) proof URL into the image so the scanner actually
+    // attaches and verifies it.
+    const qr = QRCode.create(proof.proofUrl, { errorCorrectionLevel: 'M' });
+    const scale = 3;
+    const size = qr.modules.size;
+    const quiet = 4 * scale;
+    const originX = quiet;
+    const originY = raster.height - size * scale - quiet;
+    // White quiet zone + background so the QR survives the gradient artwork.
+    for (let y = originY - quiet; y < originY + size * scale + quiet; y++) {
+      for (let x = originX - quiet; x < originX + size * scale + quiet; x++) {
+        if (x < 0 || y < 0 || x >= raster.width || y >= raster.height) continue;
+        const i = (y * raster.width + x) * 4;
+        raster.data[i] = 255;
+        raster.data[i + 1] = 255;
+        raster.data[i + 2] = 255;
+        raster.data[i + 3] = 255;
+      }
+    }
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const on = qr.modules.get(x, y);
+        for (let dy = 0; dy < scale; dy++) {
+          for (let dx = 0; dx < scale; dx++) {
+            const px = originX + x * scale + dx;
+            const py = originY + y * scale + dy;
+            const i = (py * raster.width + px) * 4;
+            const value = on ? 0 : 255;
+            raster.data[i] = value;
+            raster.data[i + 1] = value;
+            raster.data[i + 2] = value;
+            raster.data[i + 3] = 255;
+          }
+        }
+      }
+    }
+
+    // A local reference entry that only carries the (attacker-supplied) artwork id.
+    const entries: LocalManifestEntry[] = [
+      {
+        id: 'ref-artwork-id-only',
+        label: 'Reference by artwork id',
+        artworkIdHex: proof.artworkIdHex,
+        source: 'reference-image',
+      },
+    ];
+    const result = await scanImageBytes(
+      encodeCanonicalRgba8ToPng(raster),
+      'tampered.png',
+      entries,
+      { detectWatermark: false },
+    );
+    expect(result.proof?.signatureStatus).toBe('invalid');
+    expect(result.status).toBe('signature-invalid');
+    // Before the fix the invalid proof's artwork id produced an `artwork-id`
+    // match against this entry even though the signature failed.
+    expect(result.match).toBeNull();
+  });
+});
+
+describe('manifest bundle metadata precedence', () => {
+  it('rejects unsigned fields that contradict the attached signed proof', async () => {
+    const proof = await makeProof(makeRaster());
+    const bundle = JSON.stringify({
+      entries: [{ proof: proof.proofUrl, sha256Hex: 'f'.repeat(64) }],
+    });
+    expect(() => parseManifestBundle(bundle)).toThrow(/contradicts the attached signed proof/);
+  });
+
+  it('keeps the signed artwork hash when unsigned JSON agrees', async () => {
+    const proof = await makeProof(makeRaster());
+    const bundle = JSON.stringify({
+      entries: [{ proof: proof.proofUrl, sha256Hex: proof.sha256Hex, artworkIdHex: proof.artworkIdHex }],
+    });
+    const [entry] = parseManifestBundle(bundle);
+    expect(entry?.sha256Hex).toBe(proof.sha256Hex);
+    // Dashed and dashless spellings normalize to one identity.
+    expect(entry?.artworkIdHex).toBe(proof.artworkIdHex.replace(/-/g, ''));
   });
 });

@@ -18,15 +18,22 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { isSupportedImageName, extractImagesFromZip } from './zipImport';
 import { parseManifestFile } from './manifestIndex';
 import { decodeRasterNode } from './nodeImage';
 import { scanBatch } from './scan';
 import { resultsToCsv, resultsToJson, SCAN_STATUS_LABELS } from './exportFormats';
+import {
+  RESOURCE_BUDGET,
+  ResourceBudgetError,
+  chargeBudget,
+  type ScannerResourceBudget,
+} from './resourceBudget';
 import type { LocalManifestEntry, ScanResult } from './types';
 
-const MAX_FILES = 500;
-const MAX_MANIFEST_FILES = 20;
+const MAX_FILES = RESOURCE_BUDGET.batchMaxItems;
+const MAX_WALK_DEPTH = 6;
 
 interface CliOptions {
   inputs: string[];
@@ -36,6 +43,11 @@ interface CliOptions {
   detectWatermark: boolean;
   perceptualThreshold: number;
   maxFiles: number;
+}
+
+export interface InputImage {
+  fileName: string;
+  bytes: Uint8Array;
 }
 
 function usage(): string {
@@ -105,40 +117,93 @@ function parseArgs(argv: string[]): CliOptions {
   return options;
 }
 
-function loadManifests(paths: string[]): LocalManifestEntry[] {
-  if (paths.length > MAX_MANIFEST_FILES) {
-    throw new Error(`At most ${MAX_MANIFEST_FILES} manifest files can be imported`);
+/**
+ * Reads a file without copying the Buffer into a second array. Files are
+ * stat'ed first so the byte limit is enforced *before* readFileSync allocates.
+ */
+function readFileBytes(filePath: string): Uint8Array {
+  const buffer = fs.readFileSync(filePath);
+  return new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength);
+}
+
+function assertFileSize(
+  filePath: string,
+  limit: number,
+  label: string,
+  code: 'image-bytes' | 'archive-bytes' | 'manifest-bytes',
+): void {
+  const stat = fs.statSync(filePath);
+  if (!stat.isFile()) throw new Error(`${label} is not a regular file`);
+  if (stat.size > limit) {
+    throw new ResourceBudgetError(
+      code,
+      `${label} exceeds the ${Math.round(limit / (1024 * 1024))} MB limit (${stat.size} bytes)`,
+    );
+  }
+}
+
+export function loadManifests(
+  manifestPaths: string[],
+  budget: ScannerResourceBudget = RESOURCE_BUDGET,
+): LocalManifestEntry[] {
+  if (manifestPaths.length > budget.manifestMaxFiles) {
+    throw new ResourceBudgetError(
+      'manifest-bytes',
+      `At most ${budget.manifestMaxFiles} manifest files can be imported`,
+    );
   }
   const entries: LocalManifestEntry[] = [];
-  for (const manifestPath of paths) {
+  let totalBytes = 0;
+  for (const manifestPath of manifestPaths) {
+    assertFileSize(manifestPath, budget.manifestMaxFileBytes, manifestPath, 'manifest-bytes');
+    totalBytes = chargeBudget(
+      totalBytes,
+      fs.statSync(manifestPath).size,
+      budget.manifestMaxTotalBytes,
+      'manifest-bytes',
+      'Manifest files',
+    );
     const text = fs.readFileSync(manifestPath, 'utf8');
     const parsed = parseManifestFile(text, path.basename(manifestPath));
+    const nextEntries: LocalManifestEntry[] = [];
     for (const entry of parsed) {
-      entries.push({ ...entry, id: `${path.basename(manifestPath)}:${entry.id}` });
+      if (entries.length + nextEntries.length >= budget.manifestMaxEntries) {
+        throw new ResourceBudgetError(
+          'manifest-entries',
+          `At most ${budget.manifestMaxEntries} manifest entries can be imported`,
+        );
+      }
+      nextEntries.push({ ...entry, id: `${path.basename(manifestPath)}:${entry.id}` });
     }
+    entries.push(...nextEntries);
   }
   return entries;
 }
 
-interface InputImage {
+export interface InputDescriptor {
   fileName: string;
-  bytes: Uint8Array;
+  absolutePath: string;
+  kind: 'image' | 'zip';
 }
 
-function collectInputs(inputs: string[], maxFiles: number): InputImage[] {
-  const collected: InputImage[] = [];
-  const push = (fileName: string, bytes: Uint8Array) => {
-    if (collected.length >= maxFiles) throw new Error(`Input exceeds the ${maxFiles} file cap`);
-    collected.push({ fileName, bytes });
-  };
-
+/**
+ * Enumerates files lazily: only paths are held, never image bytes. This keeps
+ * a folder with hundreds of large images from loading them all at once.
+ */
+export function enumerateInputs(
+  inputs: string[],
+  maxFiles: number = MAX_FILES,
+): InputDescriptor[] {
+  const found: InputDescriptor[] = [];
   const walk = (target: string, depth: number) => {
-    if (collected.length >= maxFiles) throw new Error(`Input exceeds the ${maxFiles} file cap`);
+    if (found.length >= maxFiles) throw new Error(`Input exceeds the ${maxFiles} file cap`);
     const stat = fs.lstatSync(target);
     if (stat.isSymbolicLink()) return;
     if (stat.isDirectory()) {
-      if (depth > 6) throw new Error('Folder nesting is too deep');
-      for (const entry of fs.readdirSync(target, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      if (depth > MAX_WALK_DEPTH) throw new Error('Folder nesting is too deep');
+      for (const entry of fs
+        .readdirSync(target, { withFileTypes: true })
+        .sort((a, b) => a.name.localeCompare(b.name))) {
         if (entry.isSymbolicLink()) continue;
         walk(path.join(target, entry.name), depth + 1);
       }
@@ -146,73 +211,142 @@ function collectInputs(inputs: string[], maxFiles: number): InputImage[] {
     }
     if (!stat.isFile()) return;
     if (/\.zip$/i.test(target)) {
-      for (const image of extractImagesFromZip(new Uint8Array(fs.readFileSync(target)))) {
-        push(`${path.basename(target)}:${image.fileName}`, image.bytes);
-      }
+      found.push({ fileName: path.basename(target), absolutePath: target, kind: 'zip' });
       return;
     }
     if (!isSupportedImageName(target)) return;
-    const bytes = new Uint8Array(fs.readFileSync(target));
-    push(target, bytes);
+    found.push({ fileName: target, absolutePath: target, kind: 'image' });
   };
-
-  for (const input of inputs) walk(path.resolve(input), 0);
-  return collected;
+  for (const input of inputs) {
+    walk(path.resolve(input), 0);
+  }
+  return found;
 }
 
-function printResults(results: ScanResult[]): void {
+/**
+ * Loads one descriptor's bytes. The size check happens on stat before the
+ * read, and ZIPs are validated before fflate allocates their output buffers.
+ */
+export function loadDescriptor(
+  descriptor: InputDescriptor,
+  remainingSlots: number,
+  budget: ScannerResourceBudget = RESOURCE_BUDGET,
+): InputImage[] {
+  if (remainingSlots < 1) {
+    throw new ResourceBudgetError('batch-items', 'Input exceeds the file cap');
+  }
+  if (descriptor.kind === 'image') {
+    assertFileSize(descriptor.absolutePath, budget.imageMaxFileBytes, descriptor.fileName, 'image-bytes');
+    return [{ fileName: descriptor.fileName, bytes: readFileBytes(descriptor.absolutePath) }];
+  }
+  assertFileSize(
+    descriptor.absolutePath,
+    budget.archiveMaxBytes,
+    descriptor.fileName,
+    'archive-bytes',
+  );
+  const archiveBytes = readFileBytes(descriptor.absolutePath);
+  const images = extractImagesFromZip(archiveBytes, budget);
+  if (images.length > remainingSlots) {
+    throw new ResourceBudgetError(
+      'batch-items',
+      `ZIP contains ${images.length} images but only ${remainingSlots} slots remain`,
+    );
+  }
+  return images.map((image) => ({
+    fileName: `${descriptor.fileName}:${image.fileName}`,
+    bytes: image.bytes,
+  }));
+}
+
+function printResults(results: ScanResult[], write: (text: string) => void): void {
   const counts = new Map<string, number>();
   for (const result of results) {
     counts.set(result.status, (counts.get(result.status) ?? 0) + 1);
   }
-  process.stdout.write(`Scanned ${results.length} file(s)\n`);
+  write(`Scanned ${results.length} file(s)\n`);
   for (const [status, count] of [...counts.entries()].sort()) {
-    process.stdout.write(`  ${SCAN_STATUS_LABELS[status as ScanResult['status']]}: ${count}\n`);
+    write(`  ${SCAN_STATUS_LABELS[status as ScanResult['status']]}: ${count}\n`);
   }
-  process.stdout.write('\n');
+  write('\n');
   for (const result of results) {
-    process.stdout.write(
-      `${result.fileName}\t${SCAN_STATUS_LABELS[result.status]}\t${result.sha256Hex ?? ''}\n`,
-    );
-    for (const warning of result.warnings) process.stdout.write(`  ! ${warning}\n`);
-    for (const error of result.errors) process.stdout.write(`  x ${error}\n`);
+    write(`${result.fileName}\t${SCAN_STATUS_LABELS[result.status]}\t${result.sha256Hex ?? ''}\n`);
+    for (const warning of result.warnings) write(`  ! ${warning}\n`);
+    for (const error of result.errors) write(`  x ${error}\n`);
   }
-  process.stdout.write(
+  write(
     '\nReminder: visual similarity, missing watermarks, and invalid proofs are not theft determinations.\n',
   );
 }
 
-async function main(): Promise<void> {
-  const options = parseArgs(process.argv.slice(2));
-  const entries = loadManifests(options.manifestPaths);
-  const items = collectInputs(options.inputs, options.maxFiles);
-  if (items.length === 0) throw new Error('No supported images were found');
+export interface CliIo {
+  stdout: (text: string) => void;
+  stderr: (text: string) => void;
+}
 
-  const results = await scanBatch(items, entries, {
-    detectWatermark: options.detectWatermark,
-    perceptualThreshold: options.perceptualThreshold,
-    decodeRaster: decodeRasterNode,
-    onProgress: (processed, total, current) => {
-      if (processed === total) return;
-      process.stderr.write(`\rScanning ${processed + 1}/${total}: ${path.basename(current)}`.slice(0, 200));
-    },
-  });
-  process.stderr.write('\n');
-  printResults(results);
+/**
+ * Testable CLI entry point. Images are scanned one at a time so peak memory is
+ * one image (or one archive's extracted entries) instead of the whole folder.
+ */
+export async function runCli(
+  argv: string[],
+  io: CliIo = {
+    stdout: (text) => process.stdout.write(text),
+    stderr: (text) => process.stderr.write(text),
+  },
+): Promise<ScanResult[]> {
+  const options = parseArgs(argv);
+  const entries = loadManifests(options.manifestPaths);
+  const descriptors = enumerateInputs(options.inputs, options.maxFiles);
+  const results: ScanResult[] = [];
+
+  for (const descriptor of descriptors) {
+    const items = loadDescriptor(descriptor, options.maxFiles - results.length);
+    for (const item of items) {
+      if (results.length >= options.maxFiles) {
+        throw new ResourceBudgetError('batch-items', `Input exceeds the ${options.maxFiles} file cap`);
+      }
+      const batch = await scanBatch([item], entries, {
+        detectWatermark: options.detectWatermark,
+        perceptualThreshold: options.perceptualThreshold,
+        decodeRaster: decodeRasterNode,
+      });
+      results.push(...batch);
+      const label = path.basename(item.fileName).slice(0, 160);
+      io.stderr(`\rScanning ${results.length}: ${label}`);
+    }
+    // Drop this descriptor's buffers before loading the next one.
+    items.length = 0;
+  }
+
+  if (results.length === 0) throw new Error('No supported images were found');
+  io.stderr('\n');
+  printResults(results, io.stdout);
 
   if (options.jsonOut) {
     fs.writeFileSync(options.jsonOut, resultsToJson(results), 'utf8');
-    process.stdout.write(`JSON written to ${options.jsonOut}\n`);
+    io.stdout(`JSON written to ${options.jsonOut}\n`);
   }
   if (options.csvOut) {
     fs.writeFileSync(options.csvOut, resultsToCsv(results), 'utf8');
-    process.stdout.write(`CSV written to ${options.csvOut}\n`);
+    io.stdout(`CSV written to ${options.csvOut}\n`);
   }
+  return results;
 }
 
-main().catch((error: unknown) => {
-  process.stderr.write(
-    `chm-scan: ${error instanceof Error ? error.message : String(error)}\n`,
-  );
-  process.exitCode = 2;
-});
+const isDirectExecution = (() => {
+  const entry = process.argv[1];
+  if (!entry) return false;
+  try {
+    return import.meta.url === pathToFileURL(fs.realpathSync(entry)).href;
+  } catch {
+    return false;
+  }
+})();
+
+if (isDirectExecution) {
+  runCli(process.argv.slice(2)).catch((error: unknown) => {
+    process.stderr.write(`chm-scan: ${error instanceof Error ? error.message : String(error)}\n`);
+    process.exitCode = 2;
+  });
+}

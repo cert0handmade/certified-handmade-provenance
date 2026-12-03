@@ -151,6 +151,9 @@ export function VerifyCertificatePage() {
     () => hasInitialHashProof,
   );
   const [cameraAutoVerified, setCameraAutoVerified] = useState<boolean>(false);
+  // Public perceptual-hash mirrors are opt-in: the lookup is derived from image
+  // pixels, so searching them discloses an artwork fingerprint to relays.
+  const [allowPerceptualDiscovery, setAllowPerceptualDiscovery] = useState<boolean>(false);
   const [verifyingProof, setVerifyingProof] = useState<boolean>(() => hasInitialHashProof);
   const [workerProgress, setWorkerProgress] = useState<{
     percent: number;
@@ -508,7 +511,7 @@ export function VerifyCertificatePage() {
         try {
           const rawBytes = await readImageBytes(file);
           const res = await imageWorkerClient.verifyImage(
-            { fileOrBytes: rawBytes },
+            { fileOrBytes: rawBytes, allowPerceptualDiscovery },
             (percent, stage) => setWorkerProgress({ percent, stage }),
           );
           await assertArtworkSafeAsync({
@@ -554,7 +557,7 @@ export function VerifyCertificatePage() {
         }
       });
     },
-    [evidenceInputRaw, locale, recordLog, runEvidenceVerification, suppliedEvidenceFiles, t.hydraShield.recoveredNote, t.hydraShield.recoveredPerceptualNote, triggerScannerSweep],
+    [allowPerceptualDiscovery, evidenceInputRaw, locale, recordLog, runEvidenceVerification, suppliedEvidenceFiles, t.hydraShield.recoveredNote, t.hydraShield.recoveredPerceptualNote, triggerScannerSweep],
   );
 
   const handleLoadSampleArtwork = useCallback(async () => {
@@ -685,7 +688,10 @@ export function VerifyCertificatePage() {
         if (!active) return;
 
         try {
-          const res = await imageWorkerClient.verifyImage({ fileOrBytes: rawBytes });
+          const res = await imageWorkerClient.verifyImage({
+            fileOrBytes: rawBytes,
+            allowPerceptualDiscovery,
+          });
           if (!active) return;
           await assertArtworkSafeAsync({
             fileName: rawName,
@@ -753,6 +759,7 @@ export function VerifyCertificatePage() {
       active = false;
     };
   }, [
+    allowPerceptualDiscovery,
     evidenceInputRaw,
     locale,
     location.search,
@@ -1282,6 +1289,23 @@ export function VerifyCertificatePage() {
           <p className="text-[11px] ga-text-muted leading-relaxed" data-testid="verify-hydra-auto-note">
             {t.hydraShield.autoDetectNote}
           </p>
+          <label
+            className="flex items-start gap-2 text-[11px] ga-text-muted leading-relaxed cursor-pointer select-none"
+            data-testid="verify-perceptual-optin"
+          >
+            <input
+              type="checkbox"
+              className="mt-0.5 h-4 w-4 accent-current"
+              checked={allowPerceptualDiscovery}
+              disabled={verifyingProof}
+              onChange={(event) => setAllowPerceptualDiscovery(event.target.checked)}
+            />
+            <span>
+              <span className="font-medium ga-text-primary">{t.hydraShield.perceptualOptInLabel}</span>
+              <br />
+              {t.hydraShield.perceptualOptInHint}
+            </span>
+          </label>
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"

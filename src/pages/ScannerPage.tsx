@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Download,
@@ -16,10 +16,11 @@ import { useAppPreferences } from '../components/useAppPreferences';
 import { ScannerClient } from '../core/scanner/scannerClient';
 import { parseManifestFile } from '../core/scanner/manifestIndex';
 import { extractImagesFromZip, isSupportedImageName } from '../core/scanner/zipImport';
+import { RESOURCE_BUDGET } from '../core/scanner/resourceBudget';
 import { resultsToCsv, resultsToJson, SCAN_STATUS_LABELS } from '../core/scanner/exportFormats';
 import type { LocalManifestEntry, ScanResult, ScanStatus } from '../core/scanner/types';
 
-const MAX_FILES = 500;
+const MAX_FILES = RESOURCE_BUDGET.batchMaxItems;
 
 interface PendingImage {
   fileName: string;
@@ -83,94 +84,197 @@ export function ScannerPage() {
     [results, statusFilter],
   );
 
-  const addFiles = useCallback(async (files: FileList | File[]) => {
-    setError(null);
-    setNotice(null);
-    const next: PendingImage[] = [];
-    const list = Array.from(files);
-    const MAX_TOTAL_BYTES = 512 * 1024 * 1024;
-    let totalBytes = pending.reduce((sum, item) => sum + item.size, 0);
-    for (const file of list) {
-      if (pending.length + next.length >= MAX_FILES) {
-        setError(isJa ? `一度に処理できるのは最大 ${MAX_FILES} 件です。` : `At most ${MAX_FILES} files can be queued at once.`);
-        break;
-      }
-      if (file.size > 50 * 1024 * 1024) {
-        setError(isJa ? `${file.name} は 50 MB を超えています。` : `${file.name} exceeds 50 MB.`);
-        break;
-      }
-      if (totalBytes + file.size > MAX_TOTAL_BYTES) {
-        setError(
-          isJa
-            ? '選択したファイルの合計が 512 MB を超えています。分割してスキャンしてください。'
-            : 'The selected files exceed 512 MB in total. Scan them in smaller batches.',
-        );
-        break;
-      }
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      totalBytes += bytes.byteLength;
-      if (/\.zip$/i.test(file.name)) {
-        try {
-          const extracted = extractImagesFromZip(bytes);
-          for (const image of extracted) {
-            next.push({
-              fileName: `${file.name}:${image.fileName}`,
-              bytes: image.bytes,
-              size: image.bytes.byteLength,
-            });
-          }
-        } catch (zipError) {
+  const pendingRef = useRef<PendingImage[]>([]);
+  const entriesRef = useRef<LocalManifestEntry[]>([]);
+  const importQueue = useRef<Promise<void>>(Promise.resolve());
+
+  // The worker outlives individual scans; dispose it when the page unmounts so
+  // its cloned image buffers and pending promise are not leaked.
+  useEffect(() => {
+    return () => {
+      clientRef.current?.dispose();
+      clientRef.current = null;
+    };
+  }, []);
+
+  const enqueueImport = useCallback((task: () => Promise<void>) => {
+    importQueue.current = importQueue.current
+      .then(task)
+      .catch((importError: unknown) => {
+        setError(importError instanceof Error ? importError.message : String(importError));
+      });
+  }, []);
+
+  const addFiles = useCallback(
+    (files: FileList | File[]) => {
+      const list = Array.from(files);
+      enqueueImport(async () => {
+        setError(null);
+        setNotice(null);
+        const next: PendingImage[] = [];
+        const queuedCount = () => pendingRef.current.length + next.length;
+        let totalBytes = pendingRef.current.reduce((sum, item) => sum + item.size, 0);
+        const tooMany = () =>
           setError(
             isJa
-              ? `${file.name}: ZIP を安全に展開できませんでした (${zipError instanceof Error ? zipError.message : 'invalid zip'})`
-              : `${file.name}: ZIP could not be safely extracted (${zipError instanceof Error ? zipError.message : 'invalid zip'})`,
+              ? `一度に処理できるのは最大 ${MAX_FILES} 件です。`
+              : `At most ${MAX_FILES} files can be queued at once.`,
+          );
+        const tooLarge = (name: string) =>
+          setError(
+            isJa
+              ? `${name} は ${Math.round(RESOURCE_BUDGET.imageMaxFileBytes / (1024 * 1024))} MB を超えています。`
+              : `${name} exceeds ${Math.round(RESOURCE_BUDGET.imageMaxFileBytes / (1024 * 1024))} MB.`,
+          );
+        const overBudget = () =>
+          setError(
+            isJa
+              ? `選択したファイルの合計が ${Math.round(RESOURCE_BUDGET.batchMaxBytes / (1024 * 1024))} MB を超えています。分割してスキャンしてください。`
+              : `The selected files exceed ${Math.round(RESOURCE_BUDGET.batchMaxBytes / (1024 * 1024))} MB in total. Scan them in smaller batches.`,
+          );
+
+        for (const file of list) {
+          if (queuedCount() >= MAX_FILES) {
+            tooMany();
+            break;
+          }
+          if (file.size > RESOURCE_BUDGET.imageMaxFileBytes) {
+            tooLarge(file.name);
+            break;
+          }
+          if (totalBytes + file.size > RESOURCE_BUDGET.batchMaxBytes) {
+            overBudget();
+            break;
+          }
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          totalBytes += bytes.byteLength;
+          if (/\.zip$/i.test(file.name)) {
+            try {
+              if (bytes.byteLength > RESOURCE_BUDGET.archiveMaxBytes) {
+                setError(
+                  isJa
+                    ? `${file.name}: ZIP が ${Math.round(RESOURCE_BUDGET.archiveMaxBytes / (1024 * 1024))} MB の上限を超えています。`
+                    : `${file.name}: ZIP exceeds the ${Math.round(RESOURCE_BUDGET.archiveMaxBytes / (1024 * 1024))} MB limit.`,
+                );
+                continue;
+              }
+              const extracted = extractImagesFromZip(bytes);
+              for (const image of extracted) {
+                if (queuedCount() >= MAX_FILES) {
+                  tooMany();
+                  break;
+                }
+                // Extracted bytes are charged *as well as* the archive bytes:
+                // they both live in memory until the queue is released.
+                if (totalBytes + image.bytes.byteLength > RESOURCE_BUDGET.batchMaxBytes) {
+                  overBudget();
+                  break;
+                }
+                totalBytes += image.bytes.byteLength;
+                next.push({
+                  fileName: `${file.name}:${image.fileName}`,
+                  bytes: image.bytes,
+                  size: image.bytes.byteLength,
+                });
+              }
+            } catch (zipError) {
+              setError(
+                isJa
+                  ? `${file.name}: ZIP を安全に展開できませんでした (${zipError instanceof Error ? zipError.message : 'invalid zip'})`
+                  : `${file.name}: ZIP could not be safely extracted (${zipError instanceof Error ? zipError.message : 'invalid zip'})`,
+              );
+            }
+            continue;
+          }
+          if (!isSupportedImageName(file.name)) continue;
+          next.push({
+            fileName: file.webkitRelativePath || file.name,
+            bytes,
+            size: file.size,
+          });
+        }
+        if (next.length > 0) {
+          const merged = [...pendingRef.current, ...next].slice(0, MAX_FILES);
+          pendingRef.current = merged;
+          setPending(merged);
+        }
+      });
+    },
+    [enqueueImport, isJa],
+  );
+
+  const importManifests = useCallback(
+    (files: FileList | File[]) => {
+      const list = Array.from(files);
+      enqueueImport(async () => {
+        setError(null);
+        setNotice(null);
+        const imported: LocalManifestEntry[] = [];
+        let importedTextBytes = 0;
+        for (const file of list) {
+          if (file.size > RESOURCE_BUDGET.manifestMaxFileBytes) {
+            setError(
+              isJa
+                ? `${file.name} は ${Math.round(RESOURCE_BUDGET.manifestMaxFileBytes / (1024 * 1024))} MB のマニフェスト上限を超えています。`
+                : `${file.name} exceeds the ${Math.round(RESOURCE_BUDGET.manifestMaxFileBytes / (1024 * 1024))} MB manifest limit.`,
+            );
+            continue;
+          }
+          if (entriesRef.current.length + imported.length >= RESOURCE_BUDGET.manifestMaxEntries) {
+            setError(
+              isJa
+                ? `ローカルマニフェストは最大 ${RESOURCE_BUDGET.manifestMaxEntries} 件です。`
+                : `At most ${RESOURCE_BUDGET.manifestMaxEntries} local manifest entries are supported.`,
+            );
+            break;
+          }
+          if (importedTextBytes + file.size > RESOURCE_BUDGET.manifestMaxTotalBytes) {
+            setError(
+              isJa
+                ? '選択したマニフェストの合計サイズが上限を超えています。'
+                : 'The selected manifests exceed the total size budget.',
+            );
+            break;
+          }
+          importedTextBytes += file.size;
+          try {
+            const text = await file.text();
+            for (const entry of parseManifestFile(text, file.name)) {
+              if (entriesRef.current.length + imported.length >= RESOURCE_BUDGET.manifestMaxEntries) {
+                setError(
+                  isJa
+                    ? `ローカルマニフェストは最大 ${RESOURCE_BUDGET.manifestMaxEntries} 件です。`
+                    : `At most ${RESOURCE_BUDGET.manifestMaxEntries} local manifest entries are supported.`,
+                );
+                break;
+              }
+              imported.push({ ...entry, id: `${file.name}:${entry.id}` });
+            }
+          } catch (manifestError) {
+            setError(
+              isJa
+                ? `${file.name}: マニフェストを読み込めませんでした (${manifestError instanceof Error ? manifestError.message : 'invalid'})`
+                : `${file.name}: manifest could not be imported (${manifestError instanceof Error ? manifestError.message : 'invalid'})`,
+            );
+          }
+        }
+        if (imported.length > 0) {
+          const merged = [...entriesRef.current, ...imported].slice(
+            0,
+            RESOURCE_BUDGET.manifestMaxEntries,
+          );
+          entriesRef.current = merged;
+          setEntries(merged);
+          setNotice(
+            isJa
+              ? `${imported.length} 件のローカルマニフェストを読み込みました。`
+              : `Imported ${imported.length} local manifest entr${imported.length === 1 ? 'y' : 'ies'}.`,
           );
         }
-        continue;
-      }
-      if (!isSupportedImageName(file.name)) continue;
-      next.push({
-        fileName: file.webkitRelativePath || file.name,
-        bytes,
-        size: file.size,
       });
-    }
-    if (next.length > 0) {
-      setPending((previous) => [...previous, ...next].slice(0, MAX_FILES));
-    }
-  }, [isJa, pending]);
-
-  const importManifests = useCallback(async (files: FileList | File[]) => {
-    setError(null);
-    setNotice(null);
-    const imported: LocalManifestEntry[] = [];
-    for (const file of Array.from(files)) {
-      if (file.size > 2 * 1024 * 1024) {
-        setError(isJa ? `${file.name} は 2 MB を超えています。` : `${file.name} exceeds the 2 MB manifest limit.`);
-        continue;
-      }
-      try {
-        const text = await file.text();
-        for (const entry of parseManifestFile(text, file.name)) {
-          imported.push({ ...entry, id: `${file.name}:${entry.id}` });
-        }
-      } catch (manifestError) {
-        setError(
-          isJa
-            ? `${file.name}: マニフェストを読み込めませんでした (${manifestError instanceof Error ? manifestError.message : 'invalid'})`
-            : `${file.name}: manifest could not be imported (${manifestError instanceof Error ? manifestError.message : 'invalid'})`,
-        );
-      }
-    }
-    if (imported.length > 0) {
-      setEntries((previous) => [...previous, ...imported].slice(0, 1000));
-      setNotice(
-        isJa
-          ? `${imported.length} 件のローカルマニフェストを読み込みました。`
-          : `Imported ${imported.length} local manifest entr${imported.length === 1 ? 'y' : 'ies'}.`,
-      );
-    }
-  }, [isJa]);
+    },
+    [enqueueImport, isJa],
+  );
 
   const runScan = useCallback(async () => {
     if (pending.length === 0 || scanning) return;
@@ -331,7 +435,10 @@ export function ScannerPage() {
             {pending.length > 0 && (
               <button
                 type="button"
-                onClick={() => setPending([])}
+                onClick={() => {
+                  pendingRef.current = [];
+                  setPending([]);
+                }}
                 disabled={scanning}
                 className="text-[11px] ga-text-muted underline cursor-pointer disabled:opacity-50"
               >
@@ -571,7 +678,13 @@ export function ScannerPage() {
                 <button
                   type="button"
                   aria-label={isJa ? '削除' : 'Remove'}
-                  onClick={() => setPending((previous) => previous.filter((_, i) => i !== index))}
+                  onClick={() => {
+                    // Keep the ref authoritative: a stale ref would resurrect
+                    // removed items on the next import.
+                    const nextPending = pendingRef.current.filter((_, i) => i !== index);
+                    pendingRef.current = nextPending;
+                    setPending(nextPending);
+                  }}
                   className="cursor-pointer ga-text-muted hover:text-rose-500"
                 >
                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
