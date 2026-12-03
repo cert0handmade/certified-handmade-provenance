@@ -16,7 +16,7 @@ Artists worldwide—especially hobbyists, students, and independent illustrators
 | Function | Mechanism | User Cost | Maintainer Marginal Cost |
 | --- | --- | --- | --- |
 | **Static Web / PWA Hosting** | Cloudflare Pages static assets (`dist/`) + offline Service Worker (`sw.js`) | \$0 | \$0 (unlimited static requests on free tier) |
-| **Portable Offline App** | Go stdlib single-file server (`127.0.0.1:43777`) via GitHub Releases | \$0 | \$0 |
+| **Self-Hosted Offline App** | Source build (`dist/`) served by any static host or the bundled zero-dependency Node server | \$0 | \$0 |
 | **Author & Device Identity** | Local Web Crypto Ed25519 + `@noble/ed25519` | \$0 | \$0 |
 | **Artwork Signing & QR** | Local SHA-256 + RFC 8949 CBOR + `fast-png` + `qrcode` | \$0 | \$0 |
 | **Offline Verification** | Browser WASM-free JS, Node CLI (`chm-verify.mjs`), Go CLI (`tools/chm-verify`) | \$0 | \$0 |

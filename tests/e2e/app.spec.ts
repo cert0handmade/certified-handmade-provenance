@@ -180,7 +180,7 @@ test.describe('Certified Handmade E2E suite', () => {
     await page.getByTestId('header-mode-toggle-advanced').click();
     await page.goto('/keys');
     await page.getByTestId('keys-help-btn').click();
-    await expect(page.getByTestId('keys-standalone-storage-note')).toBeVisible();
+    await expect(page.getByTestId('keys-origin-storage-note')).toBeVisible();
     await page.keyboard.press('Escape');
 
     await page.getByTestId('keygen-label').fill('E2E Studio Key');
@@ -400,7 +400,7 @@ test.describe('Certified Handmade E2E suite', () => {
 
     await page.goto('/docs');
     await expect(page).toHaveTitle(/Cryptographic Architecture, SPEC & Offline Verifier Docs/);
-    await expect(page.getByTestId('docs-standalone-section')).toBeVisible();
+    await expect(page.getByTestId('docs-selfhost-section')).toBeVisible();
     await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute(
       'href',
       'https://www.certified-handmade.com/docs',

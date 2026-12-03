@@ -669,7 +669,7 @@ export function StorageSettingsPanel({ onVaultChanged }: StorageSettingsPanelPro
 
         {!envSupport.supported ? (
           <div
-            data-testid="drive-standalone-notice"
+            data-testid="drive-selfhost-notice"
             className="ga-status-warning rounded-xl border p-3 text-xs flex items-start gap-2"
           >
             <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />

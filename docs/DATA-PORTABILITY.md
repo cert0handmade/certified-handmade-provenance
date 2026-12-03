@@ -26,6 +26,6 @@ Even if `certified-handmade.com` ever goes dark in 50 years:
 1. Anyone can verify signed artworks and `.chmevidence` extensions completely offline using:
    - `tools/chm-verify` (zero-dependency Go standard library CLI)
    - `tools/chm-verify.mjs` (minimal Node.js CLI)
-   - Portable Standalone Edition binaries (`http://127.0.0.1:43777`)
+   - A self-hosted static build served from your own origin (`scripts/selfhost.sh`)
    - Any independent verifier implementing [`SPEC.md`](../SPEC.md).
 2. Every `.chmvault.json` bundle stores raw verifiable `proofBase64Url` tokens, never stripped UI summaries—so your exported archive remains cryptographically self-verifying forever.

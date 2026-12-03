@@ -206,11 +206,11 @@ export const en = {
     quickPassPlaceholder: 'Enter 8+ chars to enable .chkey.json encrypted backup',
     quickBackupReadyTitle: 'Save Your Encrypted Key Backup (.chkey.json)',
     quickBackupReadyBody:
-      'Download and keep this passphrase-encrypted backup file safely offline. Web and Standalone Edition use separate browser storage—restoring from .chkey.json moves your key cleanly.',
+      'Download and keep this passphrase-encrypted backup file safely offline. Different origins use separate browser storage—restoring from .chkey.json moves your key cleanly.',
     keyNotBackedUpWarning:
-      'Warning: This signing key is not backed up yet. Browser storage is not permanent, and Web vs. Standalone Edition keep separate storage.',
+      'Warning: This signing key is not backed up yet. Browser storage is not permanent, and different origins keep separate storage.',
     keyNonExtractableNoBackup:
-      'This non-extractable browser key was created without a backup passphrase, so its private key cannot be exported later. For portable cross-device or Standalone backups, generate a passphrase-protected key in Identity / Keys.',
+      'This non-extractable browser key was created without a backup passphrase, so its private key cannot be exported later. For portable cross-device backups, generate a passphrase-protected key in Identity / Keys.',
     step5: '5. QR Placement & Output Layout',
     placementLabel: 'QR Position (Outside Artwork Region)',
     placements: {
@@ -330,7 +330,7 @@ export const en = {
     storageWarningBody:
       'Keys stored in IndexedDB can be wiped if you clear site data or if browser storage is evicted. Always download and safely store an encrypted backup (.chkey.json). Lost private keys cannot be recovered.',
     standaloneStorageNote:
-      'Separate Origin Storage: Online Web (certified-handmade.com) and Offline Standalone (127.0.0.1:43777) store IndexedDB separately. Export an encrypted .chkey.json backup and restore it to move your keys safely between Web and Standalone.',
+      'Separate Origin Storage: the official web app (certified-handmade.com) and a self-hosted deployment use separate browser IndexedDB. Export an encrypted .chkey.json backup and restore it to move your keys safely between origins.',
     generateTitle: 'Generate New Ed25519 Keypair',
     keyLabelInput: 'Key Label',
     keyLabelPlaceholder: 'e.g., Studio Main Key 2026',
@@ -415,8 +415,8 @@ export const en = {
         body: 'Certified Handmade provides Cryptographic Artwork Provenance—not copy-prevention DRM. 1) Signature validity does not equal real-world identity or legal copyright ownership unless verified out-of-band. 2) Issued timestamps are self-declared without an external TSA. 3) Cryptography alone cannot prove an artwork was hand-drawn or free of AI; AI-training opt-out flags are declarative signals, not technical blocks.',
       },
       {
-        title: '4. Offline PWA & Standalone Edition',
-        body: 'Once loaded in a browser, the Service Worker caches all JS, CSS, HTML, and icons so signing and verification work 100% offline. For completely air-gapped or zero-first-load-network usage on Linux, Windows and macOS, Certified Handmade Standalone Edition bundles the entire application inside a self-contained local binary serving strictly on 127.0.0.1:43777.',
+        title: '4. Offline PWA & Self-Hosting',
+        body: 'Once loaded in a browser, the Service Worker caches all JS, CSS, HTML, and icons so signing and verification work fully offline. Air-gapped environments can build the app from source and serve dist/ on loopback; see the self-hosting section above.',
       },
       {
         title: '5. Independent Open Specification & Zero Lock-In',

@@ -22,16 +22,18 @@ Certified Handmade is a free, open-source artwork provenance toolkit. It signs a
 This installer downloads the latest release source, builds the static PWA with your local Node toolchain, and serves it on `http://127.0.0.1:8080` using the zero-dependency server in [`scripts/serve-dist.mjs`](./scripts/serve-dist.mjs):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/cert0handmade/hand-drawing-art-DRM-Toolkit/main/scripts/selfhost.sh | bash
+curl -fsSL https://raw.githubusercontent.com/cert0handmade/hand-drawing-art-DRM-Toolkit/main/scripts/selfhost.sh -o selfhost.sh
+less selfhost.sh
+bash selfhost.sh --no-start
 ```
 
-It needs **Node.js 20.19+** (with npm) and installs everything under `~/certified-handmade`. The bundled server binds to loopback on purpose, so terminate TLS in front of it — Caddy provisions certificates automatically once your domain points at the host:
+It needs **Node.js 22 LTS** (with npm; 20.19+ is the hard minimum) and installs everything under `~/certified-handmade`. The bundled server binds to loopback on purpose, so terminate TLS in front of it — Caddy provisions certificates automatically once your domain points at the host:
 
 ```bash
 caddy reverse-proxy --from chm.example.com --to 127.0.0.1:8080
 ```
 
-Common options (run with `bash -s -- --help` for everything):
+Common options (run `bash selfhost.sh --help` for everything):
 
 | Option | Purpose |
 | --- | --- |
@@ -41,23 +43,16 @@ Common options (run with `bash -s -- --help` for everything):
 | `--service` | Install and start a systemd user service |
 | `--status` / `--stop` | Inspect or stop the running instance |
 | `--no-start` | Build only, then serve `dist/` with your own web server |
-| `--ref v1.5.0` | Pin a release instead of the latest one |
+| `--ref v1.6.0` | Pin a release tag, branch or commit instead of the latest one |
 
-Prefer to read before you run? Download, inspect, then execute:
+The installer downloads source into a private staging directory, validates the archive and symlinks, runs `npm ci` and the production build there, verifies `dist/`, and only then activates the new build atomically. If the build or health check fails it rolls back and keeps your previous working install and `chm.env`. See [`DEPLOYMENT.md` §5](./DEPLOYMENT.md#5-self-hosting-without-cloudflare) for reverse-proxy, sub-path and systemd details.
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/cert0handmade/hand-drawing-art-DRM-Toolkit/main/scripts/selfhost.sh -o selfhost.sh
-less selfhost.sh
-bash selfhost.sh
-```
+### Official distribution
 
-Rebuilds are safe: the installer keeps your `chm.env`, replaces only `app/`, and restarts the server. See [`DEPLOYMENT.md` §5](./DEPLOYMENT.md#5-self-hosting-without-cloudflare) for reverse-proxy, sub-path and systemd details.
-
-### Or use a packaged edition
-
-- **Web / PWA:** <https://www.certified-handmade.com/>
-- **Standalone desktop builds** (Linux x86_64, Windows x86_64, macOS Apple Silicon / Intel): [latest release](https://github.com/cert0handmade/hand-drawing-art-DRM-Toolkit/releases/latest) — single binaries with no installer and no network access, plus independent offline verifiers and `SHA256SUMS.txt`.
-- **Local development:** clone this repository and run `npm ci && npm run dev` (details in [Local Development & Standalone Builds](#local-development--standalone-builds)).
+- **Web / PWA (primary):** <https://www.certified-handmade.com/>
+- **Source code:** <https://github.com/cert0handmade/hand-drawing-art-DRM-Toolkit> — MIT. There are **no official prebuilt desktop binaries or offline packages**. Private deployments build from source with `scripts/selfhost.sh` and run on your own infrastructure.
+- **Independent CLI verifiers:** source only in `tools/` (`go build` / `node tools/chm-verify.mjs`); prebuilt release binaries are no longer distributed.
+- **Local development:** clone this repository and run `npm ci && npm run dev` (details in [Local Development](#local-development)).
 
 ---
 
@@ -68,7 +63,7 @@ Rebuilds are safe: the installer keeps your `chm.env`, replaces only `app/`, and
 - **No NFTs, No Blockchain, No Cryptocurrency, No Crypto Wallets**
 - **No Mandatory Accounts, No Central Authentication Authority, No Mandatory Backend**
 - **No Artwork Upload, No Tracking, No Ads, No Telemetry, No Vendor Lock-in**
-- **Local storage and legacy offline verification** (IndexedDB, portable backups, PWA, standalone binaries, offline CLIs).
+- **Local storage and legacy offline verification** (IndexedDB, portable backups, PWA, self-hosted static builds, offline CLIs).
 - **Strict Responsibility Isolation & Graceful Degradation:**
   - Ed25519 signing runs on the device. New QR issuance and new QR lookups require Nostr; local Proof Vault and legacy offline verification do not.
   - **Google OAuth 2.0 (GIS Token Model, `drive.appdata` (`appDataFolder`) scope)** authorizes storage in the *user's own* Google Drive only—it never acts as a CHM Ed25519 identity and **cannot decrypt** the Vault without the Vault passphrase (or cross-device key share).
@@ -83,10 +78,10 @@ All key generation, Ed25519 signing, canonical RGBA8 pixel hashing, PNG encoding
 | Edition | Target | Internet Required? | Storage & OAuth Origin |
 | --- | --- | --- | --- |
 | **Web / PWA Edition** | Desktop, iPhone, iPad, Android browsers | PWA supports cached local tools; new artwork QR issuance and lookup require internet | `https://www.certified-handmade.com` |
-| **Standalone Edition** | **Linux x86_64**, **Windows x86_64**, **macOS (Apple Silicon / Intel)** | No installation-time connection; new artwork QR issuance and lookup require internet | `http://127.0.0.1:43777` (uses Local IndexedDB + Portable `.chmvault.json`; Google OAuth intentionally disabled on loopback) |
+| **Self-Hosted (source build)** | Linux, macOS, Windows or any static host | Install-time build needs npm access; new artwork QR issuance and lookup require internet | Your own origin (loopback + HTTPS reverse proxy, or a static host); Google Drive sync needs your own OAuth Client ID |
 | **Independent CLI Verifiers** | `tools/chm-verify` (Go) & `tools/chm-verify.mjs` (Node.js) | **No** — stateless verification importing zero files from `src/` | CLI / JSON stdout (`v1`, `v2`, and `v3` supported) |
 
-> **Moving keys & vaults between Web, Standalone, and other devices:** Export a passphrase-encrypted `.chkey.json` backup in **Identity / Keys** (`/keys`) and a `.chmvault.json` backup (or sync via Personal Google Drive on Web) in **Proof Vault & Storage** (`/vault`, `/storage`).
+> **Moving keys & vaults between origins and devices:** Browser storage is origin-isolated. Export a passphrase-encrypted `.chkey.json` backup in **Identity / Keys** (`/keys`) and a `.chmvault.json` backup (or sync via Personal Google Drive on the official web app) in **Proof Vault & Storage** (`/vault`, `/storage`), then restore them on the new origin. Never delete your IndexedDB or private keys.
 
 <!--
 ### Screenshots
@@ -183,12 +178,12 @@ npm run scan -- --manifests my-manifests.json --json results.json --csv results.
 
 ---
 
-## Local Development & Standalone Builds
+## Local Development
 
 ### Prerequisites
 
 - **Web / Tests:** Node.js 22+ (pinned via [`.node-version`](./.node-version); `package.json` `engines.node` requires `>=20.19.0`), npm 10+
-- **Standalone Launcher & Go CLI:** Go 1.22+ (zero third-party Go modules — standard library only)
+- **Independent CLI Verifiers:** Go 1.22+ (zero third-party Go modules — standard library only)
 
 ### Environment Variables (`.env.example`)
 
@@ -214,30 +209,29 @@ npm run lint
 # Run unit & integration tests (Vitest — local MockNostrRelay & mocked Google Drive, zero external network calls)
 npm test
 
-# Run Go independent CLI & Standalone server tests
+# Run Go independent CLI verifier tests
 cd tools/chm-verify && go test -v ./...
-cd standalone && go test -v ./...
 
 # Production web build (static files + PWA Service Worker in dist/)
 npm run build
 
-# Build portable Standalone binaries & reproducible archives in release/
-npm run build:standalone
-
 # Run web Playwright E2E tests (Desktop + Mobile Chromium, 100% mocked local routes)
 npm run test:e2e
 
-# Run offline Standalone Linux binary Playwright E2E tests (http://127.0.0.1:43777)
-npm run test:standalone
+# Validate and dry-run the source-only installer
+bash -n scripts/selfhost.sh
+node --check scripts/serve-dist.mjs
+bash scripts/selfhost.sh --dry-run
 ```
 
 ---
 
-## Cloudflare Pages & GitHub Releases Deployment
+## Web Deployment & Source-Only Releases
 
 See [`DEPLOYMENT.md`](./DEPLOYMENT.md) for:
-- Free Cloudflare Pages deployment (`dist/`), `VITE_GOOGLE_CLIENT_ID` build config, Google Cloud Console Origin (`https://www.certified-handmade.com`), and strict CSP/COOP headers
-- Local & zero-cost GitHub Releases packaging for Linux x86_64, Windows x86_64, and macOS (Apple Silicon / Intel) with `SHA256SUMS.txt`, reproducible archives, and independent `chm-verify` offline verifiers
+- Free Cloudflare Pages / static-host deployment (`dist/`), `VITE_GOOGLE_CLIENT_ID` build config, Google Cloud Console Origin (`https://www.certified-handmade.com`), and strict CSP/COOP headers
+- Source-only releases: version tags publish release notes only. GitHub's automatic source ZIP/TAR archives are the only downloads; there are no executables, standalone archives, verifier bundles or `SHA256SUMS.txt` assets
+- Self-hosting from source (Node.js 22), Caddy/nginx HTTPS, and origin-isolated storage migration
 
 ---
 
@@ -246,7 +240,7 @@ See [`DEPLOYMENT.md`](./DEPLOYMENT.md) for:
 ### Core Protocol, Security & Deployment Specifications
 - [`SPEC.md`](./SPEC.md) — Canonical manifest schema (Protocol `v1`, `v2`, & `v3` `CHM3\0`), `CHM-EVIDENCE1`, `CHM-NOTICE1`, `CHM-CHALLENGE1`, `CHM-DEVICE-PAIRING-v1`, strict auth-only `CHM-SYNC-v1`, `CHM-VAULT-v1` encrypted Drive envelopes, and normative test vectors.
 - [`SECURITY.md`](./SECURITY.md) — Threat model, Google OAuth 2.0 GIS Token Model & RAM-only token boundaries, Encrypted Vault AES-256-GCM/HKDF-SHA256 design, strict Nostr auth-only isolation, Protocol v3 anti-bomb/dictionary sanitization, CSP/COOP hardening, and honest disclosures.
-- [`DEPLOYMENT.md`](./DEPLOYMENT.md) — Cloudflare Pages setup (`VITE_GOOGLE_CLIENT_ID`, `https://www.certified-handmade.com`), portable standalone build/release workflow, and self-hosting guide.
+- [`DEPLOYMENT.md`](./DEPLOYMENT.md) — Web/static deployment, source-only release workflow, and self-hosting guide.
 - [`THIRD_PARTY_LICENSES.md`](./THIRD_PARTY_LICENSES.md) — Open-source dependencies and licenses.
 - [`CONTRIBUTING.md`](./CONTRIBUTING.md) — Local development, PR guidelines, and 13-language localization guide.
 - [`CHANGELOG.md`](./CHANGELOG.md) — Release history following Keep a Changelog and Semantic Versioning.
@@ -273,7 +267,7 @@ See [`DEPLOYMENT.md`](./DEPLOYMENT.md) for:
 - [`docs/COST-MODEL.md`](./docs/COST-MODEL.md) — Maintainer & user cost breakdown from 100 to 1,000,000+ users (domain-only cost model).
 - [`docs/RELAY-POLICY.md`](./docs/RELAY-POLICY.md) — Zero-cost NIP-11 relay filtering, runtime `payment-required` auto-pause, and NIP-65 relay lists.
 - [`docs/STORAGE-BUDGET.md`](./docs/STORAGE-BUDGET.md) — Compact `CHM-VAULT-v1` record schema and 1 MiB / 30-day rolling sync budget.
-- [`docs/OFFLINE-MODE.md`](./docs/OFFLINE-MODE.md) — Offline-first PWA, Portable Standalone Edition, and graceful offline fallbacks.
+- [`docs/OFFLINE-MODE.md`](./docs/OFFLINE-MODE.md) — Offline-first PWA, offline certificate verification, and graceful fallbacks.
 - [`docs/DECENTRALIZED-FALLBACK.md`](./docs/DECENTRALIZED-FALLBACK.md) — Optional Nostr fallback transport: browser Helia/IPFS pins for public proofs and reactions (device sync stays Nostr-only; no third-party discovery service).
 - [`docs/SCALABILITY.md`](./docs/SCALABILITY.md) — Client-side scaling to 10,000+ local proofs and relay traffic politeness.
 - [`docs/DATA-PORTABILITY.md`](./docs/DATA-PORTABILITY.md) — Open standard export/import formats (`.chkey.json`, `.chproof.json`, `.chmevidence`, `.chdevreg`, `.chmvault.json`).

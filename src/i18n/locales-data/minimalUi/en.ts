@@ -7,7 +7,7 @@ export const EN: MinimalUiTranslations = {
     menuBtn: 'Menu',
     myKeysItem: 'My Keys',
     keyExchangeItem: 'Key Exchange',
-    standaloneItem: 'Offline / Standalone Edition',
+    selfHostingItem: 'Self-host from source',
     settingsSection: 'Settings',
     languageLabel: 'Language',
   },

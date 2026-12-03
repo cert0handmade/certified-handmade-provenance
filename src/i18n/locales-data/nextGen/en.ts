@@ -94,7 +94,7 @@ export const EN: NextGenTranslations = {
     driveScopeBadge: 'Scope: drive.appdata (Hidden appDataFolder only)',
     driveMemoryNotice: 'OAuth access token stays strictly in RAM and is never saved to localStorage, IndexedDB, or URLs.',
     driveIdentityNotice: 'Google sign-in authorizes storage only — it never substitutes for or proves your CHM Ed25519 author identity.',
-    driveStandaloneNotice: 'Google OAuth is unavailable on Standalone local server (127.0.0.1:43777). Use Portable Encrypted Files (.chmvault.json) or open https://www.certified-handmade.com.',
+    driveStandaloneNotice: 'Google Drive sync is unavailable on this origin. Self-hosted deployments need their own OAuth Client ID; use Portable Encrypted Files (.chmvault.json) instead.',
     drivePassphraseLabel: 'Vault encryption passphrase (kept local)',
     drivePassphrasePlaceholder: 'Enter or create your Vault passphrase (8+ chars)',
     driveUnlockBtn: 'Unlock / Initialize Encrypted Vault',

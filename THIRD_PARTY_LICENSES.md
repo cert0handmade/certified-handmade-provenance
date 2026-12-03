@@ -22,9 +22,6 @@ All frontend runtime dependencies are open-source and bundled locally with zero 
 | `lucide-react` | Bundled vector icons | ISC |
 | `fflate` | Local ZIP import for the scanner (browser + CLI) | MIT |
 
-## Standalone Edition Launcher
-
-The Portable Standalone Edition launcher (`standalone/`) is written in **pure Go using only the Go standard library** (BSD-3-Clause Go runtime) with **zero third-party Go modules**.
 
 ## Development & Build Tooling
 

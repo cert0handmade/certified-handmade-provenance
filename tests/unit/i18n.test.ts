@@ -15,7 +15,7 @@ import { MINIMAL_UI_I18N } from '../../src/i18n/minimalUi.data';
 import { NEXT_GEN_I18N } from '../../src/i18n/nextGen.data';
 import { QR_STUDIO_I18N } from '../../src/i18n/qrStudio.data';
 import { SEO_I18N } from '../../src/i18n/seo.data';
-import { STANDALONE_I18N } from '../../src/i18n/standalone';
+import { SELF_HOSTING_I18N } from '../../src/i18n/selfhosting';
 import { TUTORIAL_I18N } from '../../src/i18n/tutorial.data';
 import { VERIFY_MOBILE_I18N } from '../../src/i18n/verifyMobile.data';
 
@@ -152,15 +152,15 @@ describe('13-language license guide & simple how-to translations', () => {
     }
   });
 
-  it('provides Standalone Edition copy for all 13 languages', () => {
+  it('provides source-based self-hosting copy for all 13 languages', () => {
     for (const locale of SUPPORTED_LOCALES) {
-      const st = STANDALONE_I18N[locale];
+      const st = SELF_HOSTING_I18N[locale];
       expect(st.title.trim().length).toBeGreaterThan(5);
       expect(st.subtitle.trim().length).toBeGreaterThan(20);
-      expect(st.modes).toHaveLength(3);
-      expect(st.platforms).toHaveLength(4);
+      expect(st.requirements).toHaveLength(3);
+      expect(st.securityBody).toContain('.chkey.json');
       if (locale !== 'en') {
-        expect(st.title).not.toBe(STANDALONE_I18N.en.title);
+        expect(st.title).not.toBe(SELF_HOSTING_I18N.en.title);
       }
     }
   });

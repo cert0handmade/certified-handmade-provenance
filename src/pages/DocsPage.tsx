@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import {
   BookOpen,
   Compass,
@@ -11,13 +12,23 @@ import {
   Terminal,
 } from 'lucide-react';
 import { LicenseSummaryCard } from '../components/LicenseSummaryCard';
-import { StandaloneEditionSection } from '../components/StandaloneEditionSection';
+import { SelfHostingSection } from '../components/SelfHostingSection';
 import { LICENSE_DEFINITIONS } from '../core/manifest/types';
 import { useI18n } from '../i18n/context';
 
 export function DocsPage() {
   const { t, locale } = useI18n();
   const recovery = t.humanUx.keyRecoveryGuide;
+  const { hash } = useLocation();
+
+  // Keep old /docs#standalone links working after the standalone edition was
+  // discontinued in favour of source-based self-hosting.
+  useEffect(() => {
+    if (hash === '#standalone') {
+      window.history.replaceState(null, '', '#self-hosting');
+      document.getElementById('self-hosting')?.scrollIntoView();
+    }
+  }, [hash]);
 
   return (
     <div className="space-y-8 min-w-0">
@@ -48,8 +59,8 @@ export function DocsPage() {
         </div>
       </section>
 
-      <div id="standalone">
-        <StandaloneEditionSection variant="docs" />
+      <div id="self-hosting">
+        <SelfHostingSection variant="docs" />
       </div>
 
       <section

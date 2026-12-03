@@ -189,7 +189,7 @@ https://www.certified-handmade.com/verify#proof=<base64url(proofBytes)>
 - Using the URL **fragment** (`#proof=...`) ensures browsers never transmit the proof payload in HTTP requests.
 - Protocol `v1` and outer-border `v3` QR codes use Error Correction Level `M` (15%) with a mandatory minimum **4-module** `#FFFFFF` quiet zone and integer pixel module scaling.
 - Masked in-image QR codes (`v2`, or `v3` with `qrMask`) support Error Correction Levels `M`, `Q`, or `H` and embed directly inside `qrMask`.
-- Offline verifiers (including Standalone Edition on `127.0.0.1:43777`) MUST parse the `#proof=` token locally and MUST NOT perform any automatic outbound navigation or network lookup to `certified-handmade.com`.
+- Offline verifiers (including self-hosted deployments served on loopback) MUST parse the `#proof=` token locally and MUST NOT perform any automatic outbound navigation or network lookup to `certified-handmade.com`.
 
 ### 5.2 Optional Portable Proof Bundle (`.chproof.json`)
 

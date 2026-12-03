@@ -149,7 +149,7 @@ export class GoogleDriveGalleryAdapter implements StorageAdapter {
 
   /**
    * Downloads the encrypted `.gdvault` bundle from Google Drive (if present)
-   * so the user can decrypt and restore all artworks in Web or Standalone Edition.
+   * so the user can decrypt and restore all artworks in the web app or a self-hosted deployment.
    */
   async loadEncryptedBundle(): Promise<Blob | null> {
     if (!this.isAvailable()) {

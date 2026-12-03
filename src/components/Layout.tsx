@@ -402,6 +402,13 @@ export function Layout({
             <Link to="/storage" className="hover:text-[var(--ga-text)] transition-colors py-1 shrink-0">
               {t.nextGen.navStorage}
             </Link>
+            <Link
+              to="/docs#self-hosting"
+              data-testid="footer-selfhost-link"
+              className="hover:text-[var(--ga-text)] transition-colors py-1 shrink-0"
+            >
+              {t.minimal.nav.selfHostingItem}
+            </Link>
             {isAdvanced && (
               <Link to="/docs" className="hover:text-[var(--ga-text)] transition-colors py-1 shrink-0">
                 {t.nav.docs}

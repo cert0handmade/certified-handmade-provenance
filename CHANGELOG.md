@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Distribution
+- **Official distribution is now Web/PWA + source only.** Removed the standalone Go launcher (`standalone/`), `scripts/build-standalone.sh`, `playwright.standalone.config.ts`, `tests/e2e-standalone/`, `release-standalone.yml`, and the `build:standalone` / `test:standalone` npm scripts. No official prebuilt desktop binaries, offline packages, verifier bundles, or `SHA256SUMS.txt` release assets are published.
+- Added `.github/workflows/release-source.yml`: version tags validate source, protocol vectors, the independent Go CLI, the production build, and the installer, then publish release notes only. GitHub's automatic source ZIP/TAR archives are the only downloads.
+- `scripts/selfhost.sh` now stages and builds before activation, validates archives/symlinks/refs/inputs, refuses pre-migration releases, activates atomically, verifies health, and rolls back on build or startup failure. `scripts/serve-dist.mjs` gained Host-header validation, realpath containment, gzip size caps, and bounded connection timeouts.
+- Replaced the homepage/docs Standalone Edition section with source-based self-hosting guidance (`/docs#self-hosting`, with `/docs#standalone` redirected). Google Drive sync on self-hosted origins now requires the deployer's own OAuth Client ID and fails gracefully without it.
+- Browser storage remains origin-isolated; migration uses encrypted `.chkey.json` and `.chmvault.json` backups. Protocol, signatures, `/p/` URLs, PWA and legacy offline verification are unchanged.
+
 ### Security
 - **Removed the Waku fallback transport.** Starting a default-bootstrap Waku light node made third-party DNS-over-HTTPS requests (`dns.google`, `*.waku.nodes.status.im`) and peer connections that the relay-consent UI did not disclose. Device sync now uses only the Nostr relays the user enabled, and `@waku/sdk` is no longer a dependency. Proof/reaction IPFS/Helia mirroring is unchanged.
 - **No IP identifiers in like events.** The heart-like button no longer reads `/cdn-cgi/trace` or publishes any IP-derived hash; the once-per-day limit is local-only and the privacy text was corrected.

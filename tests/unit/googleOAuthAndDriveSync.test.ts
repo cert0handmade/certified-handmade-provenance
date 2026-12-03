@@ -189,12 +189,25 @@ describe('Google OAuth 2.0 Memory-Only Auth, Drive Folder Recovery & Encrypted S
     });
   });
 
-  it('correctly classifies standalone loopback, insecure origins, and certified-handmade.com', () => {
-    const standalone = checkGoogleDriveEnvironmentSupport({
-      origin: 'http://127.0.0.1:43777',
+  it('requires an explicit OAuth Client ID on self-hosted origins and keeps the official origin working', () => {
+    const selfHosted = checkGoogleDriveEnvironmentSupport({
+      origin: 'https://chm.example.com',
     });
-    expect(standalone.supported).toBe(false);
-    expect(standalone.reason).toBe('standalone-loopback');
+    expect(selfHosted.supported).toBe(false);
+    expect(selfHosted.reason).toBe('custom-origin-client-id-required');
+
+    const loopback = checkGoogleDriveEnvironmentSupport({
+      origin: 'http://127.0.0.1:8080',
+    });
+    expect(loopback.supported).toBe(true);
+    expect(loopback.reason).toBe('ok');
+
+    const ownClientId = checkGoogleDriveEnvironmentSupport({
+      origin: 'https://chm.example.com',
+      clientId: '1234567890-abc_def.apps.googleusercontent.com',
+    });
+    expect(ownClientId.supported).toBe(true);
+    expect(ownClientId.reason).toBe('ok');
 
     const insecure = checkGoogleDriveEnvironmentSupport({
       origin: 'http://example.com',
@@ -231,7 +244,7 @@ describe('Google OAuth 2.0 Memory-Only Auth, Drive Folder Recovery & Encrypted S
     expect(
       buildCanonicalRedirectUrl('https://hand-drawing-art-drm-toolkit.pages.dev/storage'),
     ).toBeNull();
-    expect(buildCanonicalRedirectUrl('http://127.0.0.1:43777/')).toBeNull();
+    expect(buildCanonicalRedirectUrl('http://127.0.0.1:8080/')).toBeNull();
     expect(buildCanonicalRedirectUrl('not a url')).toBeNull();
   });
 

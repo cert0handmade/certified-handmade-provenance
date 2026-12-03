@@ -549,7 +549,7 @@ function AdvancedKeysPage() {
             <p className="ga-text-secondary">{t.keys.storageWarningBody}</p>
           </div>
           <div
-            data-testid="keys-standalone-storage-note"
+            data-testid="keys-origin-storage-note"
             className="ga-status-info rounded-xl border p-3 text-xs"
           >
             {t.keys.standaloneStorageNote}

@@ -1,5 +1,5 @@
 name: Bug Report
-description: Report a bug in Certified Handmade (Web/PWA, Standalone, or CLI)
+description: Report a bug in Certified Handmade (Web/PWA, self-hosted build, or CLI)
 title: '[Bug]: '
 labels: ['bug']
 body:
@@ -13,7 +13,7 @@ body:
       label: Edition
       options:
         - Web / PWA (certified-handmade.com)
-        - Portable Standalone (Linux / Windows / macOS)
+        - Self-Hosted (source build on my own infrastructure)
         - Independent CLI (Node.js / Go)
     validations:
       required: true
@@ -23,7 +23,7 @@ body:
       label: Connectivity Mode
       options:
         - Online
-        - Offline (PWA cached / Airplane mode / Standalone)
+        - Offline (PWA cached / Airplane mode)
     validations:
       required: true
   - type: input

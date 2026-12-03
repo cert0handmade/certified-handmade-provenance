@@ -24,7 +24,7 @@
 
 ## 3. Content Security Policy & Browser Privacy
 
-- **Strict CSP (`public/_headers`, `index.html`, `standalone/server.go`):**
+- **Strict CSP (`public/_headers`, `index.html`, `scripts/serve-dist.mjs`):**
   - Blocks inline scripts (`script-src 'self'`), objects (`object-src 'none'`), and framing (`frame-ancestors 'none'`).
   - `connect-src 'self'` on Web Edition (or `wss://` strictly when user enables Decentralized Sync) guarantees pages cannot silently phone home.
 - **Fragment-Only Proofs (`#proof=...`):** Embedded verification URLs store payloads after `#`, preventing HTTP servers or proxies from receiving proof bytes during URL sharing.

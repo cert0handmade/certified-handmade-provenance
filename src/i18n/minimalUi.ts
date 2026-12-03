@@ -11,7 +11,7 @@ export interface MinimalUiTranslations {
     menuBtn: string;
     myKeysItem: string;
     keyExchangeItem: string;
-    standaloneItem: string;
+    selfHostingItem: string;
     settingsSection: string;
     languageLabel: string;
   };

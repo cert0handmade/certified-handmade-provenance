@@ -23,7 +23,8 @@ export function isApexProductionOrigin(origin: string): boolean {
 /**
  * Returns the canonical HTTPS URL to replace the current document with when the
  * page is being served on the apex (a stale service worker can bypass the 301).
- * Returns null for every other origin, including localhost/preview/standalone.
+ * Returns null for every other origin, including localhost, preview deployments
+ * and self-hosted installations.
  */
 export function buildCanonicalRedirectUrl(href: string): string | null {
   let parsed: URL;
@@ -52,9 +53,9 @@ export interface GoogleEnvironmentSupport {
     | 'ok'
     | 'no-window'
     | 'missing-client-id'
-    | 'standalone-loopback'
     | 'apex-origin'
-    | 'insecure-origin';
+    | 'insecure-origin'
+    | 'custom-origin-client-id-required';
   clientId: string;
   origin: string;
   message: string;
@@ -71,19 +72,6 @@ export function getGoogleClientId(overrideClientId?: string): string {
       ? import.meta.env.VITE_GOOGLE_CLIENT_ID.trim()
       : '';
   return envClientId || DEFAULT_GOOGLE_CLIENT_ID;
-}
-
-export function isStandaloneLoopbackOrigin(origin: string): boolean {
-  try {
-    const parsed = new URL(origin);
-    return (
-      parsed.protocol === 'http:' &&
-      (parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost') &&
-      parsed.port === '43777'
-    );
-  } catch {
-    return false;
-  }
 }
 
 export function checkGoogleDriveEnvironmentSupport(params?: {
@@ -112,17 +100,6 @@ export function checkGoogleDriveEnvironmentSupport(params?: {
       clientId: '',
       origin,
       message: 'VITE_GOOGLE_CLIENT_ID is not configured for this build.',
-    };
-  }
-
-  if (isStandaloneLoopbackOrigin(origin)) {
-    return {
-      supported: false,
-      reason: 'standalone-loopback',
-      clientId,
-      origin,
-      message:
-        'Google OAuth is unavailable on Standalone local server (127.0.0.1:43777). Use Portable Encrypted Files (.chmvault.json) or open the hosted HTTPS web app at https://www.certified-handmade.com.',
     };
   }
 
@@ -161,6 +138,25 @@ export function checkGoogleDriveEnvironmentSupport(params?: {
       clientId,
       origin,
       message: 'Google OAuth requires an HTTPS origin (e.g. https://www.certified-handmade.com).',
+    };
+  }
+
+  // The official production Client ID is only authorized for the official
+  // origin. Self-hosted deployments must register their own HTTPS origin and
+  // build with their own public Client ID; never assume the official one works.
+  const isOfficialOrigin =
+    parsed.protocol === 'https:' && parsed.hostname === PRODUCTION_HOST;
+  // Loopback remains a local-development origin (http://localhost / 127.0.0.1),
+  // not an arbitrary self-hosted domain. Custom HTTPS domains must bring their
+  // own authorized Client ID.
+  if (!isOfficialOrigin && !isLocalDev && clientId === DEFAULT_GOOGLE_CLIENT_ID) {
+    return {
+      supported: false,
+      reason: 'custom-origin-client-id-required',
+      clientId,
+      origin,
+      message:
+        'Google Drive sync is optional and requires your own public OAuth Client ID for this origin. Rebuild with --google-client-id <id>.apps.googleusercontent.com and register this HTTPS origin in your Google Cloud project. Local app, signing and verification keep working without it.',
     };
   }
 

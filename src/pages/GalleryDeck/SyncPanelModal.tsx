@@ -138,8 +138,8 @@ export function SyncPanelModal({
                   </p>
                   <p className="text-xs text-slate-400">
                     {isJa
-                      ? 'イラストデータ・サムネイル・来歴証明をすべて端末内で AES-256-GCM 暗号化して保存します。復号すれば Web 版・スタンドアロン版どちらでも利用できます。'
-                      : 'Encrypts all artwork images, thumbnails, and provenance metadata locally with AES-256-GCM before saving to Google Drive. Decrypt in Web or Standalone Edition.'}
+                      ? 'イラストデータ・サムネイル・来歴証明をすべて端末内で AES-256-GCM 暗号化して保存します。復号すれば Web 版でもセルフホスト版でも利用できます。'
+                      : 'Encrypts all artwork images, thumbnails, and provenance metadata locally with AES-256-GCM before saving to Google Drive. Decrypt in the web app or a self-hosted deployment.'}
                   </p>
                 </div>
               </div>

@@ -35,7 +35,7 @@ export class PortableFileStorageProvider implements StorageProvider {
       active: true,
       pendingOperations: 0,
       conflictCount: 0,
-      detail: 'Export/import AES-256-GCM encrypted vault files locally on any OS or standalone app.',
+      detail: 'Export/import AES-256-GCM encrypted vault files locally on any OS or browser.',
     };
   }
 

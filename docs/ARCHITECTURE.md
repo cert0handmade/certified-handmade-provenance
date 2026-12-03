@@ -14,7 +14,7 @@ Certified Handmade separates cryptographic trust from transport, storage, and UI
 | **Layer 1 — CHM Cryptographic Core** | Pure Ed25519 signing/verification, SHA-256 canonical RGBA8 pixel hashing (`CAR-v1`), deterministic RFC 8949 CBOR (`CHM1`, `CHM-EVIDENCE1`, `CHM-NOTICE1`, `CHM-CHALLENGE1`), QR burning/decoding, and offline verification. | `src/core/crypto/*`, `src/core/manifest/*`, `src/core/verify/*`, `tools/chm-verify/`, `tools/chm-verify.mjs` | **None (0%)** |
 | **Layer 2 — CHM Device Identity** | Separation of Owner root Ed25519 identity from per-device Ed25519 keys, explicit 2-step QR enrollment (`CHM-DEVICE-PAIRING-v1`), anti-replay nonces, monotonic device revocation, and `@yomiplush/chm-exchange` core integration. | `@yomiplush/chm-exchange`, `src/core/storage/devicePairingStore.ts`, `src/core/sync/confirmationCode.ts` | **None (0%)** |
 | **Layer 3 — CHM Sync & Proof Vault** | Pluggable `SyncTransport` interface (`NostrSyncTransport` implementation), strictly isolated per-device secp256k1 Nostr keys, NIP-44 + NIP-59 Gift Wrap transport encryption, NIP-11 zero-cost relay gating, 30-day rolling soft byte budget, priority queue, and compact local `CHM-VAULT-v1` storage. | `src/core/nostr/*`, `src/core/sync/*`, `src/core/vault/*` | **Optional (Opt-in only)** |
-| **Layer 4 — Human-Friendly UI** | Progressive-disclosure React interface (`/`, `/create`, `/verify`, `/keys`, `/exchange`, `/devices`, `/vault`, `/docs`), 13 locales, offline-first PWA Service Worker, and Portable Standalone Go server (`127.0.0.1:43777`). | `src/pages/*`, `src/components/*`, `src/i18n/*`, `standalone/` | **Optional** |
+| **Layer 4 — Human-Friendly UI** | Progressive-disclosure React interface (`/`, `/create`, `/verify`, `/keys`, `/exchange`, `/devices`, `/vault`, `/docs`), 13 locales, offline-first PWA Service Worker, and an optional zero-dependency static server for self-hosted deployments. | `src/pages/*`, `src/components/*`, `src/i18n/*`, `scripts/serve-dist.mjs` | **Optional** |
 
 ---
 
@@ -28,7 +28,7 @@ Certified Handmade separates cryptographic trust from transport, storage, and UI
    - `src/core/sync/syncEngine.ts` depends on the transport abstraction interface (`SyncTransport` in `src/core/sync/types.ts`) rather than raw WebSocket logic. Future transports (e.g., direct LAN WebRTC or Tor/libp2p relays) can replace `NostrSyncTransport` without changing Layer 1 (`CHM1`/`CHM2`) or Layer 2 (`CHM-DEVICE-PAIRING-v1`).
 3. **Host vs. Protocol Split (`CHM-Exchange`):**
    - Authoritative protocol primitives for `#key=` public-key exchange, `CHM-DEVICE-PAIRING-v1` CBOR codecs, and confirmation code derivation reside in [`CHM-Exchange`](https://github.com/yomiplush/CHM-Exchange).
-   - Host private-key custody (Web Crypto non-extractable `CryptoKey` + IndexedDB), artwork signing, Nostr encrypted sync, Proof Vault, PWA, and Standalone launcher reside in `hand-drawing-art-DRM-Toolkit`.
+   - Host private-key custody (Web Crypto non-extractable `CryptoKey` + IndexedDB), artwork signing, Nostr encrypted sync, Proof Vault, PWA, and the source-build/self-hosting tooling reside in `hand-drawing-art-DRM-Toolkit`.
 
 ---
 

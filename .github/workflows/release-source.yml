@@ -1,0 +1,101 @@
+name: Release (source only)
+
+# Source-only distribution: this workflow never uploads executables, standalone
+# archives, verifier bundles or checksum files. GitHub's automatically generated
+# source ZIP/TAR archives are the only downloadable artifacts.
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-source-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate-and-release:
+    name: Validate source and publish release notes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup Node.js from .node-version
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: '.node-version'
+          cache: 'npm'
+
+      - name: Setup Go for independent CLI parity tests
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: '1.22'
+
+      - name: Guard against standalone distribution
+        run: |
+          set -euo pipefail
+          test ! -e standalone
+          test ! -e .github/workflows/release-standalone.yml
+          ! grep -q 'build:standalone\|test:standalone' package.json
+          grep -q '^CHM_SELFHOST_API=2$' scripts/selfhost.sh
+
+      - name: Verify tag matches package version
+        run: |
+          node -e "const v=require('./package.json').version; const tag=process.env.GITHUB_REF_NAME.replace(/^v/, ''); if (v !== tag) { console.error('tag ' + process.env.GITHUB_REF_NAME + ' does not match package version ' + v); process.exit(1); }"
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Protocol vectors and unit/integration tests
+        run: npm test
+
+      - name: Go independent CLI tests
+        run: cd tools/chm-verify && go test -v ./...
+
+      - name: Production build
+        run: npm run build
+
+      - name: Validate self-host installer
+        run: |
+          set -euo pipefail
+          bash -n scripts/selfhost.sh
+          node --check scripts/serve-dist.mjs
+          bash scripts/selfhost.sh --help >/dev/null
+          bash scripts/selfhost.sh --ref "${GITHUB_REF_NAME}" --dry-run --dir "${RUNNER_TEMP}/chm-dryrun"
+
+      - name: Publish source-only release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "${GITHUB_REF_NAME}" \
+            --verify-tag \
+            --title "${GITHUB_REF_NAME}" \
+            --notes "$(cat <<'NOTES'
+          Source-only release.
+
+          Official distribution is the Web/PWA app and this source repository only.
+          There are no official prebuilt desktop binaries, offline packages, verifier
+          bundles or checksum files in this release. Use the automatically generated
+          "Source code (zip/tar.gz)" archives below, build locally with Node.js 22,
+          and deploy on your own infrastructure:
+
+            curl -fsSL https://raw.githubusercontent.com/cert0handmade/hand-drawing-art-DRM-Toolkit/main/scripts/selfhost.sh -o selfhost.sh
+            less selfhost.sh
+            bash selfhost.sh --no-start
+
+          See DEPLOYMENT.md and https://www.certified-handmade.com/docs#self-hosting.
+          Independent CLI verifiers remain available as source in tools/.
+          NOTES
+          )"

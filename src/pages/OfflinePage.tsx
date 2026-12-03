@@ -1,17 +1,10 @@
-import { Download, ExternalLink, HardDriveDownload, KeyRound, ShieldCheck, Terminal } from 'lucide-react';
+import { HardDriveDownload, KeyRound, ShieldCheck, WifiOff } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { StandaloneEditionSection } from '../components/StandaloneEditionSection';
+import { SelfHostingSection } from '../components/SelfHostingSection';
 import { useI18n } from '../i18n/context';
-import { STANDALONE_I18N } from '../i18n/standalone';
-
-const GITHUB_RELEASES_LATEST_URL =
-  'https://github.com/cert0handmade/hand-drawing-art-DRM-Toolkit/releases/latest';
-const GITHUB_RELEASES_URL =
-  'https://github.com/cert0handmade/hand-drawing-art-DRM-Toolkit/releases';
 
 export function OfflinePage() {
   const { locale } = useI18n();
-  const s = STANDALONE_I18N[locale];
   const isJa = locale === 'ja';
 
   return (
@@ -19,95 +12,65 @@ export function OfflinePage() {
       <header className="space-y-2 border-b ga-border pb-5 min-w-0">
         <p className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.14em] text-[var(--ga-accent)]">
           <HardDriveDownload className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>{s.badge}</span>
+          <span>Web/PWA · Offline-capable · Source-only</span>
         </p>
-        <h1 className="text-2xl sm:text-3xl font-semibold ga-text break-words">{s.title}</h1>
-        <p className="text-sm sm:text-base ga-text-secondary break-words">{s.subtitle}</p>
-        <div className="flex flex-wrap items-center gap-2.5 pt-2">
-          <a
-            href={GITHUB_RELEASES_LATEST_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-testid="offline-latest-release-link"
-            className="ga-btn-primary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-semibold transition-colors min-h-[44px]"
-          >
-            <Download className="h-4 w-4" aria-hidden="true" />
-            <span>{isJa ? '最新リリースをダウンロード (GitHub Releases)' : 'Download Latest Release (GitHub)'}</span>
-            <ExternalLink className="h-3.5 w-3.5 opacity-80" aria-hidden="true" />
-          </a>
-          <a
-            href={GITHUB_RELEASES_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="ga-btn-secondary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium transition-colors min-h-[44px]"
-          >
-            <span>{isJa ? 'すべてのリリース一覧' : 'All Releases'}</span>
-            <ExternalLink className="h-3.5 w-3.5 opacity-70" aria-hidden="true" />
-          </a>
-        </div>
+        <h1 className="text-2xl sm:text-3xl font-semibold ga-text break-words">
+          {isJa ? 'オフライン利用とセルフホスト' : 'Offline Use & Self-Hosting'}
+        </h1>
+        <p className="text-sm sm:text-base ga-text-secondary break-words">
+          {isJa
+            ? '公式配布は Web/PWA のみです。PWA をインストールすると初回読み込み後はオフラインで署名・検証できます。専用サーバーが必要な場合は、ソースからビルドしてご自身のインフラへ配備してください。'
+            : 'Official distribution is Web/PWA only. Install the PWA and signing and verification keep working offline after the first load. If you need a private deployment, build from source and host it on your own infrastructure.'}
+        </p>
       </header>
 
-      <StandaloneEditionSection variant="docs" />
-
-      <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-4">
+      <section className="ga-card rounded-2xl p-5 space-y-4" data-testid="offline-pwa-section">
         <h2 className="text-base sm:text-lg font-medium ga-text flex items-center gap-2">
-          <Terminal className="h-4 w-4 text-[var(--ga-accent)] shrink-0" aria-hidden="true" />
-          <span>{isJa ? '起動方法とチェックサム検証' : 'Quick Start & Checksum Verification'}</span>
+          <WifiOff className="h-4 w-4 text-[var(--ga-accent)] shrink-0" aria-hidden="true" />
+          <span>{isJa ? 'PWA のオフライン機能' : 'Offline PWA capabilities'}</span>
         </h2>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="ga-surface-subtle rounded-xl p-4 space-y-2">
-            <h3 className="text-sm font-medium ga-text">Linux (x86_64)</h3>
-            <pre className="overflow-x-auto rounded-lg bg-black/25 p-3 font-mono text-[11px] leading-relaxed ga-text">
-{`tar -xzf certified-handmade-standalone-*-linux-amd64.tar.gz
-chmod +x certified-handmade-linux-amd64
-./certified-handmade-linux-amd64`}
-            </pre>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="ga-surface-subtle rounded-xl p-4 space-y-1.5">
+            <h3 className="text-sm font-medium ga-text">{isJa ? '初回読み込み後' : 'After first load'}</h3>
             <p className="text-xs ga-text-secondary leading-relaxed">
               {isJa
-                ? '起動すると自動的に http://127.0.0.1:43777/ が既定のブラウザで開きます。'
-                : 'Automatically launches http://127.0.0.1:43777/ in your default browser.'}
+                ? 'Service Worker が JS・CSS・HTML・アイコンをキャッシュし、署名・検証・既存証明の確認をオフラインで実行できます。'
+                : 'The Service Worker caches JS, CSS, HTML and icons, so signing, verification and existing certificate checks work offline.'}
             </p>
           </div>
-
-          <div className="ga-surface-subtle rounded-xl p-4 space-y-2">
-            <h3 className="text-sm font-medium ga-text">Windows (x86_64)</h3>
-            <pre className="overflow-x-auto rounded-lg bg-black/25 p-3 font-mono text-[11px] leading-relaxed ga-text">
-{`# ZIP を展開して実行ファイルをダブルクリック
-certified-handmade-windows-amd64.exe`}
-            </pre>
+          <div className="ga-surface-subtle rounded-xl p-4 space-y-1.5">
+            <h3 className="text-sm font-medium ga-text">{isJa ? 'ネットワークが必要な操作' : 'Network required'}</h3>
             <p className="text-xs ga-text-secondary leading-relaxed">
               {isJa
-                ? 'コンソールウィンドウを開いたまま利用し、終了時は Ctrl+C またはウィンドウを閉じてください。'
-                : 'Keep the console window open while using the app; press Ctrl+C or close it when finished.'}
+                ? '新しい QR の発行と Nostr 証明の検索にはネットワーク接続が必要です。既存の署名済み証拠のローカル検証は不要です。'
+                : 'New QR issuance and Nostr proof lookup require network access. Local verification of existing signed proofs does not.'}
             </p>
           </div>
-
-          <div className="ga-surface-subtle rounded-xl p-4 space-y-2">
-            <h3 className="text-sm font-medium ga-text">macOS (Apple Silicon / Intel)</h3>
-            <pre className="overflow-x-auto rounded-lg bg-black/25 p-3 font-mono text-[11px] leading-relaxed ga-text">
-{`tar -xzf certified-handmade-standalone-*-darwin-arm64.tar.gz
-xattr -d com.apple.quarantine certified-handmade-darwin-arm64
-./certified-handmade-darwin-arm64`}
-            </pre>
+          <div className="ga-surface-subtle rounded-xl p-4 space-y-1.5">
+            <h3 className="text-sm font-medium ga-text">{isJa ? 'データの引き継ぎ' : 'Keeping your data'}</h3>
             <p className="text-xs ga-text-secondary leading-relaxed">
               {isJa
-                ? 'Intel Mac の場合は darwin-amd64 を使用してください。起動すると既定のブラウザが開きます。'
-                : 'Use darwin-amd64 on Intel Macs. Automatically opens http://127.0.0.1:43777/ in your default browser.'}
+                ? 'ブラウザ保存領域はオリジン単位です。移行前に .chkey.json と .chmvault.json の暗号化バックアップを書き出してください。'
+                : 'Browser storage is origin-isolated. Export encrypted .chkey.json and .chmvault.json backups before moving origins.'}
             </p>
           </div>
         </div>
+      </section>
 
-        <div className="ga-surface-subtle rounded-xl p-4 space-y-2">
-          <h3 className="text-sm font-medium ga-text flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-[var(--ga-accent)] shrink-0" aria-hidden="true" />
-            <span>{isJa ? 'SHA-256 改ざん検証 (SHA256SUMS.txt)' : 'SHA-256 Integrity Check (SHA256SUMS.txt)'}</span>
-          </h3>
-          <pre className="overflow-x-auto rounded-lg bg-black/25 p-3 font-mono text-[11px] leading-relaxed ga-text">
-{`sha256sum -c SHA256SUMS.txt --ignore-missing`}
-          </pre>
-        </div>
+      <div id="self-hosting">
+        <SelfHostingSection variant="docs" />
+      </div>
 
+      <section className="ga-card rounded-2xl p-5 space-y-3">
+        <h2 className="text-base sm:text-lg font-medium ga-text flex items-center gap-2">
+          <ShieldCheck className="h-4 w-4 text-[var(--ga-accent)] shrink-0" aria-hidden="true" />
+          <span>{isJa ? '検証とバックアップ' : 'Verification and backups'}</span>
+        </h2>
+        <p className="text-xs sm:text-sm ga-text-secondary leading-relaxed">
+          {isJa
+            ? '既存の署名済み PNG・/p/ 証明 URL・暗号化バックアップはそのまま検証できます。プロトコルや署名の仕様は変更していません。'
+            : 'Existing signed PNGs, /p/ proof URLs and encrypted backups keep verifying. Protocol and signature behaviour is unchanged.'}
+        </p>
         <div className="flex flex-wrap items-center gap-3 pt-1">
           <Link
             to="/keys"

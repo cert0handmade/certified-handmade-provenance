@@ -21,7 +21,7 @@ Before making changes, please keep these non-negotiable principles in mind:
 ### Prerequisites
 
 - **Node.js 22+** (pinned in [`.node-version`](./.node-version); `package.json` `engines.node` requires `>=20.19.0`) and **npm 10+**
-- **Go 1.22+** (for `tools/chm-verify` and `standalone/` tests)
+- **Go 1.22+** (for the independent `tools/chm-verify` CLI tests)
 
 ### Commands
 
@@ -38,9 +38,13 @@ npm run lint
 npm test
 npm run build
 
-# Run Go CLI & Standalone server tests
+# Run the independent Go CLI verifier tests
 cd tools/chm-verify && go test -v ./...
-cd standalone && go test -v ./...
+
+# Validate the source-only self-host installer
+bash -n scripts/selfhost.sh
+node --check scripts/serve-dist.mjs
+bash scripts/selfhost.sh --dry-run
 
 # Run Playwright E2E tests (Desktop & Mobile Chromium)
 npx playwright install --with-deps chromium

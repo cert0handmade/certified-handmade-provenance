@@ -145,7 +145,7 @@ test.describe('Dual-Mode UX Overhaul, Progressive HelpTips & Tactile Flows', () 
     // Verify Advanced /spec route works cleanly
     await page.getByTestId('cockpit-spec-link').click();
     await expect(page).toHaveURL(/\/spec$/);
-    await expect(page.getByTestId('docs-standalone-section')).toBeVisible();
+    await expect(page.getByTestId('docs-selfhost-section')).toBeVisible();
 
     // Check uncertified warn verdict in Simple Mode
     await page.getByTestId('header-mode-toggle-simple').click();

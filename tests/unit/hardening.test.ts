@@ -358,7 +358,7 @@ describe('Phase 2–7 Security, Trust & Protocol Hardening', () => {
     expect(sanitizeVerifyBaseUrl('https://certified-handmade.com/verify?foo=bar#x')).toBe(
       'https://certified-handmade.com/verify',
     );
-    expect(sanitizeVerifyBaseUrl('http://127.0.0.1:43777/verify')).toBe('http://127.0.0.1:43777/verify');
+    expect(sanitizeVerifyBaseUrl('http://127.0.0.1:8080/verify')).toBe('http://127.0.0.1:8080/verify');
 
     expect(() => extractProofBytesFromInput('')).toThrow();
     expect(() => extractProofBytesFromInput('https://certified-handmade.com/verify%23proof=%ZZ')).toThrow();

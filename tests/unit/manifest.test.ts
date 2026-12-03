@@ -307,8 +307,8 @@ describe('Manifest deterministic CBOR encoding & proof URL handling', () => {
     expect(() => sanitizeVerifyBaseUrl('javascript:alert(1)')).toThrow();
     expect(() => sanitizeVerifyBaseUrl('http://evil.example.com/verify')).toThrow();
     expect(sanitizeVerifyBaseUrl('http://localhost:4173/verify')).toBe('http://localhost:4173/verify');
-    expect(sanitizeVerifyBaseUrl('http://127.0.0.1:43777/verify')).toBe(
-      'http://127.0.0.1:43777/verify',
+    expect(sanitizeVerifyBaseUrl('http://127.0.0.1:8080/verify')).toBe(
+      'http://127.0.0.1:8080/verify',
     );
   });
 });

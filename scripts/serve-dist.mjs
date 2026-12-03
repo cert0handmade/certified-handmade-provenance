@@ -12,7 +12,7 @@
  * No npm dependencies, no network calls, no telemetry.
  */
 import { createServer } from 'node:http';
-import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
@@ -92,6 +92,8 @@ const COMPRESSIBLE = new Set([
 
 const gzipCache = new Map();
 const GZIP_CACHE_LIMIT = 128;
+// Do not buffer very large files in memory just to compress them.
+const MAX_GZIP_BYTES = 5 * 1024 * 1024;
 
 function parseArgs(argv) {
   const options = { ...DEFAULTS, help: false, version: false, verbose: false };
@@ -184,6 +186,18 @@ function gzipFor(filePath, buffer, stats) {
   return compressed;
 }
 
+function isValidHostHeader(value) {
+  if (typeof value !== 'string' || value.length === 0 || value.length > 255) return false;
+  if (/[\s\x00-\x1f\x7f]/.test(value)) return false;
+  const match = /^(\[[0-9a-fA-F:.]+\]|[A-Za-z0-9._-]+)(?::(\d{1,5}))?$/.exec(value);
+  if (!match) return false;
+  if (match[2] !== undefined) {
+    const port = Number(match[2]);
+    if (!Number.isInteger(port) || port < 1 || port > 65535) return false;
+  }
+  return true;
+}
+
 function applyBaseHeaders(res) {
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
     res.setHeader(name, value);
@@ -214,12 +228,19 @@ function sendText(res, statusCode, message) {
 
 function sendFile(req, res, filePath, pathname, options) {
   let stats;
+  let realFile;
   try {
     stats = statSync(filePath);
+    if (!stats.isFile()) return false;
+    // Resolve symlinks and keep the served file inside the static root.
+    realFile = realpathSync(filePath);
   } catch {
     return false;
   }
-  if (!stats.isFile()) return false;
+  const root = options.realRoot;
+  if (root && realFile !== root && !realFile.startsWith(`${root}${sep}`)) {
+    return false;
+  }
 
   const etag = `"${stats.size.toString(16)}-${Math.floor(stats.mtimeMs).toString(16)}"`;
   const headers = {
@@ -243,6 +264,7 @@ function sendFile(req, res, filePath, pathname, options) {
     wantsGzip &&
     COMPRESSIBLE.has(extname(filePath).toLowerCase()) &&
     stats.size > 1024 &&
+    stats.size <= MAX_GZIP_BYTES &&
     mime !== 'image/svg+xml';
 
   if (canGzip) {
@@ -289,6 +311,7 @@ function createApp(options) {
   if (!existsSync(indexPath)) {
     fail(`missing ${indexPath} (run "npm run build" first)`);
   }
+  const realRoot = realpathSync(distDir);
 
   return (req, res) => {
     const startedAt = Date.now();
@@ -304,6 +327,14 @@ function createApp(options) {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       res.setHeader('Allow', 'GET, HEAD');
       sendText(res, 405, 'Method not allowed');
+      return;
+    }
+
+    // Validate the Host header shape (proxy-safe, no reflection). DNS-rebinding
+    // exposure is bounded by the loopback default bind.
+    const hostHeader = req.headers.host;
+    if (hostHeader !== undefined && !isValidHostHeader(hostHeader)) {
+      sendText(res, 400, 'Bad request');
       return;
     }
 
@@ -350,13 +381,13 @@ function createApp(options) {
       filePath = join(filePath, 'index.html');
     }
 
-    if (sendFile(req, res, filePath, pathname, options)) return;
+    if (sendFile(req, res, filePath, pathname, { ...options, realRoot })) return;
 
     // SPA fallback: extensionless paths are client-side routes (/create,
     // /verify, /p, ...). Requests that clearly ask for a file still 404.
     const hasExtension = extname(pathname) !== '';
     if (!hasExtension) {
-      if (sendFile(req, res, indexPath, '/', options)) return;
+      if (sendFile(req, res, indexPath, '/', { ...options, realRoot })) return;
     }
 
     if (pathname.startsWith('/assets/')) {
@@ -382,6 +413,12 @@ if (!Number.isInteger(options.port) || options.port < 1 || options.port > 65535)
 }
 
 const server = createServer(createApp(options));
+
+// Bound per-connection resource usage behind a reverse proxy.
+server.requestTimeout = 30_000;
+server.headersTimeout = 15_000;
+server.keepAliveTimeout = 5_000;
+server.maxRequestsPerSocket = 100;
 
 server.on('error', (error) => {
   if (error.code === 'EADDRINUSE') {

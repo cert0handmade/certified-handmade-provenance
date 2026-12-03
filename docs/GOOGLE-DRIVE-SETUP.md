@@ -39,7 +39,7 @@ Certified Handmade uses Google Identity Services (`https://accounts.google.com/g
 - `connect-src 'self' wss: https:`
 - `Cross-Origin-Opener-Policy: same-origin-allow-popups` (preserves GIS OAuth popup communication without weakening `object-src 'none'` or permitting `unsafe-eval`)
 
-> **Standalone Edition Note (`http://127.0.0.1:43777`):** `checkGoogleDriveEnvironmentSupport()` detects loopback Standalone origins (`standalone-loopback`) and intentionally disables Google OAuth. Standalone users exchange data offline using `.chmvault.json` encrypted files.
+> **Self-Hosted Origin Note:** `checkGoogleDriveEnvironmentSupport()` only treats the official `https://www.certified-handmade.com` origin as authorized for the default public Client ID. Self-hosted deployments must register their own HTTPS origin and build with `--google-client-id <id>.apps.googleusercontent.com`; otherwise Google Drive sync reports `custom-origin-client-id-required` and users can exchange data with `.chmvault.json` encrypted files instead. The official Client ID is never assumed to work on arbitrary domains.
 
 ---
 

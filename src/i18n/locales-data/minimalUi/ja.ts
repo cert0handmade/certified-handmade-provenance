@@ -7,7 +7,7 @@ export const JA: MinimalUiTranslations = {
     menuBtn: 'メニュー',
     myKeysItem: 'マイ鍵管理',
     keyExchangeItem: '鍵交換',
-    standaloneItem: 'オフライン / スタンドアローン版',
+    selfHostingItem: 'ソースからセルフホスト',
     settingsSection: '設定',
     languageLabel: '言語',
   },

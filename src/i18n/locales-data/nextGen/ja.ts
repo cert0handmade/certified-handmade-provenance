@@ -94,7 +94,7 @@ export const JA: NextGenTranslations = {
     driveScopeBadge: '権限スコープ: drive.appdata（アプリ専用隠し領域のみ）',
     driveMemoryNotice: 'アクセストークンはメモリ内のみに保持され、localStorage・IndexedDB・URL・ログには一切保存されません。',
     driveIdentityNotice: 'Google ログインはストレージ認可のみに利用され、CHM 作者本人性の証明や Ed25519 署名鍵の代替にはなりません。',
-    driveStandaloneNotice: 'Standalone ローカル版 (127.0.0.1:43777) では Google OAuth は利用できません。ポータブル暗号化ファイル (.chmvault.json) または https://www.certified-handmade.com をご利用ください。',
+    driveStandaloneNotice: 'このオリジンでは Google Drive 同期を利用できません。セルフホスト版では独自の OAuth クライアント ID が必要です。代わりに暗号化ファイル (.chmvault.json) をご利用ください。',
     drivePassphraseLabel: '保管庫暗号化パスフレーズ（端末外へ送信しません）',
     drivePassphrasePlaceholder: '保管庫パスフレーズを入力または新規作成（8文字以上）',
     driveUnlockBtn: '暗号化保管庫を復号 / 新規作成',

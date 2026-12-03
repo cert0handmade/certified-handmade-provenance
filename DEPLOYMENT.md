@@ -1,9 +1,11 @@
-# Deployment & Standalone Release Guide (`DEPLOYMENT.md`)
+# Deployment & Source-Only Release Guide (`DEPLOYMENT.md`)
 
-Certified Handmade is a **100% static Vite + React + PWA** application requiring **zero backend services**, **zero server databases**, **zero OAuth server secrets**, and **zero paid infrastructure**. It ships in two mutually compatible distributions:
+Certified Handmade is a **100% static Vite + React + PWA** application requiring **zero backend services**, **zero server databases**, **zero OAuth server secrets**, and **zero paid infrastructure**. Official distribution is:
 
-1. **Web / PWA Edition (`dist/`)** — hosted on **Cloudflare Pages (Free plan)** at `https://www.certified-handmade.com/`.
-2. **Portable Standalone Edition (`release/`)** — static Go loopback launchers embedding `dist/` for **Linux x86_64**, **Windows x86_64**, and **macOS (arm64/x86_64)**, shipped with independent offline verifiers and distributed via **GitHub Releases** with `SHA256SUMS.txt`.
+1. **Web / PWA (`dist/`)** — the official experience at `https://www.certified-handmade.com/` (Cloudflare Pages Free plan or any static host).
+2. **Source code only** — MIT-licensed GitHub source. Private deployments download the source, build locally with **Node.js 22**, and deploy `dist/` on their own infrastructure.
+
+There are **no official prebuilt desktop binaries, offline packages, standalone archives, verifier binaries, or `SHA256SUMS.txt` release assets**. Independent CLI verifiers remain source-only in `tools/`.
 
 ---
 
@@ -90,55 +92,57 @@ curl -sI https://www.certified-handmade.com/ | grep -i content-security-policy
 
 ---
 
-## 4. Building & Distributing the Portable Standalone Edition (Zero Cost)
+## 4. Source-Only Release Process (Zero Cost)
 
-No paid CI/CD runners, third-party Go modules, or commercial code-signing services are required.
+No paid CI/CD runners, Go modules, code-signing services, or binary uploads are required.
 
-> **Google OAuth Note on Standalone (`http://127.0.0.1:43777`):** `checkGoogleDriveEnvironmentSupport()` intentionally disables Google OAuth on the offline loopback Standalone server and omits `accounts.google.com` from `standalone/server.go`'s strict CSP. Standalone users export/import `.chmvault.json` encrypted archives cleanly across origins via `/vault` & `/storage`.
+### 4.1 Version tags
 
-### 4.1 Local Reproducible Build (Linux Host)
+`.github/workflows/release-source.yml` runs on every `v*` tag push with least-privilege `contents: write` permissions and commit-SHA-pinned actions. It:
 
-Requires Node.js 20+ and Go 1.22+ (standard library only, `CGO_ENABLED=0`):
+1. Rejects the tree if `standalone/`, `release-standalone.yml`, or `build:standalone` / `test:standalone` commands reappear.
+2. Verifies the tag matches `package.json` `version`.
+3. Runs `npm ci`, typecheck, lint, the full Vitest protocol-vector/unit/integration suite, the independent Go CLI tests, and the production build.
+4. Validates the installer (`bash -n`, `node --check scripts/serve-dist.mjs`, `--help`, and `--dry-run`) without downloading anything.
+5. Creates the GitHub Release with **release notes only** via `gh release create`. It uploads **no assets**.
 
-```bash
-npm ci
-npm run build:standalone
-```
+Downloadable files are exactly GitHub's automatically generated **Source code (zip)** and **Source code (tar.gz)** archives for the tag. Tags, history, and historical release notes are preserved.
 
-`scripts/build-standalone.sh`:
-1. Runs `npm run build` to produce fresh `dist/` assets.
-2. Temporarily copies `dist/` into `standalone/webdist/` (restored on exit via cleanup `trap`).
-3. Runs Go tests (`go test -race ./...`).
-4. Cross-compiles reproducible binaries (`-trimpath -ldflags="-s -w"`):
-   - `release/certified-handmade-linux-amd64` (statically linked Linux x86_64 ELF)
-   - `release/certified-handmade-windows-amd64.exe` (Windows x86_64 portable console executable)
-   - `release/certified-handmade-darwin-arm64` (macOS Apple Silicon Mach-O)
-   - `release/certified-handmade-darwin-amd64` (macOS Intel Mach-O)
-5. Packages reproducible archives (`tar` with `--sort=name` + `SOURCE_DATE_EPOCH`, Python deterministic-timestamp `.zip`) alongside `README-STANDALONE.txt` and `certified-handmade-standalone.desktop`:
-   - `release/certified-handmade-standalone-<version>-linux-amd64.tar.gz`
-   - `release/certified-handmade-standalone-<version>-windows-amd64.zip`
-   - `release/certified-handmade-standalone-<version>-darwin-arm64.tar.gz`
-   - `release/certified-handmade-standalone-<version>-darwin-amd64.tar.gz`
-6. Writes `release/SHA256SUMS.txt`.
+### 4.2 Historical releases
 
-Building twice with `bash scripts/build-standalone.sh --skip-npm-build` must produce byte-identical binaries and archives; the release workflow enforces this before publishing.
+Releases `v1.0.0` through `v1.5.0` still contain obsolete standalone binaries, standalone archives, prebuilt CLI verifiers, `chm-verify.mjs`, and `SHA256SUMS.txt`. They are kept for history but are no longer the supported distribution. Add a discontinuation notice to their notes with the command below (after the migration passes CI and the repository owner authorizes remote edits); deleting assets is a separate, explicitly authorized operation (see §4.3) and never deletes tags or releases.
 
-Verify checksums locally:
+### 4.3 Auditing, notifying, and deleting obsolete historical assets
+
+Add a discontinuation notice to an affected release (repeat for each affected tag; this only edits the release body):
 
 ```bash
-(cd release && sha256sum -c SHA256SUMS.txt)
+cat > /tmp/chm-discontinued.md <<'EOF'
+> **Discontinued distribution:** This release predates the source-only policy.
+> The prebuilt desktop binaries, standalone archives, verifier bundles and
+> SHA256SUMS.txt assets below are obsolete and no longer supported.
+> Build from source with Node.js 22 and self-host on your own infrastructure:
+> https://github.com/cert0handmade/hand-drawing-art-DRM-Toolkit/blob/main/DEPLOYMENT.md#5-self-hosting-without-cloudflare
+EOF
+gh api -X PATCH "repos/cert0handmade/hand-drawing-art-DRM-Toolkit/releases/tags/v1.5.0" \
+  -f body="$(cat /tmp/chm-discontinued.md)"
 ```
 
-### 4.2 Publishing to GitHub Releases
+Inventory every release asset (read-only):
 
-- **Manual local upload (zero CI usage):** Run `npm run build:standalone`, create a GitHub Release for tag `vX.Y.Z`, and attach the `.tar.gz` archives, standalone binaries, `chm-verify*` verifiers, and `SHA256SUMS.txt`.
-- **GitHub Actions release:** `.github/workflows/release-standalone.yml` runs on manual `workflow_dispatch` or on a `v*` tag push. Manual runs stop after verification and never publish; only tag pushes create the Release. The pipeline is gated by:
-  1. `verify-source` — typecheck, lint, 220 unit/integration/protocol-vector tests, plus the Go server and CLI test suites.
-  2. `build-standalone` — production bundle, four portable binaries, reproducible archives, a byte-identical rebuild assertion, archive layout/mode and ELF/Mach-O/PE checks, the five `chm-verify` builds and `chm-verify.mjs`, and a local self-check against the pinned protocol vectors.
-  3. `verify-binaries` — on Ubuntu, Windows and macOS: `SHA256SUMS.txt` verification, loopback server serving the embedded SPA over `127.0.0.1:43777`, CSP / `X-Frame-Options` / `nosniff` / `Referrer-Policy` headers, path-traversal (400) and DNS-rebinding `Host` (403) rejection, and the native verifier accepting valid v1/v3 proofs while rejecting a tampered proof with exit code `1`.
-  4. `publish-release` — re-verifies the asset inventory, writes release notes including the checksum manifest, then confirms every asset is attached to the published Release.
+```bash
+gh api --paginate \
+  "repos/cert0handmade/hand-drawing-art-DRM-Toolkit/releases?per_page=100" \
+  --jq '.[] | .tag_name as $t | .assets[] | [$t, .id, .name] | @tsv'
+```
 
----
+Delete one reviewed asset at a time (requires explicit repository-owner authorization; replace the asset id from the inventory):
+
+```bash
+gh api -X DELETE "repos/cert0handmade/hand-drawing-art-DRM-Toolkit/releases/assets/<ASSET_ID>"
+```
+
+Never use wildcard or bulk deletion, never delete a release or tag, and confirm each deletion with the API. Source archives and historical release notes must remain.
 
 ## 5. Self-Hosting Without Cloudflare
 
@@ -155,33 +159,57 @@ The `dist/` directory built by `npm run build` is portable to any static HTTPS h
   VITE_BASE_PATH=/certified-handmade/ npm run build
   ```
 
-### 5.1 One-Command Self-Hosted Build
+### 5.1 Source-Based Self-Hosting (Node.js 22 LTS, tested baseline)
 
-[`scripts/selfhost.sh`](./scripts/selfhost.sh) wraps fetch → `npm ci` → `npm run build` → serve for a single host, and [`scripts/serve-dist.mjs`](./scripts/serve-dist.mjs) is a zero-dependency Node server that reproduces the Cloudflare Pages behaviour (SPA fallback, strict CSP/COOP, `nosniff`, `no-referrer`, gzip, immutable `/assets/*`, `/__chm_health`):
+[`scripts/selfhost.sh`](./scripts/selfhost.sh) wraps download → validate → `npm ci` → `npm run build` → optional serve, and [`scripts/serve-dist.mjs`](./scripts/serve-dist.mjs) is a zero-dependency Node server that reproduces the Cloudflare Pages behaviour (SPA fallback, strict CSP/COOP, `nosniff`, `no-referrer`, gzip, immutable `/assets/*`, `/__chm_health`, realpath containment, bound request/keep-alive limits).
+
+Official installation documentation — download, inspect, then run:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/cert0handmade/hand-drawing-art-DRM-Toolkit/main/scripts/selfhost.sh | bash
+curl -fsSL https://raw.githubusercontent.com/cert0handmade/hand-drawing-art-DRM-Toolkit/main/scripts/selfhost.sh -o selfhost.sh
+less selfhost.sh
+bash selfhost.sh --no-start
 ```
 
-It installs into `~/certified-handmade` (`/opt/certified-handmade` when run as root) and listens on `127.0.0.1:8080`. Useful flags:
+It installs into `~/certified-handmade` (`/opt/certified-handmade` when run as root) and, when started, listens on `127.0.0.1:8080`. Supported flags (`bash selfhost.sh --help`):
 
 ```bash
 # build for your own OAuth client and a custom port
-curl -fsSL .../scripts/selfhost.sh | bash -s -- \
-  --google-client-id <id>.apps.googleusercontent.com --port 9000
+bash selfhost.sh --google-client-id <id>.apps.googleusercontent.com --port 9000
 
 # build from a local checkout without starting the server
 bash scripts/selfhost.sh --source . --no-start
 
+# pin a release tag, branch, or commit instead of the latest release
+bash selfhost.sh --ref v1.6.0
+bash selfhost.sh --ref 0123abc
+
 # keep it running across reboots (systemd user service)
-bash scripts/selfhost.sh --service
+bash selfhost.sh --service
 sudo loginctl enable-linger "$USER"
 
 # inspect / stop / rebuild
 bash ~/certified-handmade/app/scripts/selfhost.sh --status
 bash ~/certified-handmade/app/scripts/selfhost.sh --stop
 bash ~/certified-handmade/app/scripts/selfhost.sh --ref main
+
+# preview the resolved ref/source/dir without downloading anything
+bash selfhost.sh --dry-run
 ```
+
+### 5.2 Installer safety and ordering
+
+The installer downloads/extracts into a private temporary directory inside `--dir`, then:
+
+1. Rejects unsafe archive paths (`..`, absolute paths), escaping symlinks, invalid refs/ports/hosts/base paths, and malformed OAuth client IDs.
+2. Runs `npm ci` (lockfile integrity checks stay enabled) and `npm run build` **in staging**, with the process-local Git SSH→HTTPS rewrite so no GitHub SSH key is required.
+3. Verifies `dist/index.html`, the PWA manifest, the service worker, and JS assets.
+4. Stops the old server and atomically swaps `app/` only after the build succeeds.
+5. Starts the server, verifies `/__chm_health`, and rolls back to the previous working build if startup fails.
+6. Keeps `chm.env`, `run/`, and backups untouched; reads only `VITE_GOOGLE_CLIENT_ID` from `chm.env` instead of executing it.
+7. Uses a lock directory to prevent concurrent installer runs and never requires `sudo` by default.
+
+`scripts/selfhost.sh` resolves the default `--ref` through `https://api.github.com/repos/<repo>/releases/latest`. If that release predates source-only self-hosting (no source-only marker), it refuses to install it and falls back to `main`; when you pass `--ref` explicitly it fails with an explanation instead of silently installing an obsolete standalone-era release.
 
 Terminate TLS in front of the loopback listener. With Caddy:
 
@@ -191,4 +219,4 @@ caddy reverse-proxy --from chm.example.com --to 127.0.0.1:8080
 
 `--service` writes `~/.config/systemd/user/certified-handmade.service` with `WorkingDirectory`/`ExecStart` pointing at the installed `app/` directory, so upgrades done with the same `--dir` keep working. If you upgrade a service-backed install without `--service`, run `systemctl --user restart certified-handmade`.
 
-The script requires Node.js >= 20.19 and npm. It rewrites the lockfile's GitHub SSH dependency to HTTPS for the install, so no GitHub SSH key is needed on the server.
+The script requires Node.js >= 20.19 (Node.js 22 LTS is the tested baseline) and npm. It rewrites the lockfile's GitHub SSH dependency to HTTPS for the install process only, so no GitHub SSH key is needed on the server.
