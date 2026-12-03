@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Backup guardrails.** Simple Mode onboarding now gates Start until `.chkey.json` is exported or re-opened with the non-mutating "Verify backup only" check. Exported/verified timestamps are stored on the local key record, and `/create` shows a persistent, dismissible-per-session reminder when the active key has no export or changed after its last export.
+- **Illustrator-first Simple Mode.** Raw protocol/transport internals (protocol version, fingerprint, relay/IPFS status, proof size, QR version) are grouped inside a "Technical Details" disclosure on `/create` and `/verify`; human states such as "Signed on this device" and "Verification link ready" stay visible.
+- **SNS-safe sharing and recovery.** `/create` shows a post-signing "How to share safely on social media" card with original-file guidance, a verification QR/link and a `.chproof.json` download. `/verify` replaces generic crypto errors for stripped/recompressed social copies with an actionable recovery card (original file, paste link, or scan QR).
+- **Relay resilience.** Proof publication reports live relay confirmation progress (for example `1/2`) in the signing progress bar. When relays are offline or slow, non-Hydra QR modes save the artwork with a self-contained offline proof, and Hydra Shield keeps the in-memory lookup key so the 1-click "Retry online QR publication" action can reuse the same `/p/` lookup. The retry key is wiped after use, on result reset, and on unmount.
+
+### Tests
+- Added backup-ready/stale state coverage, SNS recovery classification coverage, offline QR fallback (frame, in-image, Hydra) progress/key-retention coverage, component tests for the SNS cards, and Playwright flows for the backup gate, session-dismissible `/create` reminder, Simple/Advanced draft preservation, stripped-image recovery, and offline signing with online retry.
+
 ## [1.6.0] - 2026-12-03
 
 ### Distribution

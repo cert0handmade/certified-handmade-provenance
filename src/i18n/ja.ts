@@ -344,6 +344,7 @@ export const ja: Translations = {
       '対応ブラウザでは署名鍵を非抽出可能なCryptoKeyとして保護します。他端末への移行やデータ消失に備え、AES-256-GCMで暗号化されたバックアップファイルを今すぐ保存してください。',
     downloadBackupBtn: '.chkey.json バックアップを保存',
     unbackedBadge: '未バックアップ',
+    staleBackupBadge: 'バックアップが古い',
     noBackupExportNotice: 'パスフレーズなしで作成済み（非抽出可能鍵のため後から書き出し不可）',
     restoreTitle: '暗号化バックアップの復元・事前検証',
     restorePassLabel: 'バックアップのパスフレーズ',

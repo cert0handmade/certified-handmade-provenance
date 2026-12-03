@@ -58,8 +58,22 @@ export interface AuthorKeyRecord {
   /** True only after the saved .chkey.json was re-opened and matched this key. */
   hasBackupVerified?: boolean;
   backupVerifiedAt?: string;
+  /**
+   * ISO timestamp of the last `.chkey.json` export. `null` means the artist has
+   * never exported this key, even if `hasBackupDownloaded` was set by an older
+   * build before timestamps existed.
+   */
+  lastBackupAt?: string | null;
+  /**
+   * ISO timestamp of the last change to the signing identity itself. A backup
+   * older than this value is stale and should be exported again.
+   */
+  lastKeyMutationAt?: string;
   createdAt: string;
 }
+
+/** Human-readable backup state used by /keys and the /create guardrail. */
+export type AuthorKeyBackupState = 'missing' | 'stale' | 'exported' | 'verified';
 
 export type KeyRecord = AuthorKeyRecord;
 
@@ -290,6 +304,7 @@ export async function createAuthorKey(params: {
     globalThis.crypto.getRandomValues(idBytes);
     const id = base64UrlEncode(idBytes);
 
+    const nowIso = new Date().toISOString();
     const record: AuthorKeyRecord = {
       id,
       label,
@@ -302,7 +317,9 @@ export async function createAuthorKey(params: {
       encryptedBackup,
       hasBackupDownloaded: false,
       hasBackupVerified: false,
-      createdAt: new Date().toISOString(),
+      lastBackupAt: null,
+      lastKeyMutationAt: nowIso,
+      createdAt: nowIso,
     };
 
     await withChmStore(STORE_AUTHOR_KEYS, 'readwrite', (s) => s.put(record));
@@ -312,19 +329,25 @@ export async function createAuthorKey(params: {
   }
 }
 
-export async function markAuthorKeyBackedUp(id: string): Promise<void> {
+export async function markAuthorKeyBackedUp(
+  id: string,
+  exportedAt: string = new Date().toISOString(),
+): Promise<void> {
   const rec = await getAuthorKey(id);
   if (!rec) return;
   rec.hasBackupDownloaded = true;
+  rec.lastBackupAt = exportedAt;
   await withChmStore(STORE_AUTHOR_KEYS, 'readwrite', (s) => s.put(rec));
 }
 
 export async function markAuthorKeyBackupVerified(id: string): Promise<AuthorKeyRecord | null> {
   const rec = await getAuthorKey(id);
   if (!rec) return null;
+  const nowIso = new Date().toISOString();
   rec.hasBackupDownloaded = true;
   rec.hasBackupVerified = true;
-  rec.backupVerifiedAt = new Date().toISOString();
+  rec.backupVerifiedAt = nowIso;
+  rec.lastBackupAt = nowIso;
   await withChmStore(STORE_AUTHOR_KEYS, 'readwrite', (s) => s.put(rec));
   return rec;
 }
@@ -335,6 +358,75 @@ export function isAuthorKeyBackupVerified(record: AuthorKeyRecord | null | undef
   // Records created before the explicit flag existed are grandfathered when a
   // backup was already downloaded, so existing artists are not locked out.
   return record.hasBackupVerified === undefined && record.hasBackupDownloaded === true;
+}
+
+/**
+ * Effective export timestamp, including records written before
+ * `lastBackupAt` existed. Returns `null` only when no export is recorded.
+ */
+export function getAuthorKeyLastBackupAt(record: AuthorKeyRecord | null | undefined): string | null {
+  if (!record) return null;
+  if (typeof record.lastBackupAt === 'string' && record.lastBackupAt.length > 0) {
+    return record.lastBackupAt;
+  }
+  if (record.backupVerifiedAt) return record.backupVerifiedAt;
+  // Legacy grandfathering: a downloaded flag without a timestamp is treated as
+  // a valid export made at key creation time.
+  if (record.hasBackupVerified === true) {
+    return record.backupVerifiedAt ?? record.lastKeyMutationAt ?? record.createdAt;
+  }
+  if (record.hasBackupDownloaded === true) {
+    return record.lastKeyMutationAt ?? record.createdAt;
+  }
+  return null;
+}
+
+/**
+ * A key is "ready" once the artist exported `.chkey.json` or re-opened it with
+ * "Verify backup only". Both paths are non-destructive; verification is simply
+ * a stronger proof that the saved file actually opens.
+ */
+export function isAuthorKeyBackupReady(record: AuthorKeyRecord | null | undefined): boolean {
+  if (!record) return false;
+  if (record.hasBackupDownloaded === true) return true;
+  if (isAuthorKeyBackupVerified(record)) return true;
+  return getAuthorKeyLastBackupAt(record) !== null;
+}
+
+/** True when the signing identity changed after the last export. */
+export function isAuthorKeyBackupStale(record: AuthorKeyRecord | null | undefined): boolean {
+  if (!record) return false;
+  const lastBackupAt = getAuthorKeyLastBackupAt(record);
+  if (!lastBackupAt) return true;
+  const mutatedAt = record.lastKeyMutationAt ?? record.createdAt;
+  const backupMs = Date.parse(lastBackupAt);
+  const mutationMs = Date.parse(mutatedAt);
+  if (!Number.isFinite(backupMs)) return true;
+  if (!Number.isFinite(mutationMs)) return false;
+  // Same-millisecond create+export is not stale.
+  return mutationMs > backupMs + 1000;
+}
+
+export function getAuthorKeyBackupState(
+  record: AuthorKeyRecord | null | undefined,
+): AuthorKeyBackupState {
+  if (!record) return 'missing';
+  if (!isAuthorKeyBackupReady(record)) return 'missing';
+  if (isAuthorKeyBackupStale(record)) return 'stale';
+  return isAuthorKeyBackupVerified(record) ? 'verified' : 'exported';
+}
+
+/**
+ * Drives the persistent /create reminder and the /keys checklist. It is
+ * intentionally false for keys that are backed up and unchanged, so the
+ * reminder disappears for the rest of the session after a successful export.
+ */
+export function needsAuthorKeyBackupAttention(
+  record: AuthorKeyRecord | null | undefined,
+): boolean {
+  if (!record) return false;
+  if (!isAuthorKeyBackupReady(record)) return true;
+  return isAuthorKeyBackupStale(record);
 }
 
 export async function restoreAuthorKeyFromBackup(
@@ -367,6 +459,7 @@ export async function restoreAuthorKeyFromBackup(
     const fp = await computePublicKeyFingerprint(decrypted.publicKey32);
     const idBytes = new Uint8Array(16);
     globalThis.crypto.getRandomValues(idBytes);
+    const nowIso = new Date().toISOString();
 
     const record: AuthorKeyRecord = {
       id: base64UrlEncode(idBytes),
@@ -380,7 +473,9 @@ export async function restoreAuthorKeyFromBackup(
       encryptedBackup,
       hasBackupDownloaded: true,
       hasBackupVerified: true,
-      backupVerifiedAt: new Date().toISOString(),
+      backupVerifiedAt: nowIso,
+      lastBackupAt: nowIso,
+      lastKeyMutationAt: nowIso,
       createdAt: decrypted.createdAt,
     };
 

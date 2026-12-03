@@ -35,6 +35,7 @@ import {
   Loader2,
   MessageSquare,
   Share2,
+  ScanLine,
   SearchX,
   ShieldAlert,
   SlidersHorizontal,
@@ -45,6 +46,7 @@ import {
 } from 'lucide-react';
 import { HelpTip } from '../components/HelpTip';
 import { SafeArtworkImage } from '../components/SafeArtworkImage';
+import { SnsRecoveryCard } from '../components/SnsRecoveryCard';
 import { ImageDropzone } from '../components/ImageDropzone';
 import { LicenseSummaryCard } from '../components/LicenseSummaryCard';
 import { UsagePolicyCard } from '../components/UsagePolicyCard';
@@ -76,6 +78,7 @@ import type {
   VerificationResult,
 } from '../core/manifest/types';
 import { SNS_PLATFORM_PRESETS, trySanitizeProfileUrl } from '../core/profiles';
+import { shouldOfferSnsRecovery } from '../core/verify/recoveryGuidance';
 import { addTrustedKey, confirmTrustedKey } from '../core/storage/keyStore';
 import {
   matchSuppliedEvidenceRecords,
@@ -170,6 +173,7 @@ export function VerifyCertificatePage() {
   const [result, setResult] = useState<VerificationResult | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [qrInfoNote, setQrInfoNote] = useState<string | null>(null);
+  const [recoveryNotice, setRecoveryNotice] = useState<string | null>(null);
 
   const [evidenceInputRaw, setEvidenceInputRaw] = useState<string | null>(null);
   const [evidenceFileName, setEvidenceFileName] = useState<string | null>(null);
@@ -318,6 +322,7 @@ export function VerifyCertificatePage() {
       skipLog = false,
     ) => {
       setErrorMsg(null);
+      setRecoveryNotice(null);
       setTrustSavedMsg(null);
       setTrustConfirmChecked(false);
       if (isLikelyEvidenceExtensionText(rawProof)) {
@@ -458,6 +463,7 @@ export function VerifyCertificatePage() {
           setAttachedFallbackDataUrl(null);
           setAttachedFileName(null);
           setQrInfoNote(null);
+          setRecoveryNotice(null);
           setErrorMsg(null);
           setPasteFeedback(null);
           setTrustSavedMsg(null);
@@ -496,6 +502,7 @@ export function VerifyCertificatePage() {
       setAttachedFileName(null);
       setErrorMsg(null);
       setQrInfoNote(null);
+      setRecoveryNotice(null);
       setPasteFeedback(null);
       setTrustSavedMsg(null);
       setTrustConfirmChecked(false);
@@ -529,9 +536,15 @@ export function VerifyCertificatePage() {
           });
           setActiveProofRaw(res.qrRawText);
           setProofInput(res.qrRawText);
+          const hydraRecoveryNotice = res.hydraShield?.recovered
+            ? res.hydraShield.method === 'watermark'
+              ? t.hydraShield.recoveredNote
+              : t.hydraShield.recoveredPerceptualNote
+            : null;
+          setRecoveryNotice(hydraRecoveryNotice);
           setQrInfoNote(
-            res.hydraShield?.recovered
-              ? `${res.hydraShield.method === 'watermark' ? t.hydraShield.recoveredNote : t.hydraShield.recoveredPerceptualNote} · ${res.imageWidth}×${res.imageHeight} px (${res.sourceFormat})`
+            hydraRecoveryNotice
+              ? `${hydraRecoveryNotice} · ${res.imageWidth}×${res.imageHeight} px (${res.sourceFormat})`
               : `QR decoded (${res.qrStrategy}) · ${res.imageWidth}×${res.imageHeight} px (${res.sourceFormat})`,
           );
           setResult(res.verification);
@@ -559,6 +572,33 @@ export function VerifyCertificatePage() {
     },
     [allowPerceptualDiscovery, evidenceInputRaw, locale, recordLog, runEvidenceVerification, suppliedEvidenceFiles, t.hydraShield.recoveredNote, t.hydraShield.recoveredPerceptualNote, triggerScannerSweep],
   );
+
+  const handleOpenOriginalFilePicker = useCallback(() => {
+    const findAndClick = () => {
+      const input = document.querySelector<HTMLInputElement>(
+        '[data-testid="verify-image-input"]',
+      );
+      input?.click();
+    };
+    if (document.querySelector('[data-testid="verify-image-input"]')) {
+      findAndClick();
+      return;
+    }
+    // The dropzone only mounts on the image tab; switch there and retry.
+    setActiveTab('image');
+    window.setTimeout(findAndClick, 80);
+  }, []);
+
+  const handleFocusProofLinkInput = useCallback(() => {
+    setActiveTab('proof');
+    window.setTimeout(() => {
+      const field = document.getElementById('proofInput');
+      field?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      field?.focus();
+    }, 80);
+  }, []);
+
+  const handleOpenQrScanner = useCallback(() => setActiveTab('camera'), []);
 
   const handleLoadSampleArtwork = useCallback(async () => {
     try {
@@ -709,6 +749,13 @@ export function VerifyCertificatePage() {
           setAttachedFileName(rawName);
           setActiveProofRaw(res.qrRawText);
           setProofInput(res.qrRawText);
+          setRecoveryNotice(
+            res.hydraShield?.recovered
+              ? res.hydraShield.method === 'watermark'
+                ? t.hydraShield.recoveredNote
+                : t.hydraShield.recoveredPerceptualNote
+              : null,
+          );
           setQrInfoNote(
             `${t.verifyMobile.sharedImageVerifiedNote} (${res.qrStrategy}) · ${res.imageWidth}×${res.imageHeight} px`,
           );
@@ -767,6 +814,8 @@ export function VerifyCertificatePage() {
     runEvidenceVerification,
     runProofVerify,
     suppliedEvidenceFiles,
+    t.hydraShield.recoveredNote,
+    t.hydraShield.recoveredPerceptualNote,
     t.verifyMobile.sharedImageNoQrNote,
     t.verifyMobile.sharedImageVerifiedNote,
   ]);
@@ -847,6 +896,7 @@ export function VerifyCertificatePage() {
   const handleManualProofSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setQrInfoNote(null);
+    setRecoveryNotice(null);
     setCameraAutoVerified(false);
     await runProofVerify(proofInput, attachedRaster, attachedFileName || 'Manual proof');
   };
@@ -1086,6 +1136,14 @@ export function VerifyCertificatePage() {
         (manifestV3.evidenceHashes && manifestV3.evidenceHashes.length > 0) ||
         hasV3ExtendedPolicy),
   );
+
+  const snsErrorRecoveryVisible =
+    !result &&
+    !scannerSweeping &&
+    shouldOfferSnsRecovery({
+      isSimpleMode: !isAdvanced,
+      failureMessage: errorMsg,
+    });
 
   const activeStep: 1 | 2 | 3 = verifyingProof || workerProgress ? 2 : result ? 3 : 1;
 
@@ -1379,9 +1437,18 @@ export function VerifyCertificatePage() {
           proofForm
         ))}
 
-      {qrInfoNote && (
+      {isAdvanced && qrInfoNote && (
         <p className="ga-surface-subtle rounded-xl border ga-border px-3 py-2 text-xs font-mono ga-text-accent">
           {qrInfoNote}
+        </p>
+      )}
+      {!isAdvanced && recoveryNotice && (
+        <p
+          role="status"
+          data-testid="verify-simple-recovery-note"
+          className="ga-status-info rounded-xl border px-3 py-2 text-xs leading-relaxed"
+        >
+          {recoveryNotice}
         </p>
       )}
 
@@ -1408,7 +1475,15 @@ export function VerifyCertificatePage() {
         </div>
       )}
 
-      {errorMsg && (
+      {snsErrorRecoveryVisible && (
+        <SnsRecoveryCard
+          onPickOriginal={handleOpenOriginalFilePicker}
+          onPasteLink={handleFocusProofLinkInput}
+          onScanQr={handleOpenQrScanner}
+        />
+      )}
+
+      {errorMsg && !snsErrorRecoveryVisible && (
         <FriendlyErrorAlert
           error={errorMsg}
           onDismiss={() => setErrorMsg(null)}
@@ -1585,7 +1660,37 @@ export function VerifyCertificatePage() {
           </div>
 
           {simpleVerdictKind === 'compressed' && (
-            <div className="relative z-10 flex flex-wrap items-center gap-2 pt-1">
+            <div
+              data-testid="verify-compressed-recovery-actions"
+              className="relative z-10 flex flex-wrap items-center gap-2 pt-1"
+            >
+              <button
+                type="button"
+                onClick={handleOpenOriginalFilePicker}
+                data-testid="verify-compressed-original-btn"
+                className="ga-btn-primary inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold cursor-pointer"
+              >
+                <FileImage className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t.simple.verify.snsRecoveryOriginalBtn}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleFocusProofLinkInput}
+                data-testid="verify-compressed-paste-link-btn"
+                className="ga-btn-secondary inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold cursor-pointer"
+              >
+                <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t.simple.verify.snsRecoveryPasteLinkBtn}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleOpenQrScanner}
+                data-testid="verify-compressed-scan-btn"
+                className="ga-btn-secondary inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold cursor-pointer"
+              >
+                <ScanLine className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t.simple.verify.snsRecoveryScanBtn}</span>
+              </button>
               <Link
                 to="/tutorial"
                 className="ga-btn-secondary inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold"
@@ -2830,6 +2935,51 @@ export function VerifyCertificatePage() {
                 value={formatCreationMethod(result.manifest.creationMethod)}
               />
             )}
+          </dl>
+        </AdvancedSettings>
+      )}
+
+      {!isAdvanced && (
+        <AdvancedSettings
+          label={t.simple.verify.technicalDetailsLabel}
+          testId="verify-simple-technical"
+        >
+          <dl className="space-y-2 text-xs">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <dt className="ga-text-muted">{t.simple.verify.technicalSignatureLabel}</dt>
+              <dd className="font-mono ga-text" data-testid="verify-simple-technical-signature">
+                {result.signatureStatus}
+              </dd>
+            </div>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <dt className="ga-text-muted">{t.simple.verify.technicalIntegrityLabel}</dt>
+              <dd className="font-mono ga-text" data-testid="verify-simple-technical-integrity">
+                {result.integrityStatus}
+                {result.matchedMode ? ` (${result.matchedMode})` : ''}
+              </dd>
+            </div>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <dt className="ga-text-muted">{t.simple.verify.technicalProtocolLabel}</dt>
+              <dd className="font-mono ga-text">
+                {result.protocolVersion ?? result.manifest?.version ?? '—'}
+              </dd>
+            </div>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <dt className="ga-text-muted">{t.simple.verify.technicalFingerprintLabel}</dt>
+              <dd className="font-mono ga-text break-all" data-testid="verify-simple-technical-key">
+                {result.publicKeyFingerprintShort ?? result.publicKeyFingerprintHex ?? '—'}
+              </dd>
+            </div>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <dt className="ga-text-muted">{t.simple.verify.technicalHashLabel}</dt>
+              <dd className="font-mono ga-text break-all" data-testid="verify-simple-technical-hash">
+                {result.computedArtworkSha256Hex ?? '—'}
+              </dd>
+            </div>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <dt className="ga-text-muted">{t.simple.verify.technicalProofSizeLabel}</dt>
+              <dd className="font-mono ga-text">{result.proofBytesLength ?? '—'} B</dd>
+            </div>
           </dl>
         </AdvancedSettings>
       )}

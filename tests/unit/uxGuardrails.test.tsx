@@ -1,0 +1,130 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
+import { SnsSafeShareCard } from '../../src/components/SnsSafeShareCard';
+import { SnsRecoveryCard } from '../../src/components/SnsRecoveryCard';
+import { I18nProvider } from '../../src/i18n';
+import { SIMPLE_I18N } from '../../src/i18n/simple';
+
+function renderWithI18n(node: ReactNode) {
+  return render(
+    <MemoryRouter initialEntries={['/create']}>
+      <I18nProvider>{node}</I18nProvider>
+    </MemoryRouter>,
+  );
+}
+
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
+
+describe('SNS share guidance and recovery cards', () => {
+  it('shows the master-file rule, a verification QR, and a copy action', () => {
+    const onCopy = vi.fn();
+    renderWithI18n(
+      <SnsSafeShareCard
+        proofUrl="https://www.certified-handmade.com/p/#211111111111111111111111111111111111111"
+        verifyRoute="/p/#211111111111111111111111111111111111111"
+        onlineProofPending={false}
+        copied={false}
+        retryBusy={false}
+        retryError={null}
+        retryDone={false}
+        onCopy={onCopy}
+        onDownloadPng={vi.fn()}
+        onDownloadProof={vi.fn()}
+        onRetry={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId('create-sns-share-card')).toHaveAttribute(
+      'data-online-proof-pending',
+      'false',
+    );
+    expect(screen.getByText(SIMPLE_I18N.en.create.snsGuideKeepOriginalTitle)).toBeTruthy();
+    expect(screen.getByText(SIMPLE_I18N.en.create.snsGuideShareLinkTitle)).toBeTruthy();
+    expect(screen.getByTestId('create-sns-qr')).toBeTruthy();
+    expect(screen.getByTestId('create-sns-download-proof')).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId('create-sns-copy-link'));
+    expect(onCopy).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers a retry action when relays failed and the artwork was saved offline', () => {
+    const onRetry = vi.fn();
+    renderWithI18n(
+      <SnsSafeShareCard
+        proofUrl="HTTPS://CERTIFIED-HANDMADE.COM/#45:OFFLINEPROOF"
+        verifyRoute="/verify#45:OFFLINEPROOF"
+        onlineProofPending
+        copied={false}
+        retryBusy={false}
+        retryError={null}
+        retryDone={false}
+        onCopy={vi.fn()}
+        onDownloadPng={vi.fn()}
+        onDownloadProof={vi.fn()}
+        onRetry={onRetry}
+      />,
+    );
+
+    expect(screen.getByTestId('create-sns-share-card')).toHaveAttribute(
+      'data-online-proof-pending',
+      'true',
+    );
+    expect(screen.getByTestId('create-online-proof-pending')).toBeTruthy();
+    expect(screen.queryByTestId('create-sns-qr')).toBeNull();
+    fireEvent.click(screen.getByTestId('create-sns-retry-btn'));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders actionable original / paste-link / scan actions for stripped images', () => {
+    const onPickOriginal = vi.fn();
+    const onPasteLink = vi.fn();
+    const onScanQr = vi.fn();
+    renderWithI18n(
+      <SnsRecoveryCard
+        onPickOriginal={onPickOriginal}
+        onPasteLink={onPasteLink}
+        onScanQr={onScanQr}
+      />,
+    );
+
+    expect(screen.getByTestId('verify-sns-recovery-card')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('verify-recovery-original-btn'));
+    fireEvent.click(screen.getByTestId('verify-recovery-paste-link-btn'));
+    fireEvent.click(screen.getByTestId('verify-recovery-scan-btn'));
+    expect(onPickOriginal).toHaveBeenCalledTimes(1);
+    expect(onPasteLink).toHaveBeenCalledTimes(1);
+    expect(onScanQr).toHaveBeenCalledTimes(1);
+  });
+
+  it('ships complete English and Japanese backup-gate / SNS copy', () => {
+    for (const locale of ['en', 'ja'] as const) {
+      const simple = SIMPLE_I18N[locale];
+      expect(simple.onboarding.continueBtn.trim().length).toBeGreaterThan(2);
+      expect(simple.onboarding.verifyOnlyBtn.trim().length).toBeGreaterThan(2);
+      expect(simple.onboarding.startBlockedHint.trim().length).toBeGreaterThan(10);
+      expect(simple.onboarding.exportedTitle.trim().length).toBeGreaterThan(3);
+      expect(simple.onboarding.exportedSubtitle.trim().length).toBeGreaterThan(10);
+      expect(simple.create.backupReminderTitle.trim().length).toBeGreaterThan(4);
+      expect(simple.create.backupReminderBody.trim().length).toBeGreaterThan(20);
+      expect(simple.create.backupReminderBodyNoFile.trim().length).toBeGreaterThan(20);
+      expect(simple.create.snsGuideTitle.trim().length).toBeGreaterThan(4);
+      expect(simple.create.snsGuideBody.trim().length).toBeGreaterThan(20);
+      expect(simple.create.snsPendingTitle.trim().length).toBeGreaterThan(4);
+      expect(simple.create.snsRetryBtn.trim().length).toBeGreaterThan(4);
+      expect(simple.create.technicalDetailsLabel.trim().length).toBeGreaterThan(3);
+      expect(simple.verify.snsRecoveryTitle.trim().length).toBeGreaterThan(4);
+      expect(simple.verify.snsRecoveryBody.trim().length).toBeGreaterThan(20);
+      expect(simple.verify.snsRecoveryPasteHint.trim().length).toBeGreaterThan(10);
+    }
+    expect(SIMPLE_I18N.ja.create.snsGuideTitle).not.toBe(SIMPLE_I18N.en.create.snsGuideTitle);
+    expect(SIMPLE_I18N.ja.verify.snsRecoveryTitle).not.toBe(
+      SIMPLE_I18N.en.verify.snsRecoveryTitle,
+    );
+  });
+});

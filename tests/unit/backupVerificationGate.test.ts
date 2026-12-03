@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { isAuthorKeyBackupVerified } from '../../src/core/storage/keyStore';
+import {
+  getAuthorKeyBackupState,
+  getAuthorKeyLastBackupAt,
+  isAuthorKeyBackupReady,
+  isAuthorKeyBackupStale,
+  isAuthorKeyBackupVerified,
+  needsAuthorKeyBackupAttention,
+} from '../../src/core/storage/keyStore';
 import type { AuthorKeyRecord } from '../../src/core/storage/keyStore';
 
 function record(overrides: Partial<AuthorKeyRecord>): AuthorKeyRecord {
@@ -34,5 +41,54 @@ describe('backup verification gate', () => {
   it('blocks keys with no backup at all', () => {
     expect(isAuthorKeyBackupVerified(record({ hasBackupDownloaded: false }))).toBe(false);
     expect(isAuthorKeyBackupVerified(null)).toBe(false);
+  });
+
+  it('unlocks Start after a download OR after a successful verification', () => {
+    expect(isAuthorKeyBackupReady(record({ hasBackupDownloaded: true }))).toBe(true);
+    expect(isAuthorKeyBackupReady(record({ hasBackupVerified: true }))).toBe(true);
+    expect(isAuthorKeyBackupReady(record({ lastBackupAt: '2026-01-01T00:00:00.000Z' }))).toBe(
+      true,
+    );
+    expect(isAuthorKeyBackupReady(record({}))).toBe(false);
+  });
+
+  it('treats legacy downloaded records as having an effective export timestamp', () => {
+    const createdAt = '2026-01-01T00:00:00.000Z';
+    expect(
+      getAuthorKeyLastBackupAt(record({ hasBackupDownloaded: true, createdAt })),
+    ).toBe(createdAt);
+    expect(getAuthorKeyLastBackupAt(record({}))).toBeNull();
+  });
+
+  it('flags a key that changed after its last export as stale', () => {
+    const key = record({
+      hasBackupDownloaded: true,
+      lastBackupAt: '2026-01-01T00:00:00.000Z',
+      lastKeyMutationAt: '2026-02-01T00:00:00.000Z',
+      createdAt: '2026-01-01T00:00:00.000Z',
+    });
+    expect(isAuthorKeyBackupStale(key)).toBe(true);
+    expect(getAuthorKeyBackupState(key)).toBe('stale');
+    expect(needsAuthorKeyBackupAttention(key)).toBe(true);
+  });
+
+  it('reports verified/exported/missing states and clears the reminder after export', () => {
+    const exportedAt = '2026-02-01T00:00:00.000Z';
+    const exported = record({
+      hasBackupDownloaded: true,
+      hasBackupVerified: false,
+      lastBackupAt: exportedAt,
+      lastKeyMutationAt: '2026-01-01T00:00:00.000Z',
+      createdAt: '2026-01-01T00:00:00.000Z',
+    });
+    expect(getAuthorKeyBackupState(exported)).toBe('exported');
+    expect(needsAuthorKeyBackupAttention(exported)).toBe(false);
+
+    const verified = record({ ...exported, hasBackupVerified: true });
+    expect(getAuthorKeyBackupState(verified)).toBe('verified');
+    expect(needsAuthorKeyBackupAttention(verified)).toBe(false);
+
+    expect(getAuthorKeyBackupState(record({}))).toBe('missing');
+    expect(needsAuthorKeyBackupAttention(record({}))).toBe(true);
   });
 });

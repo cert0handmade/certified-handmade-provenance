@@ -1,4 +1,5 @@
 import { ONLINE_PROOF_BASE, ONLINE_PROOF_PREVIEW } from '../core/nostr/onlineProof';
+import { publishOnlineProof, publishOnlineProofWithKey } from '../core/nostr/proofRelay';
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -36,6 +37,7 @@ import {
 } from '../components/InImageQrStudioPanel';
 import { HelpTip } from '../components/HelpTip';
 import { SafeArtworkImage } from '../components/SafeArtworkImage';
+import { SnsSafeShareCard } from '../components/SnsSafeShareCard';
 import { LicenseSummaryCard } from '../components/LicenseSummaryCard';
 import { UsagePolicySelector } from '../components/UsagePolicyCard';
 import { StampCeremony } from '../components/motion/StampCeremony';
@@ -116,8 +118,11 @@ import type { QrErrorCorrectionLevel } from '../core/qr/qrGenerator';
 import {
   createAuthorKey,
   ensureLocalSigningKey,
+  getAuthorKeyBackupState,
+  isAuthorKeyBackupStale,
   listAuthorKeys,
   markAuthorKeyBackedUp,
+  needsAuthorKeyBackupAttention,
 } from '../core/storage/keyStore';
 import type { AuthorKeyRecord } from '../core/storage/keyStore';
 import { saveProofToVault } from '../core/vault';
@@ -269,10 +274,14 @@ export function CreateCertificatePage() {
   }
 
   const setQrMode = (nextMode: QrCreationMode) => {
+    signedResult?.onlineProofRetryKey?.fill(0);
     setQrModeState(nextMode);
     setSignedResult(null);
     setSignedEvidence(null);
     setErrorMsg(null);
+    setRepublishedProofUrl(null);
+    setRetryPublicationError(null);
+    setRetryPublicationDone(false);
   };
 
   // Keys
@@ -357,6 +366,7 @@ export function CreateCertificatePage() {
   const [workerProgress, setWorkerProgress] = useState<{
     percent: number;
     stage: WorkerProgressStage;
+    detail?: string;
   } | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -377,7 +387,33 @@ export function CreateCertificatePage() {
   const [discordLogSent, setDiscordLogSent] = useState<'manual' | 'auto' | null>(null);
   const [discordLogError, setDiscordLogError] = useState<string | null>(null);
   const [keyLossAlertDismissed, setKeyLossAlertDismissed] = useState(false);
+  const [dismissedBackupNoticeKeyId, setDismissedBackupNoticeKeyId] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      return window.sessionStorage.getItem('chm_backup_notice_dismissed_key_v1');
+    } catch {
+      return null;
+    }
+  });
+  const [republishedProofUrl, setRepublishedProofUrl] = useState<string | null>(null);
+  const [retryPublicationBusy, setRetryPublicationBusy] = useState(false);
+  const [retryPublicationError, setRetryPublicationError] = useState<string | null>(null);
+  const [retryPublicationDone, setRetryPublicationDone] = useState(false);
+  const [shareLinkCopied, setShareLinkCopied] = useState(false);
   const lastAutoSentArtworkIdRef = useRef<string | null>(null);
+  const signedResultRef = useRef<UnifiedSignResult | null>(null);
+
+  useEffect(() => {
+    signedResultRef.current = signedResult;
+  }, [signedResult]);
+
+  useEffect(
+    () => () => {
+      // Hydra Shield retries need the in-memory lookup key; wipe it on unmount.
+      signedResultRef.current?.onlineProofRetryKey?.fill(0);
+    },
+    [],
+  );
 
   const applyProfileToForm = (p: AuthorProfile) => {
     setSelectedProfileId(p.id);
@@ -426,6 +462,15 @@ export function CreateCertificatePage() {
         }
       });
 
+    const refreshKeys = () => {
+      void listAuthorKeys().then((list) => {
+        if (!active) return;
+        setKeys(list);
+        setSelectedKeyId((prev) => (list.some((key) => key.id === prev) ? prev : list[0]?.id ?? ''));
+      });
+    };
+    window.addEventListener('chm-keys-updated', refreshKeys);
+
     void ensureDefaultPolicyPresets().then((loadedPresets) => {
       if (!active) return;
       setPresets(loadedPresets);
@@ -437,6 +482,7 @@ export function CreateCertificatePage() {
 
     return () => {
       active = false;
+      window.removeEventListener('chm-keys-updated', refreshKeys);
     };
   }, []);
 
@@ -834,6 +880,7 @@ export function CreateCertificatePage() {
     const safeName = backup.label.replace(/[^a-zA-Z0-9_-]+/g, '-').toLowerCase() || 'artist';
     triggerJsonDownload(backup, `chm-${safeName}-${backup.fingerprint.slice(0, 8)}.chkey.json`);
     await markAuthorKeyBackedUp(selectedKey.id);
+    setAutoKeyCreatedNotice(false);
     const updated = await listAuthorKeys();
     setKeys(updated);
   };
@@ -888,6 +935,7 @@ export function CreateCertificatePage() {
 
   const handleFileSelected = async (file: File) => {
     setErrorMsg(null);
+    signedResult?.onlineProofRetryKey?.fill(0);
     setSignedResult(null);
     setSignedEvidence(null);
     setSourceProjectProof(null);
@@ -1047,6 +1095,7 @@ export function CreateCertificatePage() {
             license: licensePayload,
             ...v3Metadata,
             onlineCompactQr: true,
+            allowOfflineFallback: true,
             qrOptions: {
               x: clampedStudioOptions.x,
               y: clampedStudioOptions.y,
@@ -1071,6 +1120,7 @@ export function CreateCertificatePage() {
             artworkTitle: artworkTitle.trim() || undefined,
             license: licensePayload,
             hydraShieldStrength: hydraStrength,
+            allowOfflineFallback: true,
             ...v3Metadata,
           },
           (percent, stage) => setWorkerProgress({ percent, stage }),
@@ -1087,6 +1137,7 @@ export function CreateCertificatePage() {
             license: licensePayload,
             ...v3Metadata,
             onlineCompactQr: true,
+            allowOfflineFallback: true,
             burnOptions: {
               placement,
               theme,
@@ -1216,10 +1267,15 @@ export function CreateCertificatePage() {
         },
       }).catch(() => {});
 
+      signedResult?.onlineProofRetryKey?.fill(0);
       setSignedResult(res);
       setSignedEvidence(nextExtensionState);
       setPostBackupSaved(false);
       setPostBackupError(null);
+      setRepublishedProofUrl(null);
+      setRetryPublicationError(null);
+      setRetryPublicationDone(false);
+      setShareLinkCopied(false);
       const shouldCelebrate = !isAdvanced && !reducedMotion;
       if (shouldCelebrate) {
         setStampCeremonyActive(true);
@@ -1327,19 +1383,66 @@ export function CreateCertificatePage() {
     }
   };
 
+  const shareProofUrl = republishedProofUrl ?? signedResult?.proofUrl ?? '';
+
+  const handleCopyShareUrl = async () => {
+    if (!shareProofUrl) return;
+    try {
+      await navigator.clipboard.writeText(shareProofUrl);
+      setShareLinkCopied(true);
+      setTimeout(() => setShareLinkCopied(false), 2200);
+    } catch {
+      // Ignore clipboard error; the link stays selectable on screen.
+    }
+  };
+
+  const handleRetryOnlinePublication = async () => {
+    if (!signedResult || retryPublicationBusy) return;
+    setRetryPublicationBusy(true);
+    setRetryPublicationError(null);
+    setRetryPublicationDone(false);
+    try {
+      const retryKey = signedResult.onlineProofRetryKey;
+      const url = retryKey
+        ? await publishOnlineProofWithKey(signedResult.proofBytes, retryKey)
+        : await publishOnlineProof(signedResult.proofBytes);
+      retryKey?.fill(0);
+      setRepublishedProofUrl(url);
+      setSignedResult((prev) =>
+        prev
+          ? {
+              ...prev,
+              onlineProofPending: false,
+              onlineProofRetryKey: undefined,
+            }
+          : prev,
+      );
+      setRetryPublicationDone(true);
+    } catch {
+      setRetryPublicationError(t.simple.create.snsRetryError);
+    } finally {
+      setRetryPublicationBusy(false);
+    }
+  };
+
   const handleStartAnother = () => {
+    signedResult?.onlineProofRetryKey?.fill(0);
     setArtworkRaster(null);
     setSourceFileName('');
     setSourceFormat('');
     setSignedResult(null);
     setSignedEvidence(null);
     setErrorMsg(null);
+    setRepublishedProofUrl(null);
+    setRetryPublicationError(null);
+    setRetryPublicationDone(false);
+    setShareLinkCopied(false);
   };
 
   const localVerifyRoute = signedResult
     ? signedResult.proofUrl.startsWith(ONLINE_PROOF_BASE)
       ? `/p/${new URL(signedResult.proofUrl).hash}`
-      : `/verify#proof=${signedResult.proofUrl.split('#proof=')[1] ?? ''}`
+      : `/verify${signedResult.proofUrl.includes('#') ? `#${signedResult.proofUrl.split('#').slice(1).join('#')}` : ''}`
     : '/verify';
 
   const outerFrameColors =
@@ -1373,6 +1476,14 @@ export function CreateCertificatePage() {
 
   const activeStep: 1 | 2 | 3 = !artworkRaster ? 1 : signedResult ? 3 : 2;
 
+  const backupState = getAuthorKeyBackupState(selectedKey);
+  const backupIsStale = isAuthorKeyBackupStale(selectedKey);
+  const showBackupWarning = Boolean(
+    selectedKey &&
+      needsAuthorKeyBackupAttention(selectedKey) &&
+      dismissedBackupNoticeKeyId !== selectedKey.id,
+  );
+
   const progressStageLabel = workerProgress
     ? workerProgress.stage === 'decoding'
       ? t.humanUx.createUx.progressStages.decoding
@@ -1380,9 +1491,13 @@ export function CreateCertificatePage() {
         ? t.humanUx.createUx.progressStages.hashing
         : workerProgress.stage === 'signing'
           ? t.humanUx.createUx.progressStages.signing
-          : (workerProgress.stage === 'encoding-png' || workerProgress.stage === 'embedding-qr')
-            ? t.humanUx.createUx.progressStages.encoding
-            : t.humanUx.createUx.progressStages.complete
+          : workerProgress.stage === 'publishing-relay'
+            ? `${t.humanUx.createUx.progressStages.publishing}${
+                workerProgress.detail ? ` (${workerProgress.detail})` : ''
+              }…`
+            : (workerProgress.stage === 'encoding-png' || workerProgress.stage === 'embedding-qr')
+              ? t.humanUx.createUx.progressStages.encoding
+              : t.humanUx.createUx.progressStages.complete
     : '';
 
   return (
@@ -1899,7 +2014,7 @@ export function CreateCertificatePage() {
                   <span className="inline-flex items-center gap-2 ga-text font-medium">
                     <KeyRound className="h-4 w-4 ga-text-accent shrink-0" aria-hidden="true" />
                     <span>
-                      {t.humanUx.createUx.simpleKeyReadyBadge}: {selectedKey?.label} ({selectedKey?.fingerprintShort})
+                      {t.humanUx.createUx.simpleKeyReadyBadge}: {selectedKey?.label}
                     </span>
                   </span>
                   {selectedKey?.storageMode === 'noble-encrypted-seed' && (
@@ -1916,25 +2031,35 @@ export function CreateCertificatePage() {
                 </div>
               )}
 
-              {selectedKey && !selectedKey.hasBackupDownloaded && (
+              {showBackupWarning && selectedKey && (
                 <div
                   role="note"
                   data-testid="create-key-backup-warning"
+                  data-backup-state={backupState}
                   className="ga-status-warning rounded-xl border p-3.5 space-y-2.5 text-xs"
                 >
-                  <div className="flex items-start gap-2.5">
-                    <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
-                    <div className="space-y-1">
-                      <p className="font-semibold">
-                        {autoKeyCreatedNotice
-                          ? t.humanUx.createUx.autoKeyCreatedNote
-                          : t.create.keyNotBackedUpWarning}
-                      </p>
-                      <p className="opacity-90 leading-relaxed">
-                        {selectedKey.encryptedBackup
-                          ? t.create.quickBackupReadyBody
-                          : t.create.keyNonExtractableNoBackup}
-                      </p>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-start gap-2.5">
+                      <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+                      <div className="space-y-1">
+                        <p className="font-semibold">
+                          {autoKeyCreatedNotice
+                            ? t.humanUx.createUx.autoKeyCreatedNote
+                            : backupIsStale
+                              ? t.simple.create.backupNoticeStale
+                              : !isAdvanced
+                                ? t.simple.create.backupReminderTitle
+                                : t.create.keyNotBackedUpWarning}
+                        </p>
+                        <p className="opacity-90 leading-relaxed">
+                          {!isAdvanced
+                            ? selectedKey.encryptedBackup
+                              ? t.simple.create.backupReminderBody
+                              : t.simple.create.backupReminderBodyNoFile
+                            : selectedKey.encryptedBackup
+                              ? t.create.quickBackupReadyBody
+                              : t.create.keyNonExtractableNoBackup}
+                        </p>
                       <p
                         data-testid="create-key-backup-adult-note"
                         className="opacity-90 leading-relaxed font-medium"
@@ -1942,8 +2067,27 @@ export function CreateCertificatePage() {
                         {locale === 'ja'
                           ? '※ ブラウザの履歴を消すと鍵も消えてしまいます。大切な作品を守るため、おとなの人（保護者）と一緒にバックアップを保存しておこう。'
                           : 'Clearing browser history deletes local keys. Save your backup together with a parent or guardian to keep your artworks safe.'}
-                      </p>
+                        </p>
+                      </div>
                     </div>
+                    <button
+                      type="button"
+                      data-testid="create-dismiss-backup-notice"
+                      onClick={() => {
+                        setDismissedBackupNoticeKeyId(selectedKey.id);
+                        try {
+                          window.sessionStorage.setItem(
+                            'chm_backup_notice_dismissed_key_v1',
+                            selectedKey.id,
+                          );
+                        } catch {
+                          // sessionStorage can be unavailable in private modes.
+                        }
+                      }}
+                      className="shrink-0 text-[11px] underline underline-offset-2 opacity-80 hover:opacity-100 min-h-[36px] px-1 cursor-pointer"
+                    >
+                      {t.simple.create.backupNoticeDismiss}
+                    </button>
                   </div>
                   <div className="flex flex-wrap items-center gap-2.5 ps-6">
                     {selectedKey.encryptedBackup && (
@@ -2059,7 +2203,7 @@ export function CreateCertificatePage() {
                     className="max-h-48 max-w-full w-auto object-contain rounded border ga-border"
                   />
                   <div className="w-full flex items-center justify-end gap-2 text-[11px] font-mono opacity-85">
-                    {showLabel && <span>CHM v3 · {licenseId}</span>}
+                    {showLabel && <span>Certified · {licenseId}</span>}
                     <OuterMiniQrCanvas previewUrl={qrSizing.previewUrl} />
                   </div>
                 </div>
@@ -3051,9 +3195,11 @@ export function CreateCertificatePage() {
               </p>
             )}
             <p className="text-xs ga-text-secondary" id="create-online-qr-note">
-              {locale === 'ja'
-                ? '新規QRの発行・確認には通信が必要です。無料リレーに送るのは暗号化された署名付き証明だけです。画像と秘密鍵は送信しません。'
-                : 'Internet is required to issue and open a new QR. Only the encrypted signed proof is sent to free relays, never the image or private key.'}
+              {!isAdvanced
+                ? t.simple.create.onlineQrNote
+                : locale === 'ja'
+                  ? '新規QRの発行・確認には通信が必要です。無料リレーに送るのは暗号化された署名付き証明だけです。画像と秘密鍵は送信しません。'
+                  : 'Internet is required to issue and open a new QR. Only the encrypted signed proof is sent to free relays, never the image or private key.'}
             </p>
             <button
               aria-describedby="create-online-qr-note"
@@ -3098,6 +3244,30 @@ export function CreateCertificatePage() {
             <p className="text-xs ga-text-secondary">
               {!isAdvanced ? t.simple.create.celebrationSubtitle : t.humanUx.createUx.step3Subtitle}
             </p>
+            {!isAdvanced && (
+              <div className="flex flex-wrap gap-2 pt-1 text-[11px]">
+                <span
+                  data-testid="create-signed-on-device"
+                  className="ga-status-success inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-medium"
+                >
+                  <Check className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <span>{t.simple.create.signedOnDevice}</span>
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-medium ${
+                    signedResult.onlineProofPending
+                      ? 'ga-status-warning'
+                      : 'ga-status-info'
+                  }`}
+                >
+                  <span>
+                    {signedResult.onlineProofPending
+                      ? t.simple.create.snsOfflineBadge
+                      : t.simple.create.verificationLinkReady}
+                  </span>
+                </span>
+              </div>
+            )}
           </div>
 
           <div className="relative w-full rounded-xl border ga-border ga-surface-subtle p-3 flex justify-center overflow-hidden">
@@ -3120,7 +3290,7 @@ export function CreateCertificatePage() {
             >
               <p className="font-semibold">{t.hydraShield.createdTitle}</p>
               <p className="leading-relaxed opacity-90">{t.hydraShield.createdBody}</p>
-              {signedResult.hydraShieldPsnr !== undefined && (
+              {isAdvanced && signedResult.hydraShieldPsnr !== undefined && (
                 <p className="text-[11px] ga-text-muted" data-testid="create-hydra-psnr">
                   {locale === 'ja' ? '画質（PSNR）' : 'Watermark PSNR'}:{' '}
                   {signedResult.hydraShieldPsnr === Infinity
@@ -3132,7 +3302,7 @@ export function CreateCertificatePage() {
             </div>
           )}
 
-          {signedResult.ipfsCid && (
+          {isAdvanced && signedResult.ipfsCid && (
             <p
               data-testid="create-ipfs-cid"
               className="text-[11px] ga-text-muted font-mono break-all"
@@ -3141,6 +3311,20 @@ export function CreateCertificatePage() {
               IPFS backup: {signedResult.ipfsCid}
             </p>
           )}
+
+          <SnsSafeShareCard
+            proofUrl={shareProofUrl}
+            verifyRoute={localVerifyRoute}
+            onlineProofPending={signedResult.onlineProofPending === true}
+            copied={shareLinkCopied}
+            retryBusy={retryPublicationBusy}
+            retryError={retryPublicationError}
+            retryDone={retryPublicationDone}
+            onCopy={() => void handleCopyShareUrl()}
+            onDownloadPng={handleDownloadSignedPng}
+            onDownloadProof={() => void handleDownloadProofBundle()}
+            onRetry={() => void handleRetryOnlinePublication()}
+          />
 
           <div className="w-full flex flex-wrap gap-2.5">
             <button
@@ -3437,6 +3621,7 @@ export function CreateCertificatePage() {
               type="button"
               data-testid="create-back-to-edit"
               onClick={() => {
+                signedResult?.onlineProofRetryKey?.fill(0);
                 setSignedResult(null);
                 setSignedEvidence(null);
               }}
@@ -3477,6 +3662,65 @@ export function CreateCertificatePage() {
               <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
               <span>{t.create.qrReadabilityPostWarn}</span>
             </div>
+          )}
+
+          {!isAdvanced && (
+            <AdvancedSettings
+              label={t.simple.create.technicalDetailsLabel}
+              testId="create-simple-technical"
+            >
+              <dl className="space-y-2 text-xs">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <dt className="ga-text-muted">{t.simple.create.technicalProtocolLabel}</dt>
+                  <dd className="font-mono ga-text" data-testid="create-simple-technical-protocol">
+                    v{signedResult.manifest.version}
+                  </dd>
+                </div>
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <dt className="ga-text-muted">{t.simple.create.technicalFingerprintLabel}</dt>
+                  <dd className="font-mono ga-text break-all" data-testid="create-simple-technical-key">
+                    {selectedKey?.label ?? signedResult.manifest.authorName ?? '—'} ·{' '}
+                    {signedResult.manifest.publicKey
+                      ? base64UrlEncode(signedResult.manifest.publicKey).slice(0, 12)
+                      : '—'}…
+                  </dd>
+                </div>
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <dt className="ga-text-muted">{t.create.artworkShaLabel}</dt>
+                  <dd className="font-mono ga-text break-all" data-testid="create-simple-technical-hash">
+                    {bytesToHex(signedResult.manifest.sha256)}
+                  </dd>
+                </div>
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <dt className="ga-text-muted">{t.create.proofSizeLabel}</dt>
+                  <dd className="font-mono ga-text">{signedResult.proofBytes.length} B</dd>
+                </div>
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <dt className="ga-text-muted">{t.simple.create.technicalQrLabel}</dt>
+                  <dd className="font-mono ga-text" data-testid="create-simple-technical-qr">
+                    {signedResult.mode === 'hydra'
+                      ? 'Hydra Shield'
+                      : `v${signedResult.qrVersion} (${signedResult.qrModules}×${signedResult.qrModules})`}
+                  </dd>
+                </div>
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <dt className="ga-text-muted">{t.simple.create.technicalRelayLabel}</dt>
+                  <dd className="ga-text" data-testid="create-simple-technical-relay">
+                    {signedResult.onlineProofPending
+                      ? t.simple.create.technicalQrPending
+                      : signedResult.proofUrl.startsWith(ONLINE_PROOF_BASE)
+                        ? t.simple.create.verificationLinkReady
+                        : t.simple.create.snsOfflineBadge}
+                  </dd>
+                </div>
+                {signedResult.ipfsCid && (
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <dt className="ga-text-muted">{t.simple.create.technicalIpfsLabel}</dt>
+                    <dd className="font-mono ga-text break-all">{signedResult.ipfsCid}</dd>
+                  </div>
+                )}
+              </dl>
+            </AdvancedSettings>
           )}
 
           {isAdvanced && (

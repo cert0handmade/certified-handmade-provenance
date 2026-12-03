@@ -48,11 +48,13 @@ import {
   confirmTrustedKey,
   createAuthorKey,
   deleteAuthorKey,
+  getAuthorKeyBackupState,
   deleteKeyNotice,
   listAuthorKeys,
   listKeyNotices,
   listTrustedKeys,
   markAuthorKeyBackedUp,
+  needsAuthorKeyBackupAttention,
   removeTrustedKey,
   restoreAuthorKeyFromBackup,
   saveVerifiedKeyNotice,
@@ -520,7 +522,7 @@ function AdvancedKeysPage() {
     }
   };
 
-  const hasUnbackedKey = authorKeys.some((k) => !k.hasBackupDownloaded);
+  const hasUnbackedKey = authorKeys.some((key) => needsAuthorKeyBackupAttention(key));
   const selectedNoticeSubject = authorKeys.find((k) => k.id === noticeSubjectKeyId);
   const selectedNoticeReplacement = authorKeys.find((k) => k.id === noticeReplacementKeyId);
   const selectedChallengeSigner = authorKeys.find((k) => k.id === signChallengeKeyId);
@@ -818,6 +820,7 @@ function AdvancedKeysPage() {
                 (n) => n.subjectPublicKeyBase64Url === k.publicKeyBase64Url,
               );
               const qrExpanded = expandedQrKeyId === k.id;
+              const backupState = getAuthorKeyBackupState(k);
               return (
                 <div
                   key={k.id}
@@ -832,12 +835,20 @@ function AdvancedKeysPage() {
                           ? t.keys.modeNonExtractable
                           : t.keys.modeEncryptedFallback}
                       </span>
-                      {!k.hasBackupDownloaded && (
+                      {backupState === 'missing' && (
                         <span
                           data-testid="key-unbacked-badge"
                           className="ga-status-warning rounded-full border px-2.5 py-0.5 text-[11px] font-medium"
                         >
                           {t.keys.unbackedBadge}
+                        </span>
+                      )}
+                      {backupState === 'stale' && (
+                        <span
+                          data-testid="key-stale-backup-badge"
+                          className="ga-status-warning rounded-full border px-2.5 py-0.5 text-[11px] font-medium"
+                        >
+                          {t.keys.staleBackupBadge}
                         </span>
                       )}
                       {matchingNotices.map((n) => (

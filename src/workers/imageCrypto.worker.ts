@@ -20,6 +20,7 @@ export type WorkerProgressStage =
   | 'scanning-qr'
   | 'hashing'
   | 'signing'
+  | 'publishing-relay'
   | 'embedding-qr'
   | 'encoding-png'
   | 'verifying'
@@ -82,6 +83,7 @@ export type ImageWorkerResponse =
       type: 'progress';
       percent: number;
       stage: WorkerProgressStage;
+      detail?: string;
     }
   | {
       id: number;
@@ -94,8 +96,19 @@ export type ImageWorkerResponse =
       message: string;
     };
 
-function postProgress(id: number, percent: number, stage: WorkerProgressStage): void {
-  self.postMessage({ id, type: 'progress', percent, stage } satisfies ImageWorkerResponse);
+function postProgress(
+  id: number,
+  percent: number,
+  stage: WorkerProgressStage,
+  detail?: string,
+): void {
+  self.postMessage({
+    id,
+    type: 'progress',
+    percent,
+    stage,
+    ...(detail ? { detail } : {}),
+  } satisfies ImageWorkerResponse);
 }
 
 self.onmessage = async (event: MessageEvent<ImageWorkerRequest>) => {
@@ -133,7 +146,10 @@ self.onmessage = async (event: MessageEvent<ImageWorkerRequest>) => {
 
     if (req.type === 'signFrame') {
       postProgress(id, 20, 'hashing');
-      const result: SignedArtworkResult = await createSignedArtworkPng(req.payload);
+      const result: SignedArtworkResult = await createSignedArtworkPng(
+        req.payload,
+        (stage, percent, detail) => postProgress(id, percent, stage, detail),
+      );
       postProgress(id, 100, 'complete');
       const transferables: Transferable[] = [result.pngBytes.buffer, result.raster.data.buffer];
       self.postMessage({ id, type: 'result', data: result } satisfies ImageWorkerResponse, {
@@ -144,7 +160,10 @@ self.onmessage = async (event: MessageEvent<ImageWorkerRequest>) => {
 
     if (req.type === 'signInImage') {
       postProgress(id, 20, 'hashing');
-      const result: InImageSignedArtworkResult = await createInImageSignedArtworkPng(req.payload);
+      const result: InImageSignedArtworkResult = await createInImageSignedArtworkPng(
+        req.payload,
+        (stage, percent, detail) => postProgress(id, percent, stage, detail),
+      );
       postProgress(id, 100, 'complete');
       const transferables: Transferable[] = [result.pngBytes.buffer, result.raster.data.buffer];
       self.postMessage({ id, type: 'result', data: result } satisfies ImageWorkerResponse, {
@@ -155,7 +174,10 @@ self.onmessage = async (event: MessageEvent<ImageWorkerRequest>) => {
 
     if (req.type === 'signHydra') {
       postProgress(id, 20, 'hashing');
-      const result: HydraShieldSignedArtworkResult = await createHydraShieldArtworkPng(req.payload);
+      const result: HydraShieldSignedArtworkResult = await createHydraShieldArtworkPng(
+        req.payload,
+        (stage, percent, detail) => postProgress(id, percent, stage, detail),
+      );
       postProgress(id, 100, 'complete');
       const transferables: Transferable[] = [result.pngBytes.buffer, result.raster.data.buffer];
       self.postMessage({ id, type: 'result', data: result } satisfies ImageWorkerResponse, {

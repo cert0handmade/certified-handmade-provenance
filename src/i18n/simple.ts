@@ -68,6 +68,41 @@ export interface SimpleTranslations {
     backupCreateAndSaveBtn: string;
     backupSavedBadge: string;
     backupShortPassError: string;
+    onlineQrNote: string;
+    backupReminderTitle: string;
+    backupReminderBody: string;
+    backupReminderBodyNoFile: string;
+    /** Persistent /create guardrail when the active key has no fresh export. */
+    backupNoticeStale: string;
+    backupNoticeDismiss: string;
+    signedOnDevice: string;
+    verificationLinkReady: string;
+    snsGuideTitle: string;
+    snsGuideBody: string;
+    snsGuideKeepOriginalTitle: string;
+    snsGuideKeepOriginalBody: string;
+    snsGuideShareLinkTitle: string;
+    snsGuideShareLinkBody: string;
+    snsGuidePlatforms: string;
+    snsGuideCopyLinkBtn: string;
+    snsGuideCopyLinkDone: string;
+    snsGuideDownloadProofBtn: string;
+    snsGuideQrLabel: string;
+    snsPendingTitle: string;
+    snsPendingBody: string;
+    snsRetryBtn: string;
+    snsRetryBusy: string;
+    snsRetrySuccess: string;
+    snsRetryError: string;
+    snsOfflineBadge: string;
+    snsMasterFileBadge: string;
+    technicalDetailsLabel: string;
+    technicalProtocolLabel: string;
+    technicalFingerprintLabel: string;
+    technicalRelayLabel: string;
+    technicalIpfsLabel: string;
+    technicalQrLabel: string;
+    technicalQrPending: string;
   };
   verify: {
     pageTitle: string;
@@ -99,6 +134,20 @@ export interface SimpleTranslations {
     expandDetailsBtn: string;
     collapseDetailsBtn: string;
     tryAnotherBtn: string;
+    technicalDetailsLabel: string;
+    technicalSignatureLabel: string;
+    technicalIntegrityLabel: string;
+    technicalProtocolLabel: string;
+    technicalFingerprintLabel: string;
+    technicalHashLabel: string;
+    technicalProofSizeLabel: string;
+    snsRecoveryTitle: string;
+    snsRecoveryBody: string;
+    snsRecoveryKeepOriginal: string;
+    snsRecoveryOriginalBtn: string;
+    snsRecoveryPasteLinkBtn: string;
+    snsRecoveryScanBtn: string;
+    snsRecoveryPasteHint: string;
   };
   onboarding: {
     progressAria: string;
@@ -133,6 +182,8 @@ export interface SimpleTranslations {
     noFileChosen: string;
     verifiedTitle: string;
     verifiedSubtitle: string;
+    exportedTitle: string;
+    exportedSubtitle: string;
     startBtn: string;
     whyBackup: string;
     whyBackupText: string;
@@ -146,6 +197,14 @@ export interface SimpleTranslations {
     restorePassPlaceholder: string;
     restoreFileBtn: string;
     restoreFailed: string;
+    /** Step-2 gate: export OR re-open the file before Start unlocks. */
+    continueBtn: string;
+    continueHint: string;
+    startBlockedHint: string;
+    verifyOnlyTitle: string;
+    verifyOnlyHint: string;
+    verifyOnlyBtn: string;
+    verifyOnlyOptional: string;
   };
   advancedTips: {
     ed25519Label: string;
@@ -232,6 +291,49 @@ const enSimple: SimpleTranslations = {
     backupCreateAndSaveBtn: 'Lock & Save Recovery Key',
     backupSavedBadge: 'Recovery key saved',
     backupShortPassError: 'Please enter at least 8 characters to protect your backup.',
+    onlineQrNote:
+      'A quick internet connection is needed to create a new QR. Only the signed, encrypted proof leaves your device — never your drawing or your private key.',
+    backupReminderTitle: 'Save your artist key before you sign',
+    backupReminderBody:
+      'Keep the backup file somewhere safe, like a USB drive or a private cloud folder. If this browser is cleared, that file is the only way back into your artist identity.',
+    backupReminderBodyNoFile:
+      'This key was made without a backup password, so it cannot be saved later. You can keep signing on this device, or create a new key with a backup.',
+    backupNoticeStale:
+      'Your signing key changed since the last backup. Save a fresh .chkey.json so you can keep signing as the same artist.',
+    backupNoticeDismiss: 'Dismiss for this session',
+    signedOnDevice: 'Signed on this device',
+    verificationLinkReady: 'Verification link ready',
+    snsGuideTitle: 'How to share safely on social media',
+    snsGuideBody:
+      'Keep this original signed PNG (and the .chmproof file) as your master proof. Social apps re-compress images and remove the hidden signature, so the uploaded copy may not verify on its own.',
+    snsGuideKeepOriginalTitle: '1. Keep your original',
+    snsGuideKeepOriginalBody:
+      'Store the downloaded PNG and the portable proof file somewhere safe. This is the copy that proves authorship exactly.',
+    snsGuideShareLinkTitle: '2. Share this link or QR too',
+    snsGuideShareLinkBody:
+      'When you post the compressed copy on X, Instagram, or Bluesky, add this verification link (or the QR image) so viewers can check the original.',
+    snsGuidePlatforms: 'Works alongside X, Instagram, Bluesky, Pixiv, and Mastodon.',
+    snsGuideCopyLinkBtn: 'Copy verification link',
+    snsGuideCopyLinkDone: 'Link copied',
+    snsGuideDownloadProofBtn: 'Save portable proof (.chproof.json)',
+    snsGuideQrLabel: 'QR code for this artwork verification link',
+    snsPendingTitle: 'Saved on this device — the online QR is not published yet',
+    snsPendingBody:
+      'The online check could not be completed, so your artwork and proof were saved locally with an offline proof. Retry when you are back online to create a short shareable link.',
+    snsRetryBtn: 'Retry online QR publication',
+    snsRetryBusy: 'Publishing proof…',
+    snsRetrySuccess: 'Your verification link is ready to share.',
+    snsRetryError:
+      'The online check still could not be completed. Your local file is safe — try again in a few minutes.',
+    snsOfflineBadge: 'Offline backup',
+    snsMasterFileBadge: 'Master file',
+    technicalDetailsLabel: 'Technical Details',
+    technicalProtocolLabel: 'Protocol',
+    technicalFingerprintLabel: 'Signing key',
+    technicalRelayLabel: 'Relay / proof storage',
+    technicalIpfsLabel: 'IPFS mirror',
+    technicalQrLabel: 'Seal QR',
+    technicalQrPending: 'Waiting for online publication',
   },
   verify: {
     pageTitle: 'Check an Image',
@@ -270,6 +372,23 @@ const enSimple: SimpleTranslations = {
     expandDetailsBtn: 'Show Detailed Verification Data',
     collapseDetailsBtn: 'Hide Detailed Verification Data',
     tryAnotherBtn: 'Check Another Image',
+    technicalDetailsLabel: 'Technical Details',
+    technicalSignatureLabel: 'Signature',
+    technicalIntegrityLabel: 'Pixel match',
+    technicalProtocolLabel: 'Protocol',
+    technicalFingerprintLabel: 'Signing key',
+    technicalHashLabel: 'Artwork hash',
+    technicalProofSizeLabel: 'Proof size',
+    snsRecoveryTitle: 'This looks like a social-media copy',
+    snsRecoveryBody:
+      'X, Instagram, Bluesky, and screenshots often strip the embedded signature and re-encode pixels. The artwork is not necessarily fake — the uploaded copy simply no longer carries the proof.',
+    snsRecoveryKeepOriginal:
+      'Your original signed PNG still works. Keep it as the master file and share the verification link next to compressed posts.',
+    snsRecoveryOriginalBtn: 'Choose my original PNG',
+    snsRecoveryPasteLinkBtn: 'Paste verification link',
+    snsRecoveryScanBtn: 'Scan QR code',
+    snsRecoveryPasteHint:
+      'Paste the /p/#… or /verify#proof=… link, or scan the QR from the artist’s post.',
   },
   onboarding: {
     progressAria: 'Setup progress',
@@ -294,7 +413,7 @@ const enSimple: SimpleTranslations = {
     checklistSave: 'Backup file saved',
     checklistVerify: 'Backup re-opened and matched',
     downloadBtn: 'Save .chkey.json',
-    downloadedBtn: 'Saved — now confirm it',
+    downloadedBtn: 'Saved — verify or continue',
     verifyLabel: 'Passphrase for this backup',
     verifyPlaceholder: 'Enter the passphrase again',
     verifyFileBtn: 'Choose the saved .chkey.json',
@@ -304,6 +423,8 @@ const enSimple: SimpleTranslations = {
     noFileChosen: 'No file selected yet',
     verifiedTitle: 'Backup confirmed',
     verifiedSubtitle: 'You are ready to certify your first artwork.',
+    exportedTitle: 'Backup saved',
+    exportedSubtitle: 'You can start signing. Re-open the file later if you want to double-check it.',
     startBtn: 'Certify an artwork',
     whyBackup: 'Why is this required?',
     whyBackupText: 'The backup file is the only way to restore this key. We ask once, before any artwork depends on it.',
@@ -317,6 +438,14 @@ const enSimple: SimpleTranslations = {
     restorePassPlaceholder: 'Backup passphrase',
     restoreFileBtn: 'Select .chkey.json',
     restoreFailed: 'Could not restore from this file.',
+    continueBtn: 'I saved it — continue',
+    continueHint: 'Start unlocks after the backup file is saved. You can re-open it now to be extra sure.',
+    startBlockedHint: 'Save .chkey.json first, or re-open the saved file below.',
+    verifyOnlyTitle: 'Verify backup only (recommended)',
+    verifyOnlyHint:
+      'This checks that the file you saved opens with your passphrase. It never changes, replaces, or uploads your key.',
+    verifyOnlyBtn: 'Verify backup only',
+    verifyOnlyOptional: 'Optional — downloading is enough to continue, verification is safer.',
   },
   advancedTips: {
     ed25519Label: 'About Ed25519 keys',
@@ -408,6 +537,49 @@ const jaSimple: SimpleTranslations = {
     backupCreateAndSaveBtn: '合カギを作って保存する',
     backupSavedBadge: '合カギを保存しました！',
     backupShortPassError: '合言葉は8文字以上で入力してください。',
+    onlineQrNote:
+      '新しいQRを作るときだけ、少しだけインターネットにつなぎます。端末の外に出るのは署名済みの暗号化された証明だけで、絵や秘密鍵は送信しません。',
+    backupReminderTitle: '署名する前に、作家の鍵を保存しよう',
+    backupReminderBody:
+      'バックアップファイルは、USBメモリや自分だけのクラウドフォルダなど、安全な場所に保存してください。ブラウザのデータが消えると、このファイルだけが作家の身元を取り戻す方法になります。',
+    backupReminderBodyNoFile:
+      'この鍵はバックアップ用の合言葉なしで作られたため、あとから保存できません。この端末で署名を続けるか、バックアップ付きの新しい鍵を作ってください。',
+    backupNoticeStale:
+      '前回のバックアップ以降に署名鍵が変わりました。同じ作家として署名を続けられるよう、新しい .chkey.json を保存してください。',
+    backupNoticeDismiss: 'このセッションでは閉じる',
+    signedOnDevice: 'この端末で署名済み',
+    verificationLinkReady: '確認リンクの準備ができました',
+    snsGuideTitle: 'SNSで安全にシェアする方法',
+    snsGuideBody:
+      '署名済みの元PNG（と .chmproof ファイル）を「原本」として大切に保存してください。SNSは画像を再圧縮して署名を消すため、投稿した画像だけでは確認できないことがあります。',
+    snsGuideKeepOriginalTitle: '1. 原本を残す',
+    snsGuideKeepOriginalBody:
+      'ダウンロードしたPNGと持ち運べる証明ファイルを安全な場所に保存します。これが作者であることを証明する原本です。',
+    snsGuideShareLinkTitle: '2. 確認リンクかQRも一緒に載せる',
+    snsGuideShareLinkBody:
+      'X・Instagram・Bluesky に圧縮画像を投稿するときは、この確認リンク（またはQR画像）を添えると、見た人が原本を確認できます。',
+    snsGuidePlatforms: 'X・Instagram・Bluesky・pixiv・Mastodon で使えます。',
+    snsGuideCopyLinkBtn: '確認リンクをコピー',
+    snsGuideCopyLinkDone: 'リンクをコピーしました',
+    snsGuideDownloadProofBtn: 'ポータブル証明を保存 (.chproof.json)',
+    snsGuideQrLabel: 'この作品の確認リンクのQRコード',
+    snsPendingTitle: '端末には保存しました（オンラインQRはまだ未公開）',
+    snsPendingBody:
+      'オンライン確認が完了しなかったため、作品と証明を端末内に保存し、オフラインでも確認できる証明を付けました。オンラインに戻ったら再試行すると短い共有リンクを作れます。',
+    snsRetryBtn: 'オンラインQRの発行を再試行',
+    snsRetryBusy: '証明を公開しています…',
+    snsRetrySuccess: '共有できる確認リンクの準備ができました。',
+    snsRetryError:
+      'オンライン確認がまだ完了しませんでした。端末内のファイルは安全です。数分後にもう一度お試しください。',
+    snsOfflineBadge: 'オフライン保存',
+    snsMasterFileBadge: '原本',
+    technicalDetailsLabel: '技術的な詳細',
+    technicalProtocolLabel: 'プロトコル',
+    technicalFingerprintLabel: '署名鍵',
+    technicalRelayLabel: 'リレー / 証明の保存先',
+    technicalIpfsLabel: 'IPFS ミラー',
+    technicalQrLabel: '証のQR',
+    technicalQrPending: 'オンライン公開待ち',
   },
   verify: {
     pageTitle: '作品を確認',
@@ -446,6 +618,23 @@ const jaSimple: SimpleTranslations = {
     expandDetailsBtn: '詳しい検証データを見る',
     collapseDetailsBtn: '詳しい検証データを閉じる',
     tryAnotherBtn: '別の画像をチェックする',
+    technicalDetailsLabel: '技術的な詳細',
+    technicalSignatureLabel: '署名',
+    technicalIntegrityLabel: 'ピクセル一致',
+    technicalProtocolLabel: 'プロトコル',
+    technicalFingerprintLabel: '署名鍵',
+    technicalHashLabel: '作品ハッシュ',
+    technicalProofSizeLabel: '証明サイズ',
+    snsRecoveryTitle: 'SNSに投稿された画像の可能性があります',
+    snsRecoveryBody:
+      'X・Instagram・Bluesky・スクリーンショットでは、埋め込まれた署名が消え、ピクセルが再変換されることがよくあります。作品が偽物とは限らず、投稿された画像だけが証明を失っている状態です。',
+    snsRecoveryKeepOriginal:
+      '署名済みの元PNGはそのまま確認できます。原本として保存し、圧縮画像の投稿には確認リンクを添えてください。',
+    snsRecoveryOriginalBtn: '元のPNGを選ぶ',
+    snsRecoveryPasteLinkBtn: '確認リンクを貼る',
+    snsRecoveryScanBtn: 'QRを読み取る',
+    snsRecoveryPasteHint:
+      '/p/#… または /verify#proof=… のリンクを貼るか、投稿に添えられたQRを読み取ってください。',
   },
   onboarding: {
     progressAria: '設定の進み具合',
@@ -470,7 +659,7 @@ const jaSimple: SimpleTranslations = {
     checklistSave: 'バックアップを保存した',
     checklistVerify: '保存したファイルを開いて確認した',
     downloadBtn: '.chkey.json を保存',
-    downloadedBtn: '保存しました — 次に確認します',
+    downloadedBtn: '保存しました — 確認または次へ',
     verifyLabel: 'このバックアップのパスフレーズ',
     verifyPlaceholder: 'もう一度入力してください',
     verifyFileBtn: '保存した .chkey.json を選ぶ',
@@ -480,6 +669,8 @@ const jaSimple: SimpleTranslations = {
     noFileChosen: 'まだファイルが選ばれていません',
     verifiedTitle: 'バックアップを確認しました',
     verifiedSubtitle: '最初の作品を証明できます。',
+    exportedTitle: 'バックアップを保存しました',
+    exportedSubtitle: '署名をはじめられます。あとでファイルを開いて確認することもできます。',
     startBtn: '作品を証明する',
     whyBackup: 'なぜ必要？',
     whyBackupText: 'バックアップは、この鍵を戻すための唯一の方法です。作品がこの鍵に紐づく前に、一度だけ確認します。',
@@ -493,6 +684,14 @@ const jaSimple: SimpleTranslations = {
     restorePassPlaceholder: 'バックアップのパスフレーズ',
     restoreFileBtn: '.chkey.json を選択',
     restoreFailed: 'このファイルから復元できませんでした。',
+    continueBtn: '保存しました — 次へ',
+    continueHint: 'バックアップを保存すると「はじめる」が使えます。ファイルを開いて確認すると、さらに安心です。',
+    startBlockedHint: '先に .chkey.json を保存するか、下で保存済みファイルを開いて確認してください。',
+    verifyOnlyTitle: 'バックアップだけ確認する（おすすめ）',
+    verifyOnlyHint:
+      '保存したファイルが合言葉で開けるかだけを確認します。鍵の変更・置き換え・アップロードは一切行いません。',
+    verifyOnlyBtn: 'バックアップだけ確認する',
+    verifyOnlyOptional: '任意です。ダウンロードだけでも次へ進めますが、確認するとより安心です。',
   },
   advancedTips: {
     ed25519Label: 'Ed25519 署名鍵について',

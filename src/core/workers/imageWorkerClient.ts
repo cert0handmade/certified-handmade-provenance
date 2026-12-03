@@ -27,7 +27,11 @@ import type {
 
 export type { WorkerProgressStage };
 
-export type WorkerProgressCallback = (percent: number, stage: WorkerProgressStage) => void;
+export type WorkerProgressCallback = (
+  percent: number,
+  stage: WorkerProgressStage,
+  detail?: string,
+) => void;
 
 interface PendingJob {
   resolve: (value: unknown) => void;
@@ -56,7 +60,7 @@ class ImageWorkerClient {
         const job = this.pending.get(msg.id);
         if (!job) return;
         if (msg.type === 'progress') {
-          job.onProgress?.(msg.percent, msg.stage);
+          job.onProgress?.(msg.percent, msg.stage, msg.detail);
           return;
         }
         this.pending.delete(msg.id);
@@ -185,7 +189,9 @@ class ImageWorkerClient {
       (id) => ({ id, type: 'signFrame', payload: params }),
       async () => {
         onProgress?.(25, 'hashing');
-        const res = await createSignedArtworkPng(params);
+        const res = await createSignedArtworkPng(params, (stage, percent, detail) =>
+          onProgress?.(percent, stage, detail),
+        );
         onProgress?.(100, 'complete');
         return res;
       },
@@ -201,7 +207,9 @@ class ImageWorkerClient {
       (id) => ({ id, type: 'signInImage', payload: params }),
       async () => {
         onProgress?.(25, 'hashing');
-        const res = await createInImageSignedArtworkPng(params);
+        const res = await createInImageSignedArtworkPng(params, (stage, percent, detail) =>
+          onProgress?.(percent, stage, detail),
+        );
         onProgress?.(100, 'complete');
         return res;
       },
@@ -217,7 +225,9 @@ class ImageWorkerClient {
       (id) => ({ id, type: 'signHydra', payload: params }),
       async () => {
         onProgress?.(25, 'hashing');
-        const res = await createHydraShieldArtworkPng(params);
+        const res = await createHydraShieldArtworkPng(params, (stage, percent, detail) =>
+          onProgress?.(percent, stage, detail),
+        );
         onProgress?.(100, 'complete');
         return res;
       },

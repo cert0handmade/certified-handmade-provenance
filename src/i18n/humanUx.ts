@@ -33,6 +33,7 @@ export interface HumanUxTranslations {
       decoding: string;
       hashing: string;
       signing: string;
+      publishing: string;
       encoding: string;
       complete: string;
     };
@@ -125,6 +126,7 @@ const EN: HumanUxTranslations = {
       decoding: 'Reading image pixels…',
       hashing: 'Computing artwork fingerprint…',
       signing: 'Signing proof locally…',
+      publishing: 'Confirming proof on decentralized relays',
       encoding: 'Building lossless PNG…',
       complete: 'Complete',
     },
@@ -234,6 +236,7 @@ const JA: HumanUxTranslations = {
       decoding: '画像を読み込んでいます…',
       hashing: '作品の指紋を計算しています…',
       signing: '端末内で署名しています…',
+      publishing: '分散リレーで証明を確認しています',
       encoding: '無劣化PNGを書き出しています…',
       complete: '完了しました',
     },

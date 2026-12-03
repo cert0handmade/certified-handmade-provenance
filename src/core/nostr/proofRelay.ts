@@ -32,6 +32,17 @@ const NOSTR_PROOF_EVENT_KIND = 30078;
 const RELAY_TIMEOUT_MS = 4500;
 const CUSTOM_RELAYS_STORAGE_KEY = 'chm_custom_nostr_proof_relays_v1';
 
+/** Progress signal emitted while the encrypted proof is confirmed on relays. */
+export interface RelayConfirmProgress {
+  /** Number of relays that accepted AND served the proof back to us. */
+  confirmed: number;
+  /** Confirmations required before the link is considered online. */
+  needed: number;
+  relay: string;
+}
+
+export type RelayConfirmReporter = (progress: RelayConfirmProgress) => void;
+
 /** Automatically skips relays that report payment-required, auth-required, or repeated failures. */
 const rejectedRelays = new Set<string>();
 
@@ -391,10 +402,11 @@ export async function publishProofToNostrRelays(
 export async function publishOnlineProof(
   proof: Uint8Array,
   relays: readonly string[] = NOSTR_PROOF_RELAYS,
+  onProgress?: RelayConfirmReporter,
 ): Promise<string> {
   const key = crypto.getRandomValues(new Uint8Array(16));
   try {
-    return await publishOnlineProofWithKey(proof, key, relays);
+    return await publishOnlineProofWithKey(proof, key, relays, onProgress);
   } finally {
     key.fill(0);
   }
@@ -409,6 +421,7 @@ export async function publishOnlineProofWithKey(
   proof: Uint8Array,
   key: Uint8Array,
   relays: readonly string[] = NOSTR_PROOF_RELAYS,
+  onProgress?: RelayConfirmReporter,
 ): Promise<string> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     throw new Error('An internet connection is required to issue a QR code.');
@@ -427,11 +440,25 @@ export async function publishOnlineProofWithKey(
     wipeBytes(keypair.secretKey);
   }
   // Only use the shared relay list; per-device custom relays may be invisible to readers.
-  const results = await Promise.all([...new Set(relays.map(normalizeWssRelayUrl).filter((r): r is string => Boolean(r)))].map(async (relay) => {
-    if (rejectedRelays.has(relay) || !await publishToSingleRelay(relay, event)) return false;
-    return Boolean(await fetchFromSingleRelay(relay, event.id, lookup));
-  }));
-  if (results.filter(Boolean).length < 2) {
+  const activeRelays = [
+    ...new Set(relays.map(normalizeWssRelayUrl).filter((r): r is string => Boolean(r))),
+  ];
+  const NEEDED_CONFIRMATIONS = 2;
+  let confirmed = 0;
+  // Report the initial state so the UI can show "(0/2)" before the first ACK.
+  onProgress?.({ confirmed: 0, needed: NEEDED_CONFIRMATIONS, relay: '' });
+
+  const results = await Promise.all(
+    activeRelays.map(async (relay) => {
+      if (rejectedRelays.has(relay)) return false;
+      if (!(await publishToSingleRelay(relay, event))) return false;
+      if (!(await fetchFromSingleRelay(relay, event.id, lookup))) return false;
+      confirmed += 1;
+      onProgress?.({ confirmed, needed: NEEDED_CONFIRMATIONS, relay });
+      return true;
+    }),
+  );
+  if (results.filter(Boolean).length < NEEDED_CONFIRMATIONS) {
     throw new Error('Could not confirm proof storage on two relays. Please try again.');
   }
   return url;

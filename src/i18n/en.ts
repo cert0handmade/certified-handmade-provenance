@@ -342,6 +342,7 @@ export const en = {
       'Your active key uses a non-extractable Web Crypto handle where supported. Save this AES-256-GCM encrypted backup file now so you can restore your key on another device or after clearing browser data.',
     downloadBackupBtn: 'Download .chkey.json Backup',
     unbackedBadge: 'Not Backed Up',
+    staleBackupBadge: 'Backup Outdated',
     noBackupExportNotice: 'Created without passphrase (non-extractable handle — cannot export backup later)',
     restoreTitle: 'Restore or Verify Encrypted Key Backup',
     restorePassLabel: 'Backup Passphrase',

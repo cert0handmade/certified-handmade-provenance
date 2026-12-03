@@ -24,6 +24,7 @@ import {
   publishOnlineProofWithKey,
   publishProofToNostrRelays,
 } from '../nostr/proofRelay';
+import type { RelayConfirmReporter } from '../nostr/proofRelay';
 import { buildCompactBase45ProofUrl, buildProofUrl } from './proofUrl';
 import {
   embedHydraShield,
@@ -78,6 +79,14 @@ export interface SignedArtworkResult {
   qrVersion: number;
   qrModules: number;
   qrVerifiedReadable: boolean;
+  /**
+   * True when the artwork was saved with a self-contained (offline) QR because
+   * the decentralized relays could not confirm the online proof in time.
+   * The caller may retry publication without losing the signed local file.
+   */
+  onlineProofPending?: boolean;
+  /** In-memory key needed to retry publication with the same `/p/#` lookup. */
+  onlineProofRetryKey?: Uint8Array;
 }
 
 export interface InImageSignedArtworkResult {
@@ -97,6 +106,8 @@ export interface InImageSignedArtworkResult {
   hydraShieldApplied?: boolean;
   /** PSNR of the embedded watermark, when applied. */
   hydraShieldPsnr?: number;
+  onlineProofPending?: boolean;
+  onlineProofRetryKey?: Uint8Array;
 }
 
 export interface HydraShieldSignedArtworkResult {
@@ -111,6 +122,44 @@ export interface HydraShieldSignedArtworkResult {
   hydraShieldPsnr?: number;
   /** Number of SNS-resilient perceptual-hash proof mirrors published. */
   hydraFallbacksPublished?: number;
+  onlineProofPending?: boolean;
+  onlineProofRetryKey?: Uint8Array;
+}
+
+/** Progress reported by the signing pipeline (includes relay publication). */
+export type SigningProgressStage =
+  | 'hashing'
+  | 'signing'
+  | 'publishing-relay'
+  | 'embedding-qr'
+  | 'encoding-png';
+
+export type SigningProgressReporter = (
+  stage: SigningProgressStage,
+  percent: number,
+  detail?: string,
+) => void;
+
+export interface OfflineProofFallbackOptions {
+  /**
+   * When relays are offline or stall, return a signed artwork with a
+   * self-contained offline QR instead of throwing away the work.
+   */
+  allowOfflineFallback?: boolean;
+}
+
+function relayReporterFor(
+  onProgress?: SigningProgressReporter,
+): RelayConfirmReporter | undefined {
+  if (!onProgress) return undefined;
+  return (progress) => {
+    const ratio = progress.needed > 0 ? progress.confirmed / progress.needed : 1;
+    onProgress(
+      'publishing-relay',
+      55 + Math.round(Math.min(1, ratio) * 20),
+      `${progress.confirmed}/${progress.needed}`,
+    );
+  };
 }
 
 function shouldUseV3(
@@ -176,7 +225,8 @@ export async function createSignedArtworkPng(
     /** Opt-in invisible Hydra Shield recovery watermark (in-image QR only). */
     hydraShield?: boolean;
     issuedAt?: number;
-  },
+  } & OfflineProofFallbackOptions,
+  onProgress?: SigningProgressReporter,
 ): Promise<SignedArtworkResult> {
   const {
     artworkRaster,
@@ -191,8 +241,10 @@ export async function createSignedArtworkPng(
     nostrUltraCompactQr = false,
     onlineCompactQr = false,
     hydraShield = false,
+    allowOfflineFallback = false,
     issuedAt = Math.floor(Date.now() / 1000),
   } = params;
+  onProgress?.('hashing', 20);
 
   const burnOptions = onlineCompactQr ? {
     ...requestedBurnOptions,
@@ -278,11 +330,20 @@ export async function createSignedArtworkPng(
 
   const payloadBytes = encodeUnsignedPayload(unsignedManifest);
   const signingMessage = buildSigningMessage(payloadBytes, effectiveVersion);
+  onProgress?.('signing', 40);
   const signature = await signWithAuthorKey(authorKey, signingMessage, passphraseIfEncrypted);
   const proofBytes = encodeSignedProofEnvelope(payloadBytes, signature, effectiveVersion);
   let proofUrl: string;
+  let onlineProofPending = false;
   if (onlineCompactQr) {
-    proofUrl = await publishOnlineProof(proofBytes);
+    onProgress?.('publishing-relay', 55, '0/2');
+    try {
+      proofUrl = await publishOnlineProof(proofBytes, undefined, relayReporterFor(onProgress));
+    } catch (err) {
+      if (!allowOfflineFallback) throw err;
+      onlineProofPending = true;
+      proofUrl = buildCompactBase45ProofUrl(proofBytes);
+    }
   } else if (nostrUltraCompactQr) {
     const published = await publishProofToNostrRelays(proofBytes).catch(() => null);
     proofUrl = published
@@ -295,6 +356,7 @@ export async function createSignedArtworkPng(
       ? buildCompactBase45ProofUrl(proofBytes)
       : buildProofUrl(proofBytes, verifyBaseUrl);
   }
+  onProgress?.('embedding-qr', 82);
   const qrMatrix = generateQrMatrix(proofUrl, 'M', onlineCompactQr);
 
   // Verify layout matches converged module count
@@ -326,9 +388,11 @@ export async function createSignedArtworkPng(
       qrMatrix: retryQr,
       artworkIdHex,
       burnOptions,
+      onlineProofPending,
     });
   }
 
+  onProgress?.('encoding-png', 92);
   return finalizeSignedPng({
     artworkRaster,
     unsignedManifest,
@@ -338,6 +402,7 @@ export async function createSignedArtworkPng(
     qrMatrix,
     artworkIdHex,
     burnOptions,
+    onlineProofPending,
   });
 }
 
@@ -350,6 +415,7 @@ async function finalizeSignedPng(params: {
   qrMatrix: ReturnType<typeof generateQrMatrix>;
   artworkIdHex: string;
   burnOptions: QrBurnOptions;
+  onlineProofPending?: boolean;
 }): Promise<SignedArtworkResult> {
   const {
     artworkRaster,
@@ -360,6 +426,7 @@ async function finalizeSignedPng(params: {
     qrMatrix,
     artworkIdHex,
     burnOptions,
+    onlineProofPending,
   } = params;
 
   const fp = await computePublicKeyFingerprint(unsignedManifest.publicKey);
@@ -408,6 +475,7 @@ async function finalizeSignedPng(params: {
     qrVersion: qrMatrix.version,
     qrModules: qrMatrix.size,
     qrVerifiedReadable,
+    ...(onlineProofPending ? { onlineProofPending: true } : {}),
   };
 }
 
@@ -435,7 +503,8 @@ export async function createInImageSignedArtworkPng(
     /** Watermark embedding strength; defaults to the original standard mode. */
     hydraShieldStrength?: HydraShieldStrength;
     issuedAt?: number;
-  },
+  } & OfflineProofFallbackOptions,
+  onProgress?: SigningProgressReporter,
 ): Promise<InImageSignedArtworkResult> {
   const {
     artworkRaster,
@@ -451,8 +520,10 @@ export async function createInImageSignedArtworkPng(
     onlineCompactQr = false,
     hydraShield = false,
     hydraShieldStrength = 'standard',
+    allowOfflineFallback = false,
     issuedAt = Math.floor(Date.now() / 1000),
   } = params;
+  onProgress?.('hashing', 20);
 
   assertArtworkInputBounds(artworkRaster);
 
@@ -515,19 +586,46 @@ export async function createInImageSignedArtworkPng(
 
   const payloadBytes = encodeUnsignedPayload(unsignedManifest);
   const signingMessage = buildSigningMessage(payloadBytes, effectiveVersion);
+  onProgress?.('signing', 40);
   const signature = await signWithAuthorKey(authorKey, signingMessage, passphraseIfEncrypted);
   const proofBytes = encodeSignedProofEnvelope(payloadBytes, signature, effectiveVersion);
   let proofUrl: string;
+  let onlineProofPending = false;
+  let onlineProofRetryKey: Uint8Array | undefined;
   if (onlineCompactQr) {
+    onProgress?.('publishing-relay', 55, '0/2');
     if (hydraKey) {
       const keyForPublish = hydraKey;
+      let retryCandidate = allowOfflineFallback ? Uint8Array.from(keyForPublish) : undefined;
       try {
-        proofUrl = await publishOnlineProofWithKey(proofBytes, keyForPublish);
+        proofUrl = await publishOnlineProofWithKey(
+          proofBytes,
+          keyForPublish,
+          undefined,
+          relayReporterFor(onProgress),
+        );
+      } catch (err) {
+        if (!allowOfflineFallback) throw err;
+        onlineProofPending = true;
+        proofUrl = buildCompactBase45ProofUrl(proofBytes);
+        onlineProofRetryKey = retryCandidate;
+        retryCandidate = undefined;
       } finally {
         keyForPublish.fill(0);
+        retryCandidate?.fill(0);
       }
     } else {
-      proofUrl = await publishOnlineProof(proofBytes);
+      try {
+        proofUrl = await publishOnlineProof(
+          proofBytes,
+          undefined,
+          relayReporterFor(onProgress),
+        );
+      } catch (err) {
+        if (!allowOfflineFallback) throw err;
+        onlineProofPending = true;
+        proofUrl = buildCompactBase45ProofUrl(proofBytes);
+      }
     }
   } else if (nostrUltraCompactQr) {
     const published = await publishProofToNostrRelays(proofBytes).catch(() => null);
@@ -541,6 +639,7 @@ export async function createInImageSignedArtworkPng(
       ? buildCompactBase45ProofUrl(proofBytes)
       : buildProofUrl(proofBytes, verifyBaseUrl);
   }
+  onProgress?.('embedding-qr', 82);
   const qrMatrix = generateQrMatrix(proofUrl, clamped.eccLevel, onlineCompactQr);
 
   let { raster, clamped: finalClamped } = overlayQrIntoArtwork(
@@ -577,6 +676,7 @@ export async function createInImageSignedArtworkPng(
     qrVerifiedReadable = decodeQrFromRegion(raster, qrMask, 8)?.rawText === proofUrl;
   }
 
+  onProgress?.('encoding-png', 92);
   const pngBytes = encodeCanonicalRgba8ToPng(raster, {
     Software: `Certified Handmade v${effectiveVersion}`,
     'CHM-Protocol': String(effectiveVersion),
@@ -600,6 +700,8 @@ export async function createInImageSignedArtworkPng(
     qrVerifiedReadable,
     hydraShieldApplied,
     hydraShieldPsnr,
+    ...(onlineProofPending ? { onlineProofPending: true } : {}),
+    ...(onlineProofRetryKey ? { onlineProofRetryKey } : {}),
   };
 }
 
@@ -622,7 +724,8 @@ export async function createHydraShieldArtworkPng(
     license: LicenseDeclaration;
     hydraShieldStrength?: HydraShieldStrength;
     issuedAt?: number;
-  },
+  } & OfflineProofFallbackOptions,
+  onProgress?: SigningProgressReporter,
 ): Promise<HydraShieldSignedArtworkResult> {
   const {
     artworkRaster,
@@ -632,8 +735,10 @@ export async function createHydraShieldArtworkPng(
     artworkTitle,
     license,
     hydraShieldStrength = 'standard',
+    allowOfflineFallback = false,
     issuedAt = Math.floor(Date.now() / 1000),
   } = params;
+  onProgress?.('hashing', 20);
 
   assertArtworkInputBounds(artworkRaster);
 
@@ -674,24 +779,41 @@ export async function createHydraShieldArtworkPng(
   let proofBytes: Uint8Array;
   let proofUrl: string;
   let signature: Uint8Array;
-  let hydraFallbacksPublished: number;
+  let hydraFallbacksPublished = 0;
+  let onlineProofPending = false;
+  let onlineProofRetryKey: Uint8Array | undefined;
   try {
     const payloadBytes = encodeUnsignedPayload(unsignedManifest);
     const signingMessage = buildSigningMessage(payloadBytes, effectiveVersion);
+    onProgress?.('signing', 40);
     signature = await signWithAuthorKey(authorKey, signingMessage, passphraseIfEncrypted);
     proofBytes = encodeSignedProofEnvelope(payloadBytes, signature, effectiveVersion);
-    proofUrl = await publishOnlineProofWithKey(proofBytes, key);
-    // Best-effort mirrors under perceptual-hash lookups so SNS recompression or
-    // uniform resizing can still recover the existing proof URL.
-    hydraFallbacksPublished = await publishOnlineProofFallbacks(
-      proofBytes,
-      perceptualCandidates.map((candidate) => candidate.key),
-    );
+    onProgress?.('publishing-relay', 55, '0/2');
+    try {
+      proofUrl = await publishOnlineProofWithKey(
+        proofBytes,
+        key,
+        undefined,
+        relayReporterFor(onProgress),
+      );
+      // Best-effort mirrors under perceptual-hash lookups so SNS recompression or
+      // uniform resizing can still recover the existing proof URL.
+      hydraFallbacksPublished = await publishOnlineProofFallbacks(
+        proofBytes,
+        perceptualCandidates.map((candidate) => candidate.key),
+      );
+    } catch (err) {
+      if (!allowOfflineFallback) throw err;
+      onlineProofPending = true;
+      proofUrl = buildCompactBase45ProofUrl(proofBytes);
+      onlineProofRetryKey = Uint8Array.from(key);
+    }
   } finally {
     key.fill(0);
     for (const candidate of perceptualCandidates) candidate.key.fill(0);
   }
 
+  onProgress?.('encoding-png', 92);
   const pngBytes = encodeCanonicalRgba8ToPng(raster, {
     Software: `Certified Handmade v${effectiveVersion}`,
     'CHM-Protocol': String(effectiveVersion),
@@ -712,5 +834,7 @@ export async function createHydraShieldArtworkPng(
     hydraShieldApplied: true,
     hydraShieldPsnr,
     hydraFallbacksPublished,
+    ...(onlineProofPending ? { onlineProofPending: true } : {}),
+    ...(onlineProofRetryKey ? { onlineProofRetryKey } : {}),
   };
 }
