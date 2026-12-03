@@ -110,7 +110,7 @@ Downloadable files are exactly GitHub's automatically generated **Source code (z
 
 ### 4.2 Historical releases
 
-Releases `v1.0.0` through `v1.5.0` still contain obsolete standalone binaries, standalone archives, prebuilt CLI verifiers, `chm-verify.mjs`, and `SHA256SUMS.txt`. They are kept for history but are no longer the supported distribution. Add a discontinuation notice to their notes with the command below (after the migration passes CI and the repository owner authorizes remote edits); deleting assets is a separate, explicitly authorized operation (see §4.3) and never deletes tags or releases.
+Releases `v1.0.0` through `v1.5.0` contained obsolete standalone binaries, standalone archives, prebuilt CLI verifiers, `chm-verify.mjs`, and `SHA256SUMS.txt`. On 2026-12-03, after explicit owner authorization, all 121 obsolete assets and the 15 standalone Actions artifacts were removed one by one. The releases, tags, Git history, original notes and GitHub's automatic source archives are preserved, and every affected release note now carries a source-only discontinuation notice.
 
 ### 4.3 Auditing, notifying, and deleting obsolete historical assets
 
