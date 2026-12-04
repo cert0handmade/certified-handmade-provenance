@@ -209,7 +209,7 @@ for (const route of ROUTES) {
 const todayIso = new Date().toISOString().slice(0, 10);
 const allUrls = [
   { loc: 'https://www.certified-handmade.com/', priority: '1.0' },
-  { loc: 'https://www.certified-handmade.com/lite.html', priority: '0.5' },
+  { loc: 'https://www.certified-handmade.com/lite', priority: '0.5' },
   ...ROUTES.map((r) => ({
     loc: `https://www.certified-handmade.com/${r.slug}`,
     priority: r.slug === 'create' || r.slug === 'verify' || r.slug === 'gallerydeck' ? '0.9' : '0.7',

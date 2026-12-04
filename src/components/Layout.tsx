@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { listAuthorKeys } from '../core/storage/keyStore';
 import type { AuthorKeyRecord } from '../core/storage/keyStore';
+import { isLowBandwidthMode, setLowBandwidthPreference } from '../core/network/lowBandwidth';
 import { useAccessibleModal } from '../hooks/useAccessibleModal';
 import { LOCALE_OPTIONS, useI18n } from '../i18n/context';
 import type { Locale } from '../i18n/context';
@@ -139,6 +140,12 @@ export function Layout({
   ];
 
   const primaryKey = authorKeys[0] ?? null;
+  const [liteMode, setLiteMode] = useState<boolean>(() => isLowBandwidthMode());
+
+  const handleToggleLiteMode = useCallback(() => {
+    const next = !liteMode;
+    setLiteMode(setLowBandwidthPreference(next ? 'on' : 'off'));
+  }, [liteMode]);
 
   return (
     <div
@@ -564,6 +571,25 @@ export function Layout({
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="text-[10px]">{t.footer.localFirst}</span>
               <ThemeToggle compact />
+              <button
+                type="button"
+                onClick={handleToggleLiteMode}
+                aria-pressed={liteMode}
+                data-testid="footer-lite-mode-toggle"
+                className="min-h-[36px] cursor-pointer py-1 transition-colors hover:text-[var(--ga-text)]"
+                title={locale === 'ja' ? '低速回線（軽量）モードを切り替え' : 'Toggle Low-Bandwidth Lite Mode'}
+              >
+                {locale === 'ja'
+                  ? `軽量モード: ${liteMode ? 'ON' : 'OFF'}`
+                  : `Lite Mode: ${liteMode ? 'ON' : 'OFF'}`}
+              </button>
+              <a
+                href="/lite"
+                data-testid="footer-lite-page-link"
+                className="inline-flex min-h-[36px] items-center py-1 transition-colors hover:text-[var(--ga-text)]"
+              >
+                {locale === 'ja' ? '超軽量版' : 'Lite HTML'}
+              </a>
               <button
                 type="button"
                 onClick={onOpenCookieSettings}

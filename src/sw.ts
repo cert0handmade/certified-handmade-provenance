@@ -68,7 +68,7 @@ registerRoute(
 
 registerRoute(
   new NavigationRoute(createHandlerBoundToURL('/index.html'), {
-    denylist: [/^\/assets\//, /^\/lite\.html$/],
+    denylist: [/^\/assets\//, /^\/lite(?:\.html)?$/],
   }),
 );
 
