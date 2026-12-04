@@ -72,10 +72,6 @@ export default defineConfig({
         globIgnores: [
           'og-card.png',
           'og-image.png',
-          'assets/others-bundle-*.js',
-          'assets/europeanAndArabic-*.js',
-          'assets/slavic-*.js',
-          'assets/eastAsia-*.js',
           'assets/scanner.worker-*.js',
         ],
       },

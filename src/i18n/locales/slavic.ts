@@ -2,6 +2,18 @@ import type { Translations } from '../en';
 import { withFallback } from '../merge';
 
 export const ru: Translations = withFallback({
+  footer: {
+    tagline: 'Локальное криптографическое доказательство для ручного творчества.',
+    productTitle: 'Продукт и документация',
+    productAria: 'Продукт и техническая документация',
+    technicalDocs: 'Техническая документация',
+    communityTitle: 'Официальное сообщество',
+    communityAria: 'Официальные аккаунты в соцсетях',
+    communityHint: 'Руководства, новости разработки и заметки о релизах.',
+    socialHint: 'Откроется в новой вкладке',
+    copyright: 'Certified Handmade · Лицензия MIT',
+    localFirst: 'Локально · без слежки',
+  },
   nav: {
     home: 'Главная',
     create: 'Создать сертификат',
@@ -110,6 +122,18 @@ export const ru: Translations = withFallback({
 });
 
 export const uk: Translations = withFallback({
+  footer: {
+    tagline: 'Локальне криптографічне підтвердження для ручної творчості.',
+    productTitle: 'Продукт і документація',
+    productAria: 'Продукт і технічна документація',
+    technicalDocs: 'Технічна документація',
+    communityTitle: 'Офіційна спільнота',
+    communityAria: 'Офіційні соцмережі',
+    communityHint: 'Посібники, перебіг розробки та нотатки до релізів.',
+    socialHint: 'Відкривається в новій вкладці',
+    copyright: 'Certified Handmade · Ліцензія MIT',
+    localFirst: 'Локально · без відстеження',
+  },
   nav: {
     home: 'Головна',
     create: 'Створити сертифікат',

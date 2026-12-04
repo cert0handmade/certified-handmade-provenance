@@ -2,6 +2,18 @@ import type { Translations } from '../en';
 import { withFallback } from '../merge';
 
 export const es: Translations = withFallback({
+  footer: {
+    tagline: 'Prueba criptográfica local para arte hecho a mano.',
+    productTitle: 'Producto y documentación',
+    productAria: 'Producto y documentación técnica',
+    technicalDocs: 'Documentación técnica',
+    communityTitle: 'Comunidad oficial',
+    communityAria: 'Redes sociales oficiales',
+    communityHint: 'Tutoriales, avances y notas de lanzamiento.',
+    socialHint: 'Se abre en una nueva pestaña',
+    copyright: 'Certified Handmade · Licencia MIT',
+    localFirst: 'Local primero · sin rastreo',
+  },
   nav: {
     home: 'Inicio',
     create: 'Crear certificado',
@@ -69,6 +81,18 @@ export const es: Translations = withFallback({
 });
 
 export const fr: Translations = withFallback({
+  footer: {
+    tagline: 'Preuve cryptographique locale pour l’art fait main.',
+    productTitle: 'Produit et documentation',
+    productAria: 'Produit et documentation technique',
+    technicalDocs: 'Documentation technique',
+    communityTitle: 'Communauté officielle',
+    communityAria: 'Réseaux sociaux officiels',
+    communityHint: 'Tutoriels, avancées et notes de version.',
+    socialHint: 'Ouvre dans un nouvel onglet',
+    copyright: 'Certified Handmade · Licence MIT',
+    localFirst: 'Local d’abord · zéro suivi',
+  },
   nav: {
     home: 'Accueil',
     create: 'Créer un certificat',
@@ -136,6 +160,18 @@ export const fr: Translations = withFallback({
 });
 
 export const de: Translations = withFallback({
+  footer: {
+    tagline: 'Lokaler kryptografischer Nachweis für handgezeichnete Kunst.',
+    productTitle: 'Produkt & Dokumentation',
+    productAria: 'Produkt und technische Dokumentation',
+    technicalDocs: 'Technische Dokumentation',
+    communityTitle: 'Offizielle Community',
+    communityAria: 'Offizielle Social-Media-Konten',
+    communityHint: 'Anleitungen, Fortschritte und Versionshinweise.',
+    socialHint: 'Öffnet in einem neuen Tab',
+    copyright: 'Certified Handmade · MIT-Lizenz',
+    localFirst: 'Lokal zuerst · kein Tracking',
+  },
   nav: {
     home: 'Startseite',
     create: 'Zertifikat erstellen',
@@ -203,6 +239,18 @@ export const de: Translations = withFallback({
 });
 
 export const pt: Translations = withFallback({
+  footer: {
+    tagline: 'Prova criptográfica local para arte feita à mão.',
+    productTitle: 'Produto e documentação',
+    productAria: 'Produto e documentação técnica',
+    technicalDocs: 'Documentação técnica',
+    communityTitle: 'Comunidade oficial',
+    communityAria: 'Redes sociais oficiais',
+    communityHint: 'Tutoriais, bastidores e notas de versão.',
+    socialHint: 'Abre em uma nova aba',
+    copyright: 'Certified Handmade · Licença MIT',
+    localFirst: 'Local primeiro · zero rastreamento',
+  },
   nav: {
     home: 'Início',
     create: 'Criar Certificado',
@@ -236,6 +284,18 @@ export const pt: Translations = withFallback({
 });
 
 export const it: Translations = withFallback({
+  footer: {
+    tagline: 'Prova crittografica locale per l’arte fatta a mano.',
+    productTitle: 'Prodotto e documentazione',
+    productAria: 'Prodotto e documentazione tecnica',
+    technicalDocs: 'Documentazione tecnica',
+    communityTitle: 'Community ufficiale',
+    communityAria: 'Account social ufficiali',
+    communityHint: 'Tutorial, sviluppi in corso e note di rilascio.',
+    socialHint: 'Si apre in una nuova scheda',
+    copyright: 'Certified Handmade · Licenza MIT',
+    localFirst: 'Locale prima di tutto · zero tracciamento',
+  },
   nav: {
     home: 'Home',
     create: 'Crea Certificato',
@@ -269,6 +329,18 @@ export const it: Translations = withFallback({
 });
 
 export const ar: Translations = withFallback({
+  footer: {
+    tagline: 'إثبات تشفيري محلي للأعمال الفنية اليدوية.',
+    productTitle: 'المنتج والوثائق',
+    productAria: 'المنتج والوثائق التقنية',
+    technicalDocs: 'الوثائق التقنية',
+    communityTitle: 'المجتمع الرسمي',
+    communityAria: 'الحسابات الرسمية',
+    communityHint: 'شروحات، تحديثات التطوير وملاحظات الإصدار.',
+    socialHint: 'يُفتح في علامة تبويب جديدة',
+    copyright: 'Certified Handmade · رخصة MIT',
+    localFirst: 'محلي أولاً · دون تتبع',
+  },
   nav: {
     home: 'الرئيسية',
     create: 'إنشاء شهادة',

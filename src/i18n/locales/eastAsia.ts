@@ -2,6 +2,18 @@ import type { Translations } from '../en';
 import { withFallback } from '../merge';
 
 export const zhCN: Translations = withFallback({
+  footer: {
+    tagline: '面向手绘艺术的本地优先加密证明。',
+    productTitle: '产品与文档',
+    productAria: '产品与技术文档',
+    technicalDocs: '技术文档',
+    communityTitle: '官方社区',
+    communityAria: '官方社交账号',
+    communityHint: '教程、开发进展与版本更新说明。',
+    socialHint: '在新标签页中打开',
+    copyright: 'Certified Handmade · MIT 许可证',
+    localFirst: '本地优先 · 零追踪',
+  },
   nav: {
     home: '首页',
     create: '创建证书',
@@ -119,6 +131,18 @@ export const zhCN: Translations = withFallback({
 });
 
 export const zhTW: Translations = withFallback({
+  footer: {
+    tagline: '專為手繪藝術打造的本地優先加密證明。',
+    productTitle: '產品與文件',
+    productAria: '產品與技術文件',
+    technicalDocs: '技術文件',
+    communityTitle: '官方社群',
+    communityAria: '官方社群帳號',
+    communityHint: '教學、開發進度與版本更新紀錄。',
+    socialHint: '於新分頁開啟',
+    copyright: 'Certified Handmade · MIT 授權條款',
+    localFirst: '本地優先 · 零追蹤',
+  },
   nav: {
     home: '首頁',
     create: '建立憑證',
@@ -227,6 +251,18 @@ export const zhTW: Translations = withFallback({
 });
 
 export const ko: Translations = withFallback({
+  footer: {
+    tagline: '손그림 작품을 위한 로컬 우선 암호화 증명.',
+    productTitle: '제품 및 문서',
+    productAria: '제품 및 기술 문서',
+    technicalDocs: '기술 문서',
+    communityTitle: '공식 커뮤니티',
+    communityAria: '공식 소셜 계정',
+    communityHint: '튜토리얼, 개발 현황 및 릴리스 노트.',
+    socialHint: '새 탭에서 열림',
+    copyright: 'Certified Handmade · MIT 라이선스',
+    localFirst: '로컬 우선 · 추적 없음',
+  },
   nav: {
     home: '홈',
     create: '인증서 생성',

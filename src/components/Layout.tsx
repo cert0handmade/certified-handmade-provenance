@@ -130,7 +130,7 @@ export function Layout({
     { to: '/gallerydeck', label: t.galleryDeck.navItem, icon: Gamepad2, testId: 'cockpit-gallerydeck-link' },
     { to: '/create', label: t.minimal.nav.createShort, icon: FileSignature, testId: 'cockpit-create-link' },
     { to: '/verify', label: t.minimal.nav.verifyShort, icon: ShieldCheck, testId: 'cockpit-verify-link' },
-    { to: '/scanner', label: locale === 'ja' ? 'スキャナー' : 'Scanner', icon: ScanSearch, testId: 'cockpit-scanner-link' },
+    { to: '/scanner', label: t.a11y.navScanner, icon: ScanSearch, testId: 'cockpit-scanner-link' },
     { to: '/exchange', label: t.minimal.nav.keyExchangeItem, icon: Share2, testId: 'cockpit-exchange-link' },
     { to: '/storage', label: t.nextGen.navStorage, icon: Cloud, testId: 'cockpit-storage-link' },
     { to: '/vault', label: t.vault.navItem, icon: Archive, testId: 'cockpit-vault-link' },
@@ -577,18 +577,16 @@ export function Layout({
                 aria-pressed={liteMode}
                 data-testid="footer-lite-mode-toggle"
                 className="min-h-[36px] cursor-pointer py-1 transition-colors hover:text-[var(--ga-text)]"
-                title={locale === 'ja' ? '低速回線（軽量）モードを切り替え' : 'Toggle Low-Bandwidth Lite Mode'}
+                title={t.a11y.liteModeTooltip}
               >
-                {locale === 'ja'
-                  ? `軽量モード: ${liteMode ? 'ON' : 'OFF'}`
-                  : `Lite Mode: ${liteMode ? 'ON' : 'OFF'}`}
+                {liteMode ? t.a11y.liteModeOn : t.a11y.liteModeOff}
               </button>
               <a
                 href="/lite"
                 data-testid="footer-lite-page-link"
                 className="inline-flex min-h-[36px] items-center py-1 transition-colors hover:text-[var(--ga-text)]"
               >
-                {locale === 'ja' ? '超軽量版' : 'Lite HTML'}
+                {t.a11y.liteHtmlLabel}
               </a>
               <button
                 type="button"
@@ -796,7 +794,7 @@ export function Layout({
                 rel="noopener noreferrer"
                 className="text-xs text-sky-300 hover:text-sky-200 hover:underline"
               >
-                {locale === 'ja' ? 'GitHub Releases で全履歴を見る →' : 'View all releases on GitHub →'}
+                {t.a11y.viewAllReleases}
               </a>
             </div>
           </div>

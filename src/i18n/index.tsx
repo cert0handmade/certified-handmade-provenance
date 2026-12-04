@@ -75,10 +75,24 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
 
     if (loadedLocales[locale]) return;
     let cancelled = false;
-    void loadExtraLocale(locale).then((dict) => {
-      if (cancelled || !dict) return;
-      setLoadedLocales((prev) => ({ ...prev, [locale]: dict }));
-    });
+    void loadExtraLocale(locale)
+      .then((dict) => {
+        if (cancelled || !dict) return;
+        setLoadedLocales((prev) => (prev[locale] ? prev : { ...prev, [locale]: dict }));
+      })
+      .catch(() => {
+        // Retry once after a short delay in case of transient chunk fetch error
+        if (cancelled) return;
+        setTimeout(() => {
+          if (cancelled) return;
+          void loadExtraLocale(locale)
+            .then((dict) => {
+              if (cancelled || !dict) return;
+              setLoadedLocales((prev) => (prev[locale] ? prev : { ...prev, [locale]: dict }));
+            })
+            .catch(() => undefined);
+        }, 400);
+      });
     return () => {
       cancelled = true;
     };
@@ -87,9 +101,21 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (locale === 'en' || locale === 'ja' || others) return;
     let cancelled = false;
-    void import('./locales-data/others-bundle').then((mod) => {
-      if (!cancelled) setOthers(mod.LOCALE_OTHERS);
-    });
+    void import('./locales-data/others-bundle')
+      .then((mod) => {
+        if (!cancelled) setOthers(mod.LOCALE_OTHERS);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setTimeout(() => {
+          if (cancelled) return;
+          void import('./locales-data/others-bundle')
+            .then((mod) => {
+              if (!cancelled) setOthers(mod.LOCALE_OTHERS);
+            })
+            .catch(() => undefined);
+        }, 400);
+      });
     return () => {
       cancelled = true;
     };
@@ -144,6 +170,17 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   const setLocale = useCallback((next: Locale) => {
     setLocaleState(next);
     persistOptionalLocale(next);
+    if (typeof window !== 'undefined') {
+      try {
+        const url = new URL(window.location.href);
+        if (url.searchParams.has('hl')) {
+          url.searchParams.set('hl', next);
+          window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+        }
+      } catch {
+        // Ignore URL update errors
+      }
+    }
   }, []);
 
   const toggleLocale = useCallback(() => {

@@ -8,18 +8,11 @@ interface ThemeToggleProps {
 }
 
 export function ThemeToggle({ compact = false, testId = 'theme-toggle-btn' }: ThemeToggleProps) {
-  const { locale } = useI18n();
+  const { t } = useI18n();
   const { resolvedTheme, toggleTheme } = useAppPreferences();
-  const isJa = locale === 'ja';
   const isDark = resolvedTheme === 'dark';
 
-  const label = isDark
-    ? isJa
-      ? 'ライトモードに切り替え'
-      : 'Switch to Light Mode'
-    : isJa
-      ? 'ダークモードに切り替え'
-      : 'Switch to Dark Mode';
+  const label = isDark ? t.a11y.switchToLightMode : t.a11y.switchToDarkMode;
 
   return (
     <button
