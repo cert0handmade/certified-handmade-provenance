@@ -92,6 +92,7 @@ class ImageWorkerClient {
     buildReq: (id: number) => ImageWorkerRequest,
     fallback: () => Promise<T>,
     onProgress?: WorkerProgressCallback,
+    transfer?: Transferable[],
   ): Promise<T> {
     const worker = this.getWorker();
     if (!worker) {
@@ -108,7 +109,7 @@ class ImageWorkerClient {
           onProgress,
         });
         try {
-          worker.postMessage(req);
+          worker.postMessage(req, transfer ?? []);
         } catch (err) {
           this.pending.delete(id);
           reject(err instanceof Error ? err : new Error('Worker postMessage failed'));
@@ -137,6 +138,8 @@ class ImageWorkerClient {
         : new Uint8Array(await fileOrBytes.arrayBuffer());
     const mimeType = fileOrBytes instanceof Uint8Array ? undefined : fileOrBytes.type || undefined;
 
+    const transfer =
+      fileOrBytes instanceof Uint8Array ? undefined : [bytes.buffer as ArrayBuffer];
     return this.runInWorker(
       (id) => ({ id, type: 'decodeImage', payload: { bytes, mimeType } }),
       async () => {
@@ -146,6 +149,7 @@ class ImageWorkerClient {
         return res;
       },
       onProgress,
+      transfer,
     );
   }
 
@@ -301,6 +305,7 @@ class ImageWorkerClient {
         return { ...verified, perceptualHashes };
       },
       onProgress,
+      params.fileOrBytes instanceof Uint8Array ? undefined : [bytes.buffer as ArrayBuffer],
     );
   }
 

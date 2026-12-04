@@ -119,7 +119,7 @@ self.onmessage = async (event: MessageEvent<ImageWorkerRequest>) => {
     if (req.type === 'decodeImage') {
       postProgress(id, 20, 'decoding');
       const blobOrBytes = req.payload.mimeType
-        ? new Blob([new Uint8Array(req.payload.bytes)], { type: req.payload.mimeType })
+        ? new Blob([req.payload.bytes as Uint8Array<ArrayBuffer>], { type: req.payload.mimeType })
         : req.payload.bytes;
       const decoded = await decodeImageFileToCanonicalRgba8(blobOrBytes);
       postProgress(id, 100, 'complete');
@@ -189,7 +189,7 @@ self.onmessage = async (event: MessageEvent<ImageWorkerRequest>) => {
     if (req.type === 'verifyImage') {
       postProgress(id, 20, 'decoding');
       const blobOrBytes = req.payload.mimeType
-        ? new Blob([new Uint8Array(req.payload.bytes)], { type: req.payload.mimeType })
+        ? new Blob([req.payload.bytes as Uint8Array<ArrayBuffer>], { type: req.payload.mimeType })
         : req.payload.bytes;
       const verified = await verifyImageWithEmbeddedQr({
         fileOrBytes: blobOrBytes,
