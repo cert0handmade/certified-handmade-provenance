@@ -74,18 +74,44 @@ export function Ps3WaveBackground() {
     let hidden = typeof document !== 'undefined' && document.hidden;
     const isDark = resolvedTheme === 'dark';
 
-    const resize = () => {
-      width = window.innerWidth;
-      height = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.max(1, Math.floor(width * dpr));
-      canvas.height = Math.max(1, Math.floor(height * dpr));
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // Frame-invariant geometry, rebuilt only when the viewport size changes.
+    let step = 16;
+    let sampleXs = new Float64Array(0);
+    const ribbonYs: Float64Array[] = RIBBONS.map(() => new Float64Array(0));
+    let geometryWidth = -1;
+    let geometryHeight = -1;
+
+    // Gradients depend only on viewport dimensions and theme, so they are
+    // created once per size/theme instead of on every animation frame.
+    let backgroundGrad: CanvasGradient | null = null;
+    let glowGrad: CanvasGradient | null = null;
+    const ribbonGrads: Array<CanvasGradient | null> = RIBBONS.map(() => null);
+    let gradientWidth = -1;
+    let gradientHeight = -1;
+
+    const rebuildGeometry = () => {
+      if (geometryWidth === width && geometryHeight === height) return;
+      geometryWidth = width;
+      geometryHeight = height;
+      step = Math.max(16, Math.floor(width / 64));
+      let count = 0;
+      for (let x = -step; x <= width + step; x += step) count += 1;
+      sampleXs = new Float64Array(count);
+      let index = 0;
+      for (let x = -step; x <= width + step; x += step) {
+        sampleXs[index] = x;
+        index += 1;
+      }
+      for (let r = 0; r < RIBBONS.length; r += 1) {
+        ribbonYs[r] = new Float64Array(count);
+      }
     };
 
-    const drawFrame = (elapsedSec: number) => {
+    const rebuildGradients = () => {
+      if (gradientWidth === width && gradientHeight === height) return;
+      gradientWidth = width;
+      gradientHeight = height;
+
       const bg = ctx.createLinearGradient(0, 0, 0, height);
       if (isDark) {
         // Deep Abyssal Azure (PS3 XMB Sapphire Night)
@@ -100,8 +126,7 @@ export function Ps3WaveBackground() {
         bg.addColorStop(0.82, '#D3E5FF');
         bg.addColorStop(1, '#C5DCFF');
       }
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, width, height);
+      backgroundGrad = bg;
 
       const glow = ctx.createRadialGradient(
         width * 0.5,
@@ -120,61 +145,97 @@ export function Ps3WaveBackground() {
         glow.addColorStop(0.5, 'rgba(37, 117, 252, 0.10)');
         glow.addColorStop(1, 'rgba(243, 248, 255, 0)');
       }
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, width, height);
+      glowGrad = glow;
 
-      const step = Math.max(16, Math.floor(width / 64));
+      for (let r = 0; r < RIBBONS.length; r += 1) {
+        const ribbon = RIBBONS[r];
+        const baseY = height * ribbon.yRatio;
+        const ribbonGrad = ctx.createLinearGradient(0, baseY - ribbon.amplitude, 0, height);
+        if (isDark) {
+          ribbonGrad.addColorStop(0, `rgba(96, 195, 255, ${ribbon.fillTopAlpha})`);
+          ribbonGrad.addColorStop(0.38, `rgba(37, 117, 252, ${ribbon.fillTopAlpha * 0.55})`);
+          ribbonGrad.addColorStop(1, 'rgba(4, 11, 26, 0)');
+        } else {
+          ribbonGrad.addColorStop(0, `rgba(29, 92, 230, ${ribbon.fillTopAlpha * 0.85})`);
+          ribbonGrad.addColorStop(0.42, `rgba(56, 189, 248, ${ribbon.fillTopAlpha * 0.5})`);
+          ribbonGrad.addColorStop(1, 'rgba(243, 248, 255, 0)');
+        }
+        ribbonGrads[r] = ribbonGrad;
+      }
+    };
 
-      for (const r of RIBBONS) {
-        const baseY = height * r.yRatio;
-        const points: Array<[number, number]> = [];
+    const resize = () => {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(width * dpr));
+      canvas.height = Math.max(1, Math.floor(height * dpr));
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      rebuildGeometry();
+    };
 
-        for (let x = -step; x <= width + step; x += step) {
-          const t = elapsedSec * r.speed + r.phase;
-          const wave1 = Math.sin(x * r.frequency + t) * r.amplitude;
+    const drawFrame = (elapsedSec: number) => {
+      rebuildGradients();
+
+      if (backgroundGrad) {
+        ctx.fillStyle = backgroundGrad;
+        ctx.fillRect(0, 0, width, height);
+      }
+      if (glowGrad) {
+        ctx.fillStyle = glowGrad;
+        ctx.fillRect(0, 0, width, height);
+      }
+
+      const pointCount = sampleXs.length;
+      ctx.lineWidth = 1.4;
+
+      for (let r = 0; r < RIBBONS.length; r += 1) {
+        const ribbon = RIBBONS[r];
+        const ys = ribbonYs[r];
+        const baseY = height * ribbon.yRatio;
+        const t = elapsedSec * ribbon.speed + ribbon.phase;
+
+        for (let i = 0; i < pointCount; i += 1) {
+          const x = sampleXs[i];
+          const wave1 = Math.sin(x * ribbon.frequency + t) * ribbon.amplitude;
           const wave2 =
-            Math.sin(x * r.frequency * 1.65 - t * 0.65 + 1.1) * (r.amplitude * 0.36);
-          points.push([x, baseY + wave1 + wave2]);
+            Math.sin(x * ribbon.frequency * 1.65 - t * 0.65 + 1.1) * (ribbon.amplitude * 0.36);
+          ys[i] = baseY + wave1 + wave2;
         }
 
+        // Fill path: crest plus the area below it.
         ctx.beginPath();
-        ctx.moveTo(points[0][0], points[0][1]);
-        for (let i = 1; i < points.length - 1; i++) {
-          const xc = (points[i][0] + points[i + 1][0]) * 0.5;
-          const yc = (points[i][1] + points[i + 1][1]) * 0.5;
-          ctx.quadraticCurveTo(points[i][0], points[i][1], xc, yc);
+        ctx.moveTo(sampleXs[0], ys[0]);
+        for (let i = 1; i < pointCount - 1; i += 1) {
+          const xc = (sampleXs[i] + sampleXs[i + 1]) * 0.5;
+          const yc = (ys[i] + ys[i + 1]) * 0.5;
+          ctx.quadraticCurveTo(sampleXs[i], ys[i], xc, yc);
         }
-        const last = points[points.length - 1];
-        ctx.lineTo(last[0], last[1]);
+        const lastX = sampleXs[pointCount - 1];
+        const lastY = ys[pointCount - 1];
+        ctx.lineTo(lastX, lastY);
         ctx.lineTo(width + step, height);
         ctx.lineTo(-step, height);
         ctx.closePath();
 
-        const ribbonGrad = ctx.createLinearGradient(0, baseY - r.amplitude, 0, height);
-        if (isDark) {
-          ribbonGrad.addColorStop(0, `rgba(96, 195, 255, ${r.fillTopAlpha})`);
-          ribbonGrad.addColorStop(0.38, `rgba(37, 117, 252, ${r.fillTopAlpha * 0.55})`);
-          ribbonGrad.addColorStop(1, 'rgba(4, 11, 26, 0)');
-        } else {
-          ribbonGrad.addColorStop(0, `rgba(29, 92, 230, ${r.fillTopAlpha * 0.85})`);
-          ribbonGrad.addColorStop(0.42, `rgba(56, 189, 248, ${r.fillTopAlpha * 0.5})`);
-          ribbonGrad.addColorStop(1, 'rgba(243, 248, 255, 0)');
-        }
-        ctx.fillStyle = ribbonGrad;
+        const ribbonGrad = ribbonGrads[r];
+        if (ribbonGrad) ctx.fillStyle = ribbonGrad;
         ctx.fill();
 
+        // Stroke path: the crest line only.
         ctx.beginPath();
-        ctx.moveTo(points[0][0], points[0][1]);
-        for (let i = 1; i < points.length - 1; i++) {
-          const xc = (points[i][0] + points[i + 1][0]) * 0.5;
-          const yc = (points[i][1] + points[i + 1][1]) * 0.5;
-          ctx.quadraticCurveTo(points[i][0], points[i][1], xc, yc);
+        ctx.moveTo(sampleXs[0], ys[0]);
+        for (let i = 1; i < pointCount - 1; i += 1) {
+          const xc = (sampleXs[i] + sampleXs[i + 1]) * 0.5;
+          const yc = (ys[i] + ys[i + 1]) * 0.5;
+          ctx.quadraticCurveTo(sampleXs[i], ys[i], xc, yc);
         }
-        ctx.lineTo(last[0], last[1]);
+        ctx.lineTo(lastX, lastY);
         ctx.strokeStyle = isDark
-          ? `rgba(147, 215, 255, ${r.crestAlpha})`
-          : `rgba(29, 92, 230, ${r.crestAlpha * 0.65})`;
-        ctx.lineWidth = 1.4;
+          ? `rgba(147, 215, 255, ${ribbon.crestAlpha})`
+          : `rgba(29, 92, 230, ${ribbon.crestAlpha * 0.65})`;
         ctx.stroke();
       }
     };
@@ -189,6 +250,7 @@ export function Ps3WaveBackground() {
     const onVisibility = () => {
       hidden = document.hidden;
       if (!hidden && !reducedMotion) {
+        if (rafId) return;
         startTime = performance.now();
         rafId = window.requestAnimationFrame(tick);
       } else if (hidden && rafId) {
@@ -222,6 +284,7 @@ export function Ps3WaveBackground() {
     motionQuery?.addEventListener?.('change', onMotionChange);
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
+      rafId = 0;
       window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', onVisibility);
       motionQuery?.removeEventListener?.('change', onMotionChange);
