@@ -13,9 +13,11 @@
  * consult the read helpers after the Nostr path has failed.
  */
 
+export * from './atprotoProof';
 export * from './config';
 export * from './ipfsProof';
 export * from './localIndex';
+export * from './p2pSync';
 export * from './resolve';
 export {
   appendOptionalCidToUrl,

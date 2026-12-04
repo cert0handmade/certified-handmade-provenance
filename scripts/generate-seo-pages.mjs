@@ -45,23 +45,23 @@ const ROUTES = [
     slug: 'verify',
     title: 'Verify Artwork Provenance, Ed25519 Signature & QR Proof | Certified Handmade',
     description:
-      'Verify Ed25519 artwork signatures, SHA-256 canonical pixel integrity, #proof= URL fragments, and locally trusted artist keys 100% locally offline via PNG upload, camera QR, or clipboard.',
+      'Verify Ed25519 artwork signatures, SHA-256 canonical pixel integrity, /p/#… Nostr proofs, legacy #proof= fragments, and locally trusted artist keys via PNG upload, camera QR, or clipboard.',
     keywords:
-      'Cryptographic Artwork Provenance, Verify Artwork, QR Proof Verifier, Ed25519 Signature Check, SHA-256 Pixel Integrity, Offline Verification, 手描き検証, ピクセル整合性',
+      'Cryptographic Artwork Provenance, Verify Artwork, QR Proof Verifier, Ed25519 Signature Check, SHA-256 Pixel Integrity, Nostr Proof Verification, 手描き検証, ピクセル整合性',
     heading: 'Verify Artwork Provenance & QR Proof',
     summary:
-      'Inspect signed PNG artwork, scan verification QR codes, paste images from clipboard, or verify #proof= links completely offline with zero external requests.',
+      'Inspect signed PNG artwork, scan verification QR codes, paste images from clipboard, or verify /p/#… and legacy offline #proof= links directly in your browser.',
   },
   {
     slug: 'tutorial',
     title: 'Step-by-Step Guide to Cryptographic Artwork Provenance | Certified Handmade',
     description:
-      'Beginner-friendly standalone guide: generate an encrypted Ed25519 signing key, embed a verification QR into your PNG, and declare ARR or Creative Commons licenses honestly.',
+      'Beginner-friendly local-first guide: generate an encrypted Ed25519 signing key, embed a verifiable QR proof into your PNG, and declare ARR or Creative Commons licenses honestly.',
     keywords:
       'Cryptographic Artwork Provenance Tutorial, Art DRM Tutorial, Hand-drawing Artist Guide, Ed25519 Key Setup, Artwork Licensing Guide, 手描きDRM 使い方, チュートリアル',
-    heading: 'Step-by-Step Offline Provenance Tutorial',
+    heading: 'Step-by-Step Local-First Provenance Tutorial',
     summary:
-      'Learn how to create an AES-256-GCM encrypted artist key, embed a cryptographic QR proof into your drawing, and verify authenticity offline.',
+      'Learn how to create an AES-256-GCM encrypted artist key, embed a cryptographic QR proof into your drawing, and verify authenticity in your browser.',
   },
   {
     slug: 'keys',
@@ -108,6 +108,28 @@ const ROUTES = [
       'Explore the open MIT specification (SPEC.md), RFC 8949 CBOR payload layout, Protocol v1/v2/v3 pixel integrity verification, and independent offline CLI verifiers.',
   },
   {
+    slug: 'storage',
+    title: 'Local Vault, Portable Backups & Optional Encrypted Sync | Certified Handmade',
+    description:
+      'Manage your local IndexedDB proof vault, export encrypted portable backups, and optionally sync AES-256-GCM encrypted records via Google Drive appDataFolder or decentralized fallbacks.',
+    keywords:
+      'Local Proof Vault, AES-256-GCM Backup, Google Drive appDataFolder, Decentralized Fallback, 暗号化保管庫, バックアップ, 同期',
+    heading: 'Local Vault, Backups & Optional Encrypted Sync',
+    summary:
+      'Store provenance proofs locally in IndexedDB, export portable encrypted backups, and optionally enable Google Drive appDataFolder or Nostr/ATProto fallbacks.',
+  },
+  {
+    slug: 'scanner',
+    title: 'Local Batch Artwork Scanner & Similarity Helper | Certified Handmade',
+    description:
+      'Scan local artwork folders in your browser for embedded Certified Handmade QR proofs, Hydra Shield watermarks, and perceptual hash (dHash64/pHash64) matches—100% client-side.',
+    keywords:
+      'Local Artwork Scanner, Batch QR Verification, Hydra Shield Watermark, dHash64, pHash64, 一括スキャナー, 透かし検証',
+    heading: 'Local Batch Artwork Scanner',
+    summary:
+      'Run 100% client-side batch verification across local image folders to inspect QR proofs, invisible recovery watermarks, and visual similarity hints.',
+  },
+  {
     slug: 'privacypolicy',
     title: 'Privacy Policy, GDPR & Google Drive Limited Use Notice | Certified Handmade',
     description:
@@ -119,6 +141,8 @@ const ROUTES = [
       'Certified Handmade (https://www.certified-handmade.com/) processes all artwork files, GalleryDeck catalogs, and cryptographic keys strictly locally in your browser with zero analytics or tracking cookies. Aligned with GDPR (https://gdpr-info.eu/) and Google API Services User Data Policy (Limited Use), external connections occur only on explicit user opt-in (Google Drive drive.appdata, Nostr relays, or Discord Webhooks).',
   },
 ];
+
+const HREFLANGS = ['en', 'ja', 'zh-CN', 'zh-TW', 'ko', 'ru', 'uk', 'es', 'fr', 'de', 'pt', 'it', 'ar'];
 
 for (const route of ROUTES) {
   const canonicalUrl = `https://www.certified-handmade.com/${route.slug}`;
@@ -145,26 +169,12 @@ for (const route of ROUTES) {
     /<link\s+rel="alternate"\s+hreflang="x-default"\s+href="[^"]*"\s*\/>/,
     `<link rel="alternate" hreflang="x-default" href="${canonicalUrl}" />`,
   );
-  html = html.replace(
-    /<link\s+rel="alternate"\s+hreflang="en"\s+href="[^"]*"\s*\/>/,
-    `<link rel="alternate" hreflang="en" href="${canonicalUrl}?hl=en" />`,
-  );
-  html = html.replace(
-    /<link\s+rel="alternate"\s+hreflang="ja"\s+href="[^"]*"\s*\/>/,
-    `<link rel="alternate" hreflang="ja" href="${canonicalUrl}?hl=ja" />`,
-  );
-  html = html.replace(
-    /<link\s+rel="alternate"\s+hreflang="zh-CN"\s+href="[^"]*"\s*\/>/,
-    `<link rel="alternate" hreflang="zh-CN" href="${canonicalUrl}?hl=zh-CN" />`,
-  );
-  html = html.replace(
-    /<link\s+rel="alternate"\s+hreflang="zh-TW"\s+href="[^"]*"\s*\/>/,
-    `<link rel="alternate" hreflang="zh-TW" href="${canonicalUrl}?hl=zh-TW" />`,
-  );
-  html = html.replace(
-    /<link\s+rel="alternate"\s+hreflang="ko"\s+href="[^"]*"\s*\/>/,
-    `<link rel="alternate" hreflang="ko" href="${canonicalUrl}?hl=ko" />`,
-  );
+  for (const hl of HREFLANGS) {
+    html = html.replace(
+      new RegExp(`<link\\s+rel="alternate"\\s+hreflang="${hl}"\\s+href="[^"]*"\\s*\\/>`),
+      `<link rel="alternate" hreflang="${hl}" href="${canonicalUrl}?hl=${hl}" />`,
+    );
+  }
   html = html.replace(
     /<meta\s+property="og:title"\s+content="[^"]*"\s*\/>/,
     `<meta property="og:title" content="${titleEscaped}" />`,
@@ -196,10 +206,10 @@ for (const route of ROUTES) {
 }
 
 // Auto-generate multilingual sitemap.xml (with xhtml:link hreflang alternates) and robots.txt
-const HREFLANGS = ['en', 'ja', 'zh-CN', 'zh-TW', 'ko'];
 const todayIso = new Date().toISOString().slice(0, 10);
 const allUrls = [
   { loc: 'https://www.certified-handmade.com/', priority: '1.0' },
+  { loc: 'https://www.certified-handmade.com/lite.html', priority: '0.5' },
   ...ROUTES.map((r) => ({
     loc: `https://www.certified-handmade.com/${r.slug}`,
     priority: r.slug === 'create' || r.slug === 'verify' || r.slug === 'gallerydeck' ? '0.9' : '0.7',

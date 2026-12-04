@@ -27,6 +27,14 @@
     <link rel="alternate" hreflang="zh-CN" href="https://www.certified-handmade.com/?hl=zh-CN" />
     <link rel="alternate" hreflang="zh-TW" href="https://www.certified-handmade.com/?hl=zh-TW" />
     <link rel="alternate" hreflang="ko" href="https://www.certified-handmade.com/?hl=ko" />
+    <link rel="alternate" hreflang="ru" href="https://www.certified-handmade.com/?hl=ru" />
+    <link rel="alternate" hreflang="uk" href="https://www.certified-handmade.com/?hl=uk" />
+    <link rel="alternate" hreflang="es" href="https://www.certified-handmade.com/?hl=es" />
+    <link rel="alternate" hreflang="fr" href="https://www.certified-handmade.com/?hl=fr" />
+    <link rel="alternate" hreflang="de" href="https://www.certified-handmade.com/?hl=de" />
+    <link rel="alternate" hreflang="pt" href="https://www.certified-handmade.com/?hl=pt" />
+    <link rel="alternate" hreflang="it" href="https://www.certified-handmade.com/?hl=it" />
+    <link rel="alternate" hreflang="ar" href="https://www.certified-handmade.com/?hl=ar" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Certified Handmade | 手描き証明" />
     <meta property="og:locale" content="en_US" />
@@ -95,7 +103,7 @@
               "width": 512,
               "height": 512
             },
-            "description": "Cryptographic QR signature & offline digital proof for hand-drawn art (100% local). 手描きイラスト・アナログ作品に暗号署名とQRを埋め込む「手描き証明」ツール。画像送信なしの完全ローカル処理で、絵師のオリジナル証明とAI対策（#NoAI）を支援します。",
+            "description": "Cryptographic QR signature & local-first digital proof for hand-drawn art. 手描きイラスト・アナログ作品に暗号署名とQRを埋め込む「手描き証明」ツール。画像送信なしのローカルファースト処理で、絵師のオリジナル証明とAI対策（#NoAI）を支援します。",
             "knowsAbout": [
               "Cryptographic artwork provenance",
               "Hand-drawn art",
@@ -124,7 +132,7 @@
             "url": "https://www.certified-handmade.com/",
             "name": "Certified Handmade | 手描き証明",
             "alternateName": ["Certified Handmade", "手描き証明", "手描きDRM", "Art Proof", "Hand-Drawing Art DRM Toolkit", "Cryptographic Artwork Provenance Toolkit"],
-            "description": "Cryptographic QR signature & offline digital proof for hand-drawn art (100% local). 手描きイラスト・アナログ作品に暗号署名とQRを埋め込む「手描き証明」ツール。画像送信なしの完全ローカル処理で、絵師のオリジナル証明とAI対策（#NoAI）を支援します。",
+            "description": "Cryptographic QR signature & local-first digital proof for hand-drawn art. 手描きイラスト・アナログ作品に暗号署名とQRを埋め込む「手描き証明」ツール。画像送信なしのローカルファースト処理で、絵師のオリジナル証明とAI対策（#NoAI）を支援します。",
             "publisher": { "@id": "https://www.certified-handmade.com/#organization" },
             "inLanguage": ["en", "ja", "zh-CN", "zh-TW", "ko", "ru", "uk", "es", "fr", "de", "pt", "it", "ar"]
           },
@@ -133,7 +141,7 @@
             "@id": "https://www.certified-handmade.com/#app",
             "name": "Certified Handmade | 手描き証明",
             "alternateName": ["Certified Handmade", "手描き証明", "手描きDRM", "Art Proof"],
-            "description": "Cryptographic QR signature & offline digital proof for hand-drawn art (100% local). 手描きイラスト・アナログ作品に暗号署名とQRを埋め込む「手描き証明」ツール。画像送信なしの完全ローカル処理で、絵師のオリジナル証明とAI対策（#NoAI）を支援します。",
+            "description": "Cryptographic QR signature & local-first digital proof for hand-drawn art. 手描きイラスト・アナログ作品に暗号署名とQRを埋め込む「手描き証明」ツール。画像送信なしのローカルファースト処理で、絵師のオリジナル証明とAI対策（#NoAI）を支援します。",
             "url": "https://www.certified-handmade.com/",
             "applicationCategory": ["DesignApplication", "SecurityApplication"],
             "applicationSubCategory": "Cryptographic Artwork Provenance & Rights Declaration",
@@ -187,10 +195,10 @@
               },
               {
                 "@type": "Question",
-                "name": "Does it really run 100% locally and standalone offline without any server upload?",
+                "name": "Does it really run locally without uploading my artwork to any server?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Yes. Key generation, SHA-256 hashing, Ed25519 signing, AES-256-GCM key backup encryption, and QR processing all run in your browser with strict CSP enforcement (connect-src 'self' wss: https: allowing only opt-in relays or optional user-owned Google Drive sync when enabled) and full offline PWA support."
+                  "text": "Yes. Key generation, SHA-256 hashing, Ed25519 signing, AES-256-GCM key backup encryption, and PNG QR rendering all run 100% locally in your browser—no artwork pixels or private keys are ever uploaded. New QR issuance syncs only lightweight encrypted proof metadata to free Nostr relays, while legacy self-contained QR codes and portable proof files continue to verify offline."
                 }
               },
               {

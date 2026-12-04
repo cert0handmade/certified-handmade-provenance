@@ -6,6 +6,22 @@ import {
 } from 'workbox-precaching';
 import type { PrecacheEntry } from 'workbox-precaching';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
+import { CacheFirst } from 'workbox-strategies';
+
+interface SwConnectionLike {
+  saveData?: boolean;
+  effectiveType?: string;
+  downlink?: number;
+}
+
+function isSwLowBandwidth(): boolean {
+  const conn = (navigator as Navigator & { connection?: SwConnectionLike }).connection;
+  if (!conn) return false;
+  if (conn.saveData === true) return true;
+  if (conn.effectiveType === 'slow-2g' || conn.effectiveType === '2g') return true;
+  if (typeof conn.downlink === 'number' && conn.downlink > 0 && conn.downlink < 0.25) return true;
+  return false;
+}
 
 interface SwGlobalScope {
   __WB_MANIFEST: Array<PrecacheEntry | string>;
@@ -35,12 +51,24 @@ const SHARE_TARGET_CACHE_NAME = 'chm-share-target-v1';
 const SHARE_TARGET_CACHE_KEY = '/__shared-artwork__';
 
 cleanupOutdatedCaches();
-precacheAndRoute((self as unknown as SwGlobalScope).__WB_MANIFEST);
+const fullManifest = (self as unknown as SwGlobalScope).__WB_MANIFEST;
+const entriesToPrecache = isSwLowBandwidth()
+  ? fullManifest.filter((entry) => {
+      const url = typeof entry === 'string' ? entry : entry.url;
+      return url === 'index.html' || url === '/index.html' || url === 'lite.html' || url === '/lite.html';
+    })
+  : fullManifest;
+precacheAndRoute(entriesToPrecache);
 void (self as unknown as SwGlobalScope).skipWaiting();
 
 registerRoute(
+  ({ url }) => url.origin === self.location.origin && url.pathname.startsWith('/assets/'),
+  new CacheFirst({ cacheName: 'chm-runtime-assets-v1' }),
+);
+
+registerRoute(
   new NavigationRoute(createHandlerBoundToURL('/index.html'), {
-    denylist: [/^\/assets\//],
+    denylist: [/^\/assets\//, /^\/lite\.html$/],
   }),
 );
 

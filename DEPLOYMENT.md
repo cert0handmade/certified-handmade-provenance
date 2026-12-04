@@ -11,7 +11,7 @@ There are **no official prebuilt desktop binaries, offline packages, standalone 
 
 ## 1. Google OAuth 2.0 Public Client Configuration (Optional Personal Drive Sync)
 
-Certified Handmade uses the **Google Identity Services (GIS) OAuth 2.0 Token Model** (`https://accounts.google.com/gsi/client`) strictly in the browser with narrow scope `https://www.googleapis.com/auth/drive.file`.
+Certified Handmade uses the **Google Identity Services (GIS) OAuth 2.0 Token Model** (`https://accounts.google.com/gsi/client`) strictly in the browser with narrow scope `https://www.googleapis.com/auth/drive.appdata` (hidden app-private `appDataFolder`).
 
 - **Public Client ID (`.env.example`):**
   ```env
@@ -20,7 +20,7 @@ Certified Handmade uses the **Google Identity Services (GIS) OAuth 2.0 Token Mod
 - **Google Cloud Console Requirements:**
   - Application type: **Web application**
   - Authorized JavaScript origins: `https://www.certified-handmade.com` (plus `http://localhost:5173` / `http://127.0.0.1:4173` for local dev if desired)
-  - Scope: `https://www.googleapis.com/auth/drive.file`
+  - Scope: `https://www.googleapis.com/auth/drive.appdata`
 - **Strictly Prohibited:**
   - **NEVER** place an OAuth `client_secret` in `.env`, Cloudflare Pages environment variables, or client bundle code.
   - **NEVER** deploy Cloudflare Workers OAuth proxies, Service Accounts, or Firebase Auth.

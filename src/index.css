@@ -730,3 +730,20 @@
 .chm-3d-preserve {
   transform-style: preserve-3d;
 }
+
+/* Adaptive Low-Bandwidth / Dial-up ("Lite") Mode */
+html[data-chm-lite="true"] *,
+html[data-chm-lite="true"] *::before,
+html[data-chm-lite="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-chm-lite="true"] {
+  --ga-shadow: none;
+  --ga-shadow-lg: none;
+}

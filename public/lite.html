@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Certified Handmade (Lite / Low-Bandwidth) | 手描き証明・軽量版</title>
+    <meta
+      name="description"
+      content="Ultra-lightweight HTML entry for Certified Handmade (手描き証明・手描きDRM) designed for dial-up, 2G, and bandwidth-constrained networks."
+    />
+    <link rel="canonical" href="https://www.certified-handmade.com/lite.html" />
+    <style>
+      body {
+        margin: 0;
+        padding: 1.25rem;
+        font-family: system-ui, -apple-system, sans-serif;
+        line-height: 1.6;
+        max-width: 44rem;
+        color: #111827;
+        background: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          color: #f3f4f6;
+          background: #0b1220;
+        }
+        a {
+          color: #60a5fa;
+        }
+        code, pre {
+          background: #1f2937;
+        }
+      }
+      h1 {
+        font-size: 1.4rem;
+        margin-top: 0;
+      }
+      h2 {
+        font-size: 1.1rem;
+        margin-top: 1.5rem;
+      }
+      nav a {
+        display: inline-block;
+        margin: 0.25rem 0.75rem 0.25rem 0;
+        font-weight: 600;
+      }
+      .box {
+        border: 1px solid #9ca3af;
+        padding: 0.75rem 1rem;
+        margin: 1rem 0;
+      }
+      code {
+        padding: 0.1rem 0.3rem;
+        background: #f3f4f6;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Certified Handmade — Lite / Low-Bandwidth Entry</h1>
+      <p>
+        <strong>Your art. Your proof.</strong> Open-source, 100% local-first cryptographic artwork
+        provenance toolkit for hand-drawing artists (手描き証明・手描きDRM). Zero logins, zero
+        server uploads, zero tracking.
+      </p>
+
+      <div class="box">
+        <strong>Quick Navigation (Lite Mode Enabled / 低速回線モード):</strong>
+        <nav aria-label="Lite navigation">
+          <a href="/verify?lite=1">Verify Artwork / 作品を検証</a>
+          <a href="/create?lite=1">Certify Artwork / 署名を作成</a>
+          <a href="/keys?lite=1">Signing Keys / 鍵管理</a>
+          <a href="/storage?lite=1">Vault &amp; Sync / 保管庫</a>
+          <a href="/docs?lite=1">Docs / 技術仕様</a>
+          <a href="/?lite=0">Switch to Full UI / 通常版へ</a>
+        </nav>
+      </div>
+
+      <h2>3 Steps / 3ステップで手描き証明</h2>
+      <ol>
+        <li>Select your multi-layer working file (<code>.psd</code>, <code>.clip</code>, <code>.procreate</code>, <code>.kra</code>, <code>.sai2</code>) locally in your browser.</li>
+        <li>Sign the canonical SHA-256 pixel hash locally with your Ed25519 key (working files are discarded immediately in memory).</li>
+        <li>Save your lossless PNG with an embedded verification QR code.</li>
+      </ol>
+
+      <h2>What It Does &amp; Does Not Do / できること・できないこと</h2>
+      <ul>
+        <li><strong>Does:</strong> Proves Ed25519 key-holder authorship, timestamped provenance, and pixel tamper detection without central servers or blockchains.</li>
+        <li><strong>Does not:</strong> It is not copy-protection DRM, access control, or an AI-image detector.</li>
+      </ul>
+
+      <h2>Fallback &amp; Offline Resilience</h2>
+      <p>
+        New QR issuance syncs only lightweight encrypted proof metadata (a few KB) to free Nostr
+        relays. Legacy self-contained QR codes (Protocol v3) and portable proof files verify 100%
+        offline. Source code (MIT):
+        <a href="https://github.com/cert0handmade/hand-drawing-art-DRM-Toolkit">GitHub</a>.
+      </p>
+    </main>
+  </body>
+</html>

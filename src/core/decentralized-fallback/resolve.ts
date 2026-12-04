@@ -7,6 +7,7 @@
  */
 
 import { ONLINE_PROOF_BASE, onlineProofLookup, parseOnlineProofUrl } from '../nostr/onlineProof';
+import { fetchProofFromAtProto, parseAtProtoProofUri } from './atprotoProof';
 import {
   extractNostrEventIdFromProofUrl,
   fetchProofRecordFromIpfs,
@@ -18,7 +19,8 @@ export interface FallbackResolution {
   ok: boolean;
   proofBytes?: Uint8Array;
   cid?: string;
-  source?: 'local' | 'gateway';
+  atUri?: string;
+  source?: 'local' | 'gateway' | 'atproto';
   error?: string;
 }
 
@@ -80,8 +82,20 @@ export async function resolveNostrProofFallbackBytes(nostrEventId: string): Prom
   return resolveCid(cid);
 }
 
+/** Resolves an explicit `at://` URI or `?at=` query hint via AT Protocol public XRPC. */
+export async function resolveExplicitAtProtoProof(input: string): Promise<FallbackResolution | null> {
+  const parsed = parseAtProtoProofUri(input);
+  if (!parsed) return null;
+  const result = await fetchProofFromAtProto(parsed.uri, { pdsUrl: parsed.pdsUrl });
+  if (!result.ok || !result.proofBytes) {
+    return { ok: false, atUri: parsed.uri, error: result.error ?? 'AT Protocol fallback unavailable' };
+  }
+  return { ok: true, atUri: parsed.uri, proofBytes: result.proofBytes, source: 'atproto' };
+}
+
 /**
  * One entry point used by the verify screen:
+ * - explicit AT Protocol URI (`at://...` or `?at=`) is resolved via public XRPC;
  * - explicit CID input is resolved directly;
  * - `/N/<id>` uses the local CID index;
  * - `/p/#...` uses `?cid=` or the local lookup index.
@@ -89,6 +103,8 @@ export async function resolveNostrProofFallbackBytes(nostrEventId: string): Prom
 export async function resolveProofInputFallback(input: string): Promise<FallbackResolution | null> {
   const trimmed = typeof input === 'string' ? input.trim() : '';
   if (!trimmed) return null;
+  const explicitAtProto = await resolveExplicitAtProtoProof(trimmed);
+  if (explicitAtProto) return explicitAtProto;
   const explicit = await resolveExplicitIpfsProof(trimmed);
   if (explicit) return explicit;
   if (trimmed.startsWith(ONLINE_PROOF_BASE)) {

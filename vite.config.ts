@@ -69,7 +69,15 @@ export default defineConfig({
       },
       injectManifest: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,wasm,json}'],
-        globIgnores: ['og-card.png', 'og-image.png'],
+        globIgnores: [
+          'og-card.png',
+          'og-image.png',
+          'assets/others-bundle-*.js',
+          'assets/europeanAndArabic-*.js',
+          'assets/slavic-*.js',
+          'assets/eastAsia-*.js',
+          'assets/scanner.worker-*.js',
+        ],
       },
     }),
   ],
