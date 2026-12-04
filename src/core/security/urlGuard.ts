@@ -26,7 +26,6 @@ const TRUSTED_SNS_EXACT_HOSTS = new Set([
   'mstdn.jp',
   'mastodon.social',
   'pawoo.net',
-  'baraag.net',
   'pixiv.net',
   'skeb.jp',
   'fantia.jp',
@@ -46,12 +45,19 @@ const TRUSTED_SNS_EXACT_HOSTS = new Set([
   'artstation.com',
   'deviantart.com',
   'behance.net',
+  'artstreet.media',
+  'medibang.com',
+  'furaffinity.net',
+  'njump.me',
+  'snort.social',
+  'primal.net',
+  'tumblr.com',
+  'carrd.co',
   'cara.app',
   'vgen.co',
   'ko-fi.com',
   'patreon.com',
   'subscribestar.com',
-  'subscribestar.adult',
   'buymeacoffee.com',
   'gumroad.com',
   'boosty.to',
@@ -147,6 +153,82 @@ const SAFE_WEBSITE_TLDS = new Set([
   'nl',
   'se',
 ]);
+
+const BLOCKED_ADULT_HOSTS = new Set([
+  'pornhub.com',
+  'xvideos.com',
+  'xnxx.com',
+  'xhamster.com',
+  'redtube.com',
+  'youporn.com',
+  'spankbang.com',
+  'eporner.com',
+  'beeg.com',
+  'txxx.com',
+  'hanime.tv',
+  'nhentai.net',
+  'e-hentai.org',
+  'exhentai.org',
+  'fakku.net',
+  'hitomi.la',
+  'rule34.xxx',
+  'gelbooru.com',
+  'danbooru.donmai.us',
+  'e621.net',
+  'sankakucomplex.com',
+  'onlyfans.com',
+  'fansly.com',
+  'chaturbate.com',
+  'stripchat.com',
+  'cam4.com',
+  'bongacams.com',
+  'livejasmin.com',
+  'manyvids.com',
+  'kink.com',
+  'brazzers.com',
+  'realitykings.com',
+  'bangbros.com',
+  'naughtyamerica.com',
+  'adultfriendfinder.com',
+  'f95zone.to',
+  'javlibrary.com',
+  'javbus.com',
+  'missav.com',
+  '18comic.vip',
+  'hentaihaven.xxx',
+  'pururin.io',
+]);
+
+const ADULT_HOST_LABELS = new Set([
+  'porn',
+  'xxx',
+  'hentai',
+  'adult',
+  'r18',
+  'r-18',
+  'ero',
+  'eroge',
+  'nsfw',
+]);
+
+const ADULT_ROUTE =
+  /(?:^|\/)(?:porn|xxx|hentai|adult|r18|r-18|ero|eroge|nsfw)(?:\/|$)|[?&](?:adult|r18|r-18|nsfw)=(?:1|true|yes)/i;
+
+const SPAM_HOST_LABELS = new Set([
+  'casino',
+  'betting',
+  'forex',
+  'pharmacy',
+  'viagra',
+  'paydayloan',
+]);
+
+const COMMISSION_PROFILE_PATH =
+  /^\/(?:commissions?|commission-info|tos|terms|terms-of-service|about|profile|bio|link|links)(?:\/|$)/i;
+
+function hostMatchesDomain(host: string, domain: string): boolean {
+  return host === domain || host.endsWith(`.${domain}`);
+}
 
 const DANGEROUS_PATH_EXTENSIONS = [
   '.exe',
@@ -262,6 +344,47 @@ function validateBaseSafeHttpsUrl(raw: string): { url?: URL; error?: UrlValidati
     };
   }
 
+  const adultHost = [...BLOCKED_ADULT_HOSTS].find((domain) => hostMatchesDomain(host, domain));
+  if (adultHost) {
+    return {
+      error: {
+        ok: false,
+        reasonJa: `アダルトサイト (${host}) へのリンクは登録できません。`,
+        reasonEn: `Links to adult-content platforms (${host}) are not allowed.`,
+      },
+    };
+  }
+
+  if (host.split('.').some((label) => ADULT_HOST_LABELS.has(label))) {
+    return {
+      error: {
+        ok: false,
+        reasonJa: `アダルト関連のドメイン (${host}) は登録できません。`,
+        reasonEn: `Adult-related domains (${host}) are not allowed.`,
+      },
+    };
+  }
+
+  if (ADULT_ROUTE.test(`${parsed.pathname}${parsed.search}`)) {
+    return {
+      error: {
+        ok: false,
+        reasonJa: 'アダルト関連のパス・クエリを含むURLは登録できません。',
+        reasonEn: 'URLs with adult-content markers in the path or query are not allowed.',
+      },
+    };
+  }
+
+  if (host.split('.').some((label) => SPAM_HOST_LABELS.has(label))) {
+    return {
+      error: {
+        ok: false,
+        reasonJa: `スパム・ギャンブル関連のドメイン (${host}) は登録できません。`,
+        reasonEn: `Spam/gambling-related domains (${host}) are not allowed.`,
+      },
+    };
+  }
+
   const lowerPath = parsed.pathname.toLowerCase();
   if (DANGEROUS_PATH_EXTENSIONS.some((ext) => lowerPath.endsWith(ext))) {
     return {
@@ -317,6 +440,16 @@ export function validateTrustedWebsiteUrl(raw: string): UrlValidationResult {
       ok: false,
       reasonJa: `不審なドメイン拡張子 (.${tld}) のため登録できません。一般的な個人サイト・ポートフォリオ・公式サイトのURLを入力してください。`,
       reasonEn: `Untrusted TLD (.${tld}) is blocked. Please use a standard personal, portfolio, or official website URL.`,
+    };
+  }
+
+  if (COMMISSION_PROFILE_PATH.test(base.url.pathname)) {
+    return {
+      ok: false,
+      reasonJa:
+        'Commission規約・プロフィール・自己紹介ページは作品ギャラリーとして登録できません。作品一覧（/gallery, /works, /portfolio など）のURLを入力してください。',
+      reasonEn:
+        'Commission ToS, profile, or about pages cannot be used as a gallery. Use the works/gallery/portfolio URL instead.',
     };
   }
 

@@ -109,7 +109,6 @@ import {
   migrateLegacyCreatorProfileIfNeeded,
   saveAuthorProfile,
   setDefaultAuthorProfile,
-  trySanitizeProfileUrl,
   SNS_PLATFORM_PRESETS,
 } from '../core/profiles';
 import type { AuthorProfile, AuthorSnsLink, SnsPlatformId } from '../core/profiles';
@@ -139,6 +138,7 @@ import {
   verifySourceProjectFile,
 } from '../core/security/sourceProjectVerifier';
 import { getNativeProjectAcceptAttr } from '../core/parsers';
+import { validateTrustedSnsUrl, validateTrustedWebsiteUrl } from '../core/security/urlGuard';
 import { imageWorkerClient, type WorkerProgressStage } from '../core/workers/imageWorkerClient';
 import { useI18n } from '../i18n/context';
 
@@ -575,7 +575,8 @@ export function CreateCertificatePage() {
   const sanitizedSnsLinks = useMemo<CompactSnsLink[]>(() => {
     const out: CompactSnsLink[] = [];
     for (const l of snsLinks) {
-      const clean = trySanitizeProfileUrl(l.url);
+      const check = validateTrustedSnsUrl(l.url);
+      const clean = check.ok ? check.normalizedUrl : undefined;
       if (!clean) continue;
       out.push({
         url: clean,
@@ -590,7 +591,8 @@ export function CreateCertificatePage() {
   const sanitizedPortfolioLinks = useMemo<CreatorProfileLink[]>(() => {
     const out: CreatorProfileLink[] = [];
     for (const l of portfolioLinks) {
-      const clean = trySanitizeProfileUrl(l.url);
+      const check = validateTrustedWebsiteUrl(l.url);
+      const clean = check.ok ? check.normalizedUrl : undefined;
       if (!clean) continue;
       out.push({
         url: clean,
@@ -630,7 +632,14 @@ export function CreateCertificatePage() {
     return manualItems;
   }, [detailsDraft.evidenceItems, sourceProjectProof]);
 
-  const cleanWebsite = useMemo(() => trySanitizeProfileUrl(website), [website]);
+  const websiteCheck = useMemo(
+    () => (website.trim() ? validateTrustedWebsiteUrl(website) : null),
+    [website],
+  );
+  const cleanWebsite = useMemo(
+    () => (websiteCheck?.ok ? websiteCheck.normalizedUrl : undefined),
+    [websiteCheck],
+  );
   const cleanDescription = useMemo(
     () => description.trim() || publicNote.trim() || undefined,
     [description, publicNote],
@@ -2334,6 +2343,11 @@ export function CreateCertificatePage() {
                         data-testid="create-profile-website-input"
                         className="ga-input w-full rounded-xl px-3 py-2.5 text-sm min-h-[44px]"
                       />
+                      {websiteCheck && !websiteCheck.ok && (
+                        <p className="mt-1 text-xs text-red-400" role="alert">
+                          {locale === 'ja' ? websiteCheck.reasonJa : websiteCheck.reasonEn}
+                        </p>
+                      )}
                     </div>
 
                     <div>
