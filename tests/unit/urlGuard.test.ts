@@ -5,13 +5,16 @@ import {
   validateTrustedWebsiteUrl,
 } from '../../src/core/security/urlGuard';
 
-describe('validateTrustedWebsiteUrl', () => {
-  it('accepts ordinary portfolio and gallery URLs', () => {
+describe('harmful-URL deny policy', () => {
+  it('accepts ordinary websites, portfolios and profile pages', () => {
     for (const url of [
       'https://artist.example.com/',
       'https://artist.example.com/gallery',
       'https://artist.example.com/works/123',
       'https://artist.example.com/portfolio',
+      'https://artist.example.com/about',
+      'https://artist.example.com/commissions',
+      'https://new-artist.example.net/',
     ]) {
       expect(validateTrustedWebsiteUrl(url).ok, url).toBe(true);
     }
@@ -24,23 +27,23 @@ describe('validateTrustedWebsiteUrl', () => {
     expect(validateTrustedWebsiteUrl('https://bit.ly/abc').ok).toBe(false);
   });
 
-  it('rejects adult and spam URLs', () => {
+  it('rejects adult, spam and piracy URLs', () => {
     expect(validateTrustedWebsiteUrl('https://onlyfans.com/artist').ok).toBe(false);
     expect(validateTrustedWebsiteUrl('https://artist.example.com/works/adult').ok).toBe(false);
     expect(validateTrustedWebsiteUrl('https://artist.example.com/gallery?r18=1').ok).toBe(false);
-    expect(validateTrustedWebsiteUrl('https://casino.example/').ok).toBe(false);
+    expect(validateTrustedWebsiteUrl('https://casino.example.com/').ok).toBe(false);
+    expect(validateTrustedWebsiteUrl('https://mega.nz/file/abc').ok).toBe(false);
+    expect(validateTrustedWebsiteUrl('https://mediafire.com/file/abc').ok).toBe(false);
   });
 
-  it('rejects commission ToS and profile pages as gallery URLs', () => {
-    expect(validateTrustedWebsiteUrl('https://artist.example.com/commissions').ok).toBe(false);
-    expect(validateTrustedWebsiteUrl('https://artist.example.com/terms-of-service').ok).toBe(false);
-    expect(validateTrustedWebsiteUrl('https://artist.example.com/about').ok).toBe(false);
-    expect(validateTrustedWebsiteUrl('https://artist.example.com/profile').ok).toBe(false);
+  it('rejects executable and archive links', () => {
+    expect(validateTrustedWebsiteUrl('https://artist.example.com/setup.exe').ok).toBe(false);
+    expect(validateTrustedWebsiteUrl('https://artist.example.com/archive.zip').ok).toBe(false);
   });
 });
 
-describe('validateTrustedSnsUrl', () => {
-  it('accepts hand-drawn commerce and Japanese illustrator platforms', () => {
+describe('SNS links use the same harmful-URL policy', () => {
+  it('accepts hand-drawn commerce and ordinary sites', () => {
     const urls = [
       'https://dlsite.com/maniax/',
       'https://www.fantia.jp/artist',
@@ -51,15 +54,16 @@ describe('validateTrustedSnsUrl', () => {
       'https://pixiv.net/users/1',
       'https://x.com/artist',
       'https://misskey.io/@artist',
+      'https://random-artist.example.com/',
     ];
     for (const url of urls) {
       expect(validateTrustedSnsUrl(url).ok, url).toBe(true);
     }
   });
 
-  it('rejects live-action adult and non-trusted hosts', () => {
+  it('still rejects adult and harmful hosts', () => {
     expect(validateTrustedSnsUrl('https://onlyfans.com/artist').ok).toBe(false);
     expect(validateTrustedSnsUrl('https://subscribestar.adult/artist').ok).toBe(false);
-    expect(validateTrustedSnsUrl('https://random.example/artist').ok).toBe(false);
+    expect(validateTrustedSnsUrl('https://mega.nz/file/abc').ok).toBe(false);
   });
 });

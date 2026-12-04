@@ -1,98 +1,22 @@
 /**
- * Local-first URL safety & trust guard for creator websites and SNS links.
+ * URL safety guard for creator websites and SNS links.
  *
- * Enforces:
- * - Strict HTTPS only (blocks javascript:, data:, http:, file:, etc.)
- * - No raw IP addresses, localhost, embedded credentials, or Punycode homographs (xn--)
- * - No URL shorteners / open redirectors that hide destinations
- * - No direct executable / archive dropper URLs (.exe, .msi, .apk, .zip, .sh, etc.)
- * - Strict allowlist of trusted creator SNS / art platforms for SNS links
- * - Safe TLD & domain policy for personal / artist / official websites
+ * Policy (simplified): accept any ordinary https:// URL unless it is
+ * demonstrably harmful.
+ *
+ * Blocked:
+ * - non-HTTPS, raw IPs, localhost, embedded credentials, punycode homographs
+ * - URL shorteners that hide the destination
+ * - piracy / cyberlocker hosts and warez-style labels
+ * - adult-content platforms, adult host labels and adult path/query markers
+ * - gambling / spam host labels
+ * - direct executable / archive dropper URLs
+ * - non-default ports, malformed DNS names, oversized URLs
+ *
+ * Everything else — personal sites, portfolios, commission pages, profile
+ * pages, Japanese hand-drawn commerce platforms — is allowed. This is a
+ * deny-list, not a whitelist, by design.
  */
-
-const TRUSTED_SNS_EXACT_HOSTS = new Set([
-  'x.com',
-  'twitter.com',
-  'bsky.app',
-  'misskey.io',
-  'misskey.design',
-  'misskey.art',
-  'misskey.cloud',
-  'misskey.systems',
-  'misskey.niri.la',
-  'nijimiss.moe',
-  'sushi.ski',
-  'fedibird.com',
-  'mstdn.jp',
-  'mastodon.social',
-  'pawoo.net',
-  'pixiv.net',
-  'skeb.jp',
-  'fantia.jp',
-  'ci-en.net',
-  'dlsite.com',
-  'foriio.com',
-  'xfolio.jp',
-  'potofu.me',
-  'lit.link',
-  'profcard.info',
-  'linktr.ee',
-  'instagram.com',
-  'threads.net',
-  'youtube.com',
-  'twitch.tv',
-  'nicovideo.jp',
-  'artstation.com',
-  'deviantart.com',
-  'behance.net',
-  'artstreet.media',
-  'medibang.com',
-  'furaffinity.net',
-  'njump.me',
-  'snort.social',
-  'primal.net',
-  'tumblr.com',
-  'carrd.co',
-  'cara.app',
-  'vgen.co',
-  'ko-fi.com',
-  'patreon.com',
-  'subscribestar.com',
-  'buymeacoffee.com',
-  'gumroad.com',
-  'boosty.to',
-  'liberapay.com',
-  'throne.com',
-  'artistree.io',
-  'commiss.io',
-  'ofuse.me',
-  'doneru.jp',
-  'skima.jp',
-  'coconala.com',
-  'tsunagu.cloud',
-  'suzuri.jp',
-  'nizima.com',
-  'fanbox.cc',
-  'booth.pm',
-  'github.com',
-  'note.com',
-  'pixiv.me',
-  'poipiku.com',
-  'privatter.net',
-  'marshmallow-qa.com',
-  'wavebox.me',
-]);
-
-const TRUSTED_SNS_SUFFIXES = [
-  '.fanbox.cc',
-  '.booth.pm',
-  '.carrd.co',
-  '.tumblr.com',
-  '.artstation.com',
-  '.deviantart.com',
-  '.pixiv.net',
-  '.bsky.social',
-];
 
 const BLOCKED_SHORTENER_HOSTS = new Set([
   'bit.ly',
@@ -117,41 +41,49 @@ const BLOCKED_SHORTENER_HOSTS = new Set([
   'x.gd',
 ]);
 
-const SAFE_WEBSITE_TLDS = new Set([
-  'com',
-  'net',
-  'org',
-  'jp',
-  'dev',
-  'art',
-  'studio',
-  'design',
-  'io',
-  'me',
-  'co',
-  'info',
-  'moe',
-  'cc',
-  'tv',
-  'gallery',
-  'works',
-  'page',
-  'app',
-  'site',
-  'link',
-  'pm',
-  'uk',
-  'de',
-  'fr',
-  'ca',
-  'au',
-  'kr',
-  'tw',
-  'eu',
-  'us',
-  'ch',
-  'nl',
-  'se',
+const BLOCKED_PIRACY_HOSTS = new Set([
+  'mega.nz',
+  'mega.co.nz',
+  'rapidgator.net',
+  'uploaded.net',
+  'nitroflare.com',
+  'katfile.com',
+  'mexashare.com',
+  'fikper.com',
+  'ddownload.com',
+  'turbobit.net',
+  'hitfile.net',
+  'uploadgig.com',
+  '1fichier.com',
+  'mediafire.com',
+  '4shared.com',
+  'zippyshare.com',
+  'anonfiles.com',
+  'bayfiles.com',
+  'gofile.io',
+  'pixeldrain.com',
+  'terabox.com',
+  'doodstream.com',
+  'streamtape.com',
+  'voe.sx',
+  'mixdrop.co',
+  'upstream.to',
+  'filemoon.sx',
+  'mp4upload.com',
+  'nyaa.si',
+  '1337x.to',
+  'rarbg.to',
+  'thepiratebay.org',
+]);
+
+const PIRACY_HOST_LABELS = new Set([
+  'warez',
+  'torrent',
+  'crack',
+  'keygen',
+  'nulled',
+  'pirate',
+  'piracy',
 ]);
 
 const BLOCKED_ADULT_HOSTS = new Set([
@@ -223,13 +155,6 @@ const SPAM_HOST_LABELS = new Set([
   'paydayloan',
 ]);
 
-const COMMISSION_PROFILE_PATH =
-  /^\/(?:commissions?|commission-info|tos|terms|terms-of-service|about|profile|bio|link|links)(?:\/|$)/i;
-
-function hostMatchesDomain(host: string, domain: string): boolean {
-  return host === domain || host.endsWith(`.${domain}`);
-}
-
 const DANGEROUS_PATH_EXTENSIONS = [
   '.exe',
   '.msi',
@@ -254,6 +179,8 @@ const DANGEROUS_PATH_EXTENSIONS = [
   '.hta',
 ];
 
+const MAX_URL_LENGTH = 2048;
+
 export interface UrlValidationResult {
   ok: boolean;
   normalizedUrl?: string;
@@ -262,7 +189,11 @@ export interface UrlValidationResult {
 }
 
 function normalizeHostname(hostname: string): string {
-  return hostname.toLowerCase().replace(/^www\./, '');
+  return hostname.toLowerCase().replace(/\.+$/, '');
+}
+
+function hostMatchesDomain(host: string, domain: string): boolean {
+  return host === domain || host.endsWith(`.${domain}`);
 }
 
 function isIpOrLocalHost(hostname: string): boolean {
@@ -278,180 +209,152 @@ function isIpOrLocalHost(hostname: string): boolean {
   return false;
 }
 
+function isValidDnsHost(host: string): boolean {
+  if (!host.includes('.') || host.length > 253) return false;
+  const labels = host.split('.');
+  if (labels.length < 2) return false;
+  for (const label of labels) {
+    if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label)) return false;
+  }
+  // A TLD is never all-numeric; this also rejects decimal/hex IP forms.
+  return /^[a-z]{2,63}$/.test(labels[labels.length - 1]);
+}
+
+function reject(reasonJa: string, reasonEn: string): { error: UrlValidationResult } {
+  return { error: { ok: false, reasonJa, reasonEn } };
+}
+
 function validateBaseSafeHttpsUrl(raw: string): { url?: URL; error?: UrlValidationResult } {
   const trimmed = raw.trim();
+  if (!trimmed) {
+    return reject('URLを入力してください。', 'Please enter a URL.');
+  }
+  if (trimmed.length > MAX_URL_LENGTH) {
+    return reject('URLが長すぎます。', 'URL is too long.');
+  }
+
   let parsed: URL;
   try {
     parsed = new URL(trimmed);
   } catch {
-    return {
-      error: {
-        ok: false,
-        reasonJa: `URLの形式が正しくありません: ${trimmed}`,
-        reasonEn: `Invalid URL format: ${trimmed}`,
-      },
-    };
+    return reject(`URLの形式が正しくありません: ${trimmed}`, `Invalid URL format: ${trimmed}`);
   }
 
   if (parsed.protocol !== 'https:') {
-    return {
-      error: {
-        ok: false,
-        reasonJa: `安全のため https:// で始まるURLのみ登録できます: ${trimmed}`,
-        reasonEn: `Only https:// URLs are allowed for security: ${trimmed}`,
-      },
-    };
+    return reject(
+      `安全のため https:// で始まるURLのみ登録できます: ${trimmed}`,
+      `Only https:// URLs are allowed for security: ${trimmed}`,
+    );
   }
 
   if (parsed.username || parsed.password) {
-    return {
-      error: {
-        ok: false,
-        reasonJa: `認証情報を含む不審なURLは登録できません: ${trimmed}`,
-        reasonEn: `URLs containing embedded credentials are blocked: ${trimmed}`,
-      },
-    };
+    return reject(
+      `認証情報を含む不審なURLは登録できません: ${trimmed}`,
+      `URLs containing embedded credentials are blocked: ${trimmed}`,
+    );
+  }
+
+  if (parsed.port && parsed.port !== '443') {
+    return reject(
+      `HTTPSの標準ポート以外は登録できません: ${trimmed}`,
+      `Non-default HTTPS ports are not allowed: ${trimmed}`,
+    );
   }
 
   const host = normalizeHostname(parsed.hostname);
-  if (!host || !host.includes('.') || isIpOrLocalHost(host)) {
-    return {
-      error: {
-        ok: false,
-        reasonJa: `IPアドレスやローカルURLは登録できません: ${trimmed}`,
-        reasonEn: `IP addresses and local URLs are not allowed: ${trimmed}`,
-      },
-    };
+  if (!host || isIpOrLocalHost(host)) {
+    return reject(
+      `IPアドレスやローカルURLは登録できません: ${trimmed}`,
+      `IP addresses and local URLs are not allowed: ${trimmed}`,
+    );
+  }
+
+  if (!isValidDnsHost(host)) {
+    return reject(
+      `ホスト名が不正です: ${trimmed}`,
+      `Hostname is not a valid public DNS name: ${trimmed}`,
+    );
   }
 
   if (host.split('.').some((label) => label.startsWith('xn--'))) {
-    return {
-      error: {
-        ok: false,
-        reasonJa: `なりすまし防止のためPunycodeドメインは登録できません: ${trimmed}`,
-        reasonEn: `Punycode/IDN homograph domains are blocked: ${trimmed}`,
-      },
-    };
+    return reject(
+      `なりすまし防止のためPunycodeドメインは登録できません: ${trimmed}`,
+      `Punycode/IDN homograph domains are blocked: ${trimmed}`,
+    );
   }
 
   if (BLOCKED_SHORTENER_HOSTS.has(host)) {
-    return {
-      error: {
-        ok: false,
-        reasonJa: `短縮URL (${host}) はマルウェア誘導防止のため登録できません。直接のURLを入力してください。`,
-        reasonEn: `URL shorteners (${host}) are blocked to prevent hidden redirects. Use the direct URL.`,
-      },
-    };
+    return reject(
+      `短縮URL (${host}) はマルウェア誘導防止のため登録できません。直接のURLを入力してください。`,
+      `URL shorteners (${host}) are blocked to prevent hidden redirects. Use the direct URL.`,
+    );
+  }
+
+  const piracyHost = [...BLOCKED_PIRACY_HOSTS].find((domain) => hostMatchesDomain(host, domain));
+  if (piracyHost || host.split('.').some((label) => PIRACY_HOST_LABELS.has(label))) {
+    return reject(
+      `海賊版・ファイル共有系のサイト (${host}) は登録できません。`,
+      `Piracy/file-sharing hosts (${host}) are not allowed.`,
+    );
   }
 
   const adultHost = [...BLOCKED_ADULT_HOSTS].find((domain) => hostMatchesDomain(host, domain));
   if (adultHost) {
-    return {
-      error: {
-        ok: false,
-        reasonJa: `アダルトサイト (${host}) へのリンクは登録できません。`,
-        reasonEn: `Links to adult-content platforms (${host}) are not allowed.`,
-      },
-    };
+    return reject(
+      `アダルトサイト (${host}) へのリンクは登録できません。`,
+      `Links to adult-content platforms (${host}) are not allowed.`,
+    );
   }
 
   if (host.split('.').some((label) => ADULT_HOST_LABELS.has(label))) {
-    return {
-      error: {
-        ok: false,
-        reasonJa: `アダルト関連のドメイン (${host}) は登録できません。`,
-        reasonEn: `Adult-related domains (${host}) are not allowed.`,
-      },
-    };
+    return reject(
+      `アダルト関連のドメイン (${host}) は登録できません。`,
+      `Adult-related domains (${host}) are not allowed.`,
+    );
   }
 
   if (ADULT_ROUTE.test(`${parsed.pathname}${parsed.search}`)) {
-    return {
-      error: {
-        ok: false,
-        reasonJa: 'アダルト関連のパス・クエリを含むURLは登録できません。',
-        reasonEn: 'URLs with adult-content markers in the path or query are not allowed.',
-      },
-    };
+    return reject(
+      'アダルト関連のパス・クエリを含むURLは登録できません。',
+      'URLs with adult-content markers in the path or query are not allowed.',
+    );
   }
 
   if (host.split('.').some((label) => SPAM_HOST_LABELS.has(label))) {
-    return {
-      error: {
-        ok: false,
-        reasonJa: `スパム・ギャンブル関連のドメイン (${host}) は登録できません。`,
-        reasonEn: `Spam/gambling-related domains (${host}) are not allowed.`,
-      },
-    };
+    return reject(
+      `スパム・ギャンブル関連のドメイン (${host}) は登録できません。`,
+      `Spam/gambling-related domains (${host}) are not allowed.`,
+    );
   }
 
   const lowerPath = parsed.pathname.toLowerCase();
   if (DANGEROUS_PATH_EXTENSIONS.some((ext) => lowerPath.endsWith(ext))) {
-    return {
-      error: {
-        ok: false,
-        reasonJa: `実行ファイルや圧縮ファイルへの直接リンクは登録できません: ${trimmed}`,
-        reasonEn: `Direct links to executables or archives are blocked: ${trimmed}`,
-      },
-    };
+    return reject(
+      `実行ファイルや圧縮ファイルへの直接リンクは登録できません: ${trimmed}`,
+      `Direct links to executables or archives are blocked: ${trimmed}`,
+    );
   }
 
+  parsed.hostname = host;
   return { url: parsed };
 }
 
+/**
+ * Retained name for callers that add SNS links. The policy is now the same
+ * for every URL: allow it unless it is harmful.
+ */
 export function validateTrustedSnsUrl(raw: string): UrlValidationResult {
   const base = validateBaseSafeHttpsUrl(raw);
-  if (base.error || !base.url) {
-    return base.error!;
-  }
-
-  const host = normalizeHostname(base.url.hostname);
-  const parts = host.split('.');
-  const tld = parts[parts.length - 1] ?? '';
-  const isFediverseProfilePath = /^\/(@[^/]+|users\/[^/]+)(\/.*)?$/i.test(base.url.pathname);
-  const isAllowed =
-    TRUSTED_SNS_EXACT_HOSTS.has(host) ||
-    TRUSTED_SNS_SUFFIXES.some((suffix) => host.endsWith(suffix)) ||
-    (SAFE_WEBSITE_TLDS.has(tld) && isFediverseProfilePath);
-
-  if (!isAllowed) {
-    return {
-      ok: false,
-      reasonJa: `SNSリンクは信頼済みプラットフォーム（X / Bluesky / Misskey / Mastodon 等の自鯖 /@ユーザー名 / Pixiv / Skeb / Booth / Instagram / YouTube 等）のみ登録できます: ${host}`,
-      reasonEn: `SNS links must be on a trusted creator platform or a Fediverse profile (/@username) on a standard HTTPS domain: ${host}`,
-    };
-  }
-
+  if (base.error || !base.url) return base.error!;
   return { ok: true, normalizedUrl: base.url.toString() };
 }
 
+/**
+ * Retained name for callers that add personal websites / portfolio links.
+ * Any safe, non-harmful https URL is accepted.
+ */
 export function validateTrustedWebsiteUrl(raw: string): UrlValidationResult {
   const base = validateBaseSafeHttpsUrl(raw);
-  if (base.error || !base.url) {
-    return base.error!;
-  }
-
-  const host = normalizeHostname(base.url.hostname);
-  const parts = host.split('.');
-  const tld = parts[parts.length - 1] ?? '';
-
-  if (!SAFE_WEBSITE_TLDS.has(tld)) {
-    return {
-      ok: false,
-      reasonJa: `不審なドメイン拡張子 (.${tld}) のため登録できません。一般的な個人サイト・ポートフォリオ・公式サイトのURLを入力してください。`,
-      reasonEn: `Untrusted TLD (.${tld}) is blocked. Please use a standard personal, portfolio, or official website URL.`,
-    };
-  }
-
-  if (COMMISSION_PROFILE_PATH.test(base.url.pathname)) {
-    return {
-      ok: false,
-      reasonJa:
-        'Commission規約・プロフィール・自己紹介ページは作品ギャラリーとして登録できません。作品一覧（/gallery, /works, /portfolio など）のURLを入力してください。',
-      reasonEn:
-        'Commission ToS, profile, or about pages cannot be used as a gallery. Use the works/gallery/portfolio URL instead.',
-    };
-  }
-
+  if (base.error || !base.url) return base.error!;
   return { ok: true, normalizedUrl: base.url.toString() };
 }
