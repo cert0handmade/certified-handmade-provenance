@@ -10,10 +10,10 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; img-src 'self' blob: data:; font-src 'self'; connect-src 'self' blob: wss: https:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
     />
-    <title>Certified Handmade — Cryptographic Artwork Provenance &amp; Offline QR Certificates | 手描きDRM</title>
+    <title>Certified Handmade — Cryptographic Artwork Provenance &amp; QR Certificates | 手描き証明・手描きDRM</title>
     <meta
       name="description"
-      content="Open-source, 100% local-first & standalone Cryptographic Artwork Provenance toolkit for hand-drawing artists (手描きDRM). Sign lossless PNG artwork with Ed25519 signatures, SHA-256 tamper detection & AES-256-GCM key backups, and verify offline without servers or copy-protection lock-in."
+      content="Open-source, 100% local-first Cryptographic Artwork Provenance toolkit for hand-drawing artists (手描き証明・手描きDRM). Sign lossless PNG artwork locally with Ed25519 signatures, SHA-256 tamper detection & AES-256-GCM key backups—zero logins, zero image uploads, no copy-protection lock-in."
     />
     <meta
       name="keywords"
@@ -36,11 +36,11 @@
     <meta property="og:locale:alternate" content="ko_KR" />
     <meta
       property="og:title"
-      content="Certified Handmade — Cryptographic Artwork Provenance &amp; Offline QR Certificates"
+      content="Certified Handmade — Cryptographic Artwork Provenance &amp; QR Certificates | 手描き証明"
     />
     <meta
       property="og:description"
-      content="Your art. Your proof. Always free, no sign-up, and no image uploads. Local-first artwork provenance, .psd/.clip layer verification, and offline QR certificates."
+      content="Your art. Your proof. Always free, no sign-up, and no image uploads. Local-first artwork provenance, .psd/.clip layer verification, and cryptographic QR certificates."
     />
     <meta property="og:url" content="https://www.certified-handmade.com/" />
     <meta property="og:image" content="https://www.certified-handmade.com/og-image.png" />
@@ -48,18 +48,18 @@
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="Certified Handmade — Cryptographic Artwork Provenance &amp; Offline QR Certificates"
+      content="Certified Handmade — Cryptographic Artwork Provenance &amp; QR Certificates"
     />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@cert_handmade" />
     <meta name="twitter:creator" content="@cert_handmade" />
     <meta
       name="twitter:title"
-      content="Certified Handmade — Cryptographic Artwork Provenance &amp; Offline QR Certificates"
+      content="Certified Handmade — Cryptographic Artwork Provenance &amp; QR Certificates | 手描き証明"
     />
     <meta
       name="twitter:description"
-      content="100% local, standalone open-source Cryptographic Artwork Provenance toolkit. Always free, no sign-up, no image uploads."
+      content="100% local-first open-source Cryptographic Artwork Provenance toolkit. Always free, no sign-up, no image uploads."
     />
     <meta name="twitter:image" content="https://www.certified-handmade.com/og-image.png" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -241,8 +241,8 @@
               {
                 "@type": "HowToStep",
                 "position": 3,
-                "name": "Save Certified PNG with Offline QR Proof",
-                "text": "Download your lossless PNG with an embedded verification QR code that anyone can verify offline."
+                "name": "Save Certified PNG with Verifiable QR Proof",
+                "text": "Publish the encrypted proof record to free Nostr relays (no artwork pixels or private keys are sent) and download your lossless PNG with an embedded verification QR code."
               }
             ]
           }
@@ -254,10 +254,21 @@
     <div id="root"></div>
     <noscript>
       <main style="max-width:56rem;margin:0 auto;padding:2rem 1.25rem;font-family:system-ui,-apple-system,sans-serif;line-height:1.6;">
-        <h1>Certified Handmade — Cryptographic Artwork Provenance &amp; Offline QR Certificates</h1>
-        <p>Your art. Your proof.</p>
-        <p>Open-source, 100% local-first &amp; standalone artwork provenance toolkit for illustrators and artists. Sign lossless PNG illustrations locally with zero logins and zero server uploads.</p>
-        <p>Optional Google Drive App-Private Vault (<code>https://www.googleapis.com/auth/drive.appdata</code>): Only if you explicitly connect Google Drive in Storage, Certified Handmade stores client-side AES-256-GCM encrypted records inside your hidden appDataFolder—never touching visible Drive files or uploading original artwork images.</p>
+        <h1>Certified Handmade — Cryptographic Artwork Provenance &amp; QR Certificates | 手描き証明・手描きDRM</h1>
+        <p><strong>Your art. Your proof.</strong></p>
+        <p>Open-source, 100% local-first artwork provenance toolkit for illustrators and artists. Sign lossless PNG illustrations locally with Ed25519—zero logins and zero image uploads. New QR issuance syncs only lightweight encrypted proof metadata to free Nostr relays, while legacy self-contained QR codes and portable proof files continue to verify offline.</p>
+        <h2>3 Steps to Certify Artwork / 3ステップで手描き証明</h2>
+        <ol>
+          <li>Select your multi-layer working file (<code>.psd</code>, <code>.clip</code>, <code>.procreate</code>, <code>.kra</code>, <code>.sai2</code>) locally in your browser.</li>
+          <li>Sign the canonical SHA-256 pixel hash locally with your Ed25519 key (working files are discarded immediately in memory).</li>
+          <li>Save your lossless PNG with an embedded verification QR code.</li>
+        </ol>
+        <h2>What It Does &amp; Does Not Do / できること・できないこと</h2>
+        <ul>
+          <li><strong>Does:</strong> Cryptographically proves key-holder authorship, timestamped provenance, and pixel tamper detection without central servers or blockchains.</li>
+          <li><strong>Does not:</strong> It is not copy-protection DRM, access control, or an AI-image detector.</li>
+        </ul>
+        <p>Optional Google Drive App-Private Vault (<code>https://www.googleapis.com/auth/drive.appdata</code>): Only if you explicitly connect Google Drive in Storage, Certified Handmade stores client-side AES-256-GCM encrypted records inside your hidden appDataFolder—never touching visible Drive files or uploading original working files.</p>
         <nav aria-label="Primary pages">
           <a href="/create">Certify Artwork</a> ·
           <a href="/verify">Verify Artwork</a> ·
