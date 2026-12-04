@@ -1,18 +1,19 @@
-import { parsePublicKeyExchangeInput } from '@yomiplush/chm-exchange/core';
-import {
-  computePublicKeyFingerprint,
-  generateEd25519KeyMaterial,
-  importNonExtractablePrivateKey,
-  signWithCryptoKey,
-  signWithSeed,
-  supportsWebCryptoEd25519,
-} from '../crypto/ed25519';
-import { decryptKeyBackup, encryptKeyBackup } from '../crypto/keyBackup';
 import type { EncryptedKeyBackup } from '../crypto/keyBackup';
-import { base64UrlEncode } from '../crypto/sha256';
-import { verifyKeyNoticeInput } from '../manifest/keyNotice';
 import type { KeyNoticeReason, KeyNoticeType, VerifiedKeyNoticeResult } from '../manifest/keyNotice';
 import type { CreatorProfileLink } from '../manifest/types';
+
+type KeyStoreRuntime = typeof import('./keyStoreRuntime');
+
+let keyStoreRuntimePromise: Promise<KeyStoreRuntime> | null = null;
+
+// Key generation, backup encryption and exchange parsing live in a separate
+// chunk. They are only needed once the user creates, restores or signs with a
+// key, so loading them lazily keeps the initial bundle free of the crypto
+// primitives while every exported signature stays unchanged.
+function loadKeyStoreRuntime(): Promise<KeyStoreRuntime> {
+  keyStoreRuntimePromise ??= import('./keyStoreRuntime');
+  return keyStoreRuntimePromise;
+}
 
 export const CHM_DB_NAME = 'certified-handmade-store';
 export const CHM_DB_VERSION = 7;
@@ -280,6 +281,8 @@ export async function createAuthorKey(params: {
   backupPassphrase?: string;
 }): Promise<{ record: AuthorKeyRecord; encryptedBackup?: EncryptedKeyBackup }> {
   const label = params.label.trim().slice(0, 64) || 'My Artist Key';
+  const { generateEd25519KeyMaterial, encryptKeyBackup, computePublicKeyFingerprint, base64UrlEncode } =
+    await loadKeyStoreRuntime();
   const material = await generateEd25519KeyMaterial();
 
   try {
@@ -433,6 +436,14 @@ export async function restoreAuthorKeyFromBackup(
   rawBackup: unknown,
   passphrase: string,
 ): Promise<AuthorKeyRecord> {
+  const {
+    decryptKeyBackup,
+    supportsWebCryptoEd25519,
+    importNonExtractablePrivateKey,
+    encryptKeyBackup,
+    computePublicKeyFingerprint,
+    base64UrlEncode,
+  } = await loadKeyStoreRuntime();
   const decrypted = await decryptKeyBackup(rawBackup, passphrase);
   try {
     const canWebCrypto = await supportsWebCryptoEd25519();
@@ -495,6 +506,7 @@ export async function signWithAuthorKey(
   message: Uint8Array,
   passphraseIfEncrypted?: string,
 ): Promise<Uint8Array> {
+  const { signWithCryptoKey, decryptKeyBackup, signWithSeed } = await loadKeyStoreRuntime();
   if (record.storageMode === 'webcrypto-non-extractable' && record.webCryptoPrivateKey) {
     return signWithCryptoKey(record.webCryptoPrivateKey, message);
   }
@@ -542,6 +554,7 @@ export async function listTrustedKeys(): Promise<TrustedKeyRecord[]> {
 export async function findTrustedKeyByPublicKey(
   publicKey32: Uint8Array,
 ): Promise<TrustedKeyRecord | undefined> {
+  const { base64UrlEncode } = await loadKeyStoreRuntime();
   const b64 = base64UrlEncode(publicKey32);
   try {
     return await withChmStore<TrustedKeyRecord | undefined>(STORE_TRUSTED_KEYS, 'readonly', (s) =>
@@ -558,6 +571,7 @@ export async function addTrustedKey(params: {
   note?: string;
   verificationState?: TrustedKeyVerificationState;
 }): Promise<TrustedKeyRecord> {
+  const { parsePublicKeyExchangeInput } = await loadKeyStoreRuntime();
   const imported = parsePublicKeyExchangeInput(params.publicKeyInput);
   const resolvedLabel = params.label.trim() || imported.displayName || 'Trusted Artist';
   const nowIso = new Date().toISOString();
@@ -605,6 +619,7 @@ export async function saveVerifiedKeyNotice(rawInput: string): Promise<{
   record: StoredKeyNoticeRecord;
   verified: VerifiedKeyNoticeResult;
 }> {
+  const { verifyKeyNoticeInput } = await import('../manifest/keyNotice');
   const verified = await verifyKeyNoticeInput(rawInput);
   if (!verified.valid) {
     throw new Error(verified.errors.join(' '));
@@ -642,6 +657,7 @@ export async function listKeyNotices(): Promise<StoredKeyNoticeRecord[]> {
 export async function findKeyNoticesByPublicKey(
   publicKey32: Uint8Array,
 ): Promise<StoredKeyNoticeRecord[]> {
+  const { base64UrlEncode } = await loadKeyStoreRuntime();
   const b64 = base64UrlEncode(publicKey32);
   const all = await listKeyNotices();
   return all.filter((n) => n.subjectPublicKeyBase64Url === b64);

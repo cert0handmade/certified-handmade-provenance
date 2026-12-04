@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   Archive,
@@ -27,10 +27,15 @@ import { useAccessibleModal } from '../hooks/useAccessibleModal';
 import { LOCALE_OPTIONS, useI18n } from '../i18n/context';
 import type { Locale } from '../i18n/context';
 import { useAppPreferences } from './useAppPreferences';
-import { ContactDialog } from './contact/ContactDialog';
 import { OfficialSocialLinks } from './OfficialLinks';
 import { ModeToggle } from './ui/ModeToggle';
 import { ThemeToggle } from './ui/ThemeToggle';
+
+// The contact form (and its Formspree helpers) is only needed once the user
+// opens it, so it is split out of the layout's initial bundle.
+const ContactDialog = lazy(() =>
+  import('./contact/ContactDialog').then((m) => ({ default: m.ContactDialog })),
+);
 
 interface LayoutProps {
   offlineReady: boolean;
@@ -58,6 +63,7 @@ export function Layout({
   const [authorKeys, setAuthorKeys] = useState<AuthorKeyRecord[]>([]);
   const [changelogOpen, setChangelogOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
+  const [contactMounted, setContactMounted] = useState(false);
   const [routeAnnouncement, setRouteAnnouncement] = useState('');
   const mainRef = useRef<HTMLElement | null>(null);
   const prevPathnameRef = useRef<string>(location.pathname);
@@ -448,7 +454,10 @@ export function Layout({
                 </a>
                 <button
                   type="button"
-                  onClick={() => setContactOpen(true)}
+                  onClick={() => {
+                    setContactMounted(true);
+                    setContactOpen(true);
+                  }}
                   data-testid="footer-contact-btn"
                   aria-label={t.contact.navLabel}
                   aria-haspopup="dialog"
@@ -568,7 +577,11 @@ export function Layout({
         </div>
       </footer>
 
-      <ContactDialog open={contactOpen} onClose={() => setContactOpen(false)} />
+      {contactMounted && (
+        <Suspense fallback={null}>
+          <ContactDialog open={contactOpen} onClose={() => setContactOpen(false)} />
+        </Suspense>
+      )}
 
       {changelogOpen && (
         <div

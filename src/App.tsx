@@ -8,7 +8,6 @@ import { PreferencesProvider } from './components/PreferencesContext';
 import { Ps3WaveBackground } from './components/Ps3WaveBackground';
 import { SeoHead } from './components/SeoHead';
 import { SiteUpdateBanner } from './components/SiteUpdateBanner';
-import { InteractiveTutorialModal } from './components/tutorial/InteractiveTutorialModal';
 import { markInteractiveTutorialSeen } from './core/preferences/tutorialState';
 import { resetPwaAndReload } from './core/pwa';
 import {
@@ -50,6 +49,13 @@ const GalleryDeckPage = lazy(() =>
 );
 const OfflinePage = lazy(() =>
   import('./pages/OfflinePage').then((m) => ({ default: m.OfflinePage })),
+);
+// The interactive tutorial is opt-in; keep its 3D stage and copy out of the
+// initial bundle and load it the first time the user opens it.
+const InteractiveTutorialModal = lazy(() =>
+  import('./components/tutorial/InteractiveTutorialModal').then((m) => ({
+    default: m.InteractiveTutorialModal,
+  })),
 );
 
 function RouteLoadingFallback() {
@@ -378,11 +384,17 @@ function AppRoutes() {
         onClose={() => setBannerOpen(false)}
       />
 
-      <InteractiveTutorialModal
-        open={tutorialOpen}
-        onSkip={handleSkipTutorial}
-        onComplete={handleCompleteTutorial}
-      />
+      {tutorialOpen && (
+        <RouteErrorBoundary resetKey="interactive-tutorial">
+          <Suspense fallback={null}>
+            <InteractiveTutorialModal
+              open={tutorialOpen}
+              onSkip={handleSkipTutorial}
+              onComplete={handleCompleteTutorial}
+            />
+          </Suspense>
+        </RouteErrorBoundary>
+      )}
     </>
   );
 }
