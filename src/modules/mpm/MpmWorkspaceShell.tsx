@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   GalleryDeck,
   type GalleryDeckItem,
@@ -7,6 +7,7 @@ import {
 
 export interface MpmWorkspaceShellProps {
   initialScene?: GallerySceneId;
+  initialFiles?: File[];
   onBackToHandDrawing?: () => void;
 }
 
@@ -43,19 +44,21 @@ async function computeSha256Short(file: File): Promise<string> {
  */
 export default function MpmWorkspaceShell({
   initialScene = 'art',
+  initialFiles,
   onBackToHandDrawing,
 }: MpmWorkspaceShellProps) {
   const [items, setItems] = useState<GalleryDeckItem[]>([]);
   const [selectedItem, setSelectedItem] = useState<GalleryDeckItem | null>(null);
   const [mode, setMode] = useState<'simple' | 'advance'>('simple');
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const processedInitialRef = useRef<File[] | null>(null);
 
-  const handleFiles = useCallback(async (fileList: FileList | null) => {
-    if (!fileList || fileList.length === 0) return;
+  const handleFileArray = useCallback(async (files: File[]) => {
+    if (files.length === 0) return;
     setStatusMessage('作品の指紋をチェック中…（PC内で完結・送信されません）');
 
     const added: GalleryDeckItem[] = [];
-    for (const file of Array.from(fileList)) {
+    for (const file of files) {
       const scene = detectSceneFromFile(file);
       const sha256Short = await computeSha256Short(file);
       added.push({
@@ -71,6 +74,21 @@ export default function MpmWorkspaceShell({
     setItems((prev) => [...added, ...prev]);
     setStatusMessage(`${added.length}件の作品を追加しました。`);
   }, []);
+
+  const handleFiles = useCallback(
+    async (fileList: FileList | null) => {
+      if (!fileList || fileList.length === 0) return;
+      await handleFileArray(Array.from(fileList));
+    },
+    [handleFileArray],
+  );
+
+  useEffect(() => {
+    if (initialFiles && initialFiles.length > 0 && processedInitialRef.current !== initialFiles) {
+      processedInitialRef.current = initialFiles;
+      void handleFileArray(initialFiles);
+    }
+  }, [initialFiles, handleFileArray]);
 
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-4">

@@ -1,5 +1,17 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { evaluateMpmHandoff } from '../../core/mpmHandoff';
+import type { GallerySceneId } from '../../modules/mpm/GalleryDeck';
+
+const MpmWorkspaceShell = lazy(() => import('../../modules/mpm/MpmWorkspaceShell'));
+
+const GALLERY_MEDIA_SCENE_TABS: ReadonlyArray<{ id: GallerySceneId; icon: string; labelJa: string; labelEn: string }> = [
+  { id: 'art', icon: '🎨', labelJa: 'イラスト(Art)', labelEn: 'Art' },
+  { id: 'gif', icon: '🎞️', labelJa: 'GIF', labelEn: 'GIF' },
+  { id: 'audio', icon: '🎵', labelJa: '音源', labelEn: 'Audio' },
+  { id: 'video', icon: '🎬', labelJa: '動画', labelEn: 'Video' },
+  { id: '3d', icon: '🧊', labelJa: '3Dモデル', labelEn: '3D' },
+];
 import {
   Cloud,
   FolderOpen,
@@ -80,6 +92,8 @@ export function GalleryDeckPage() {
   const { isAdvanced } = useAppPreferences();
   const gd = t.galleryDeck;
   const isJa = locale === 'ja';
+  const [activeMediaScene, setActiveMediaScene] = useState<GallerySceneId>('art');
+  const [pendingMpmFiles, setPendingMpmFiles] = useState<File[]>([]);
 
   const [idbAdapter] = useState<IndexedDbGalleryAdapter>(() => new IndexedDbGalleryAdapter());
   const idbAdapterRef = useRef<IndexedDbGalleryAdapter>(idbAdapter);
@@ -311,9 +325,33 @@ export function GalleryDeckPage() {
   const handleImportFiles = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
     setImportError(null);
+
+    const allFiles = Array.from(files);
+    const mpmFiles: File[] = [];
+    const artFiles: File[] = [];
+    let firstMpmScene: GallerySceneId | null = null;
+
+    for (const file of allFiles) {
+      const suggestion = evaluateMpmHandoff(file.name, file.type);
+      if (suggestion.shouldSuggestMpm) {
+        mpmFiles.push(file);
+        if (!firstMpmScene) {
+          firstMpmScene = suggestion.scene === 'photo' ? 'art' : (suggestion.scene ?? '3d');
+        }
+      } else {
+        artFiles.push(file);
+      }
+    }
+
+    if (mpmFiles.length > 0 && artFiles.length === 0) {
+      setPendingMpmFiles(mpmFiles);
+      setActiveMediaScene(firstMpmScene ?? '3d');
+      return;
+    }
+
     try {
       const imported: GalleryArtworkItem[] = [];
-      for (const file of Array.from(files)) {
+      for (const file of artFiles) {
         const { inspection } = await inspectNativeProjectFile(file);
         const preScreen = evaluateArtworkSafety({
           fileName: file.name,
@@ -803,6 +841,48 @@ export function GalleryDeckPage() {
       }}
       className="relative -mx-4 sm:-mx-6 -my-6 sm:-my-10 min-h-[calc(100vh-6rem)] overflow-hidden bg-transparent ga-text flex flex-col justify-between"
     >
+      {/* 5-Scene Pull-Tabs (Art keeps 100% existing Core flow; other scenes lazy-load MPM) */}
+      <div className="relative z-20 mx-auto mt-4 flex w-full max-w-4xl flex-wrap items-center justify-center gap-1.5 px-4">
+        {GALLERY_MEDIA_SCENE_TABS.map((tab) => {
+          const selected = activeMediaScene === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              onClick={() => setActiveMediaScene(tab.id)}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-semibold transition cursor-pointer ${
+                selected
+                  ? 'bg-blue-600 text-white shadow-md shadow-blue-900/40'
+                  : 'bg-slate-900/60 text-slate-200 border border-slate-700/70 hover:bg-slate-800/80'
+              }`}
+            >
+              <span>{tab.icon}</span>
+              <span>{isJa ? tab.labelJa : tab.labelEn}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {activeMediaScene !== 'art' ? (
+        <div className="relative z-20 mx-auto my-4 w-full max-w-5xl flex-1 px-4">
+          <Suspense
+            fallback={
+              <div className="rounded-2xl border border-slate-700/60 bg-slate-900/70 p-8 text-center text-sm text-slate-300">
+                読み込み中…
+              </div>
+            }
+          >
+            <MpmWorkspaceShell
+              initialScene={activeMediaScene}
+              initialFiles={pendingMpmFiles}
+              onBackToHandDrawing={() => setActiveMediaScene('art')}
+            />
+          </Suspense>
+        </div>
+      ) : (
+        <>
       {(() => {
         const pickerCfg = getNativeProjectPickerConfig();
         return (
@@ -1434,6 +1514,8 @@ export function GalleryDeckPage() {
             }`}
           />
         </div>
+      )}
+        </>
       )}
     </section>
   );
