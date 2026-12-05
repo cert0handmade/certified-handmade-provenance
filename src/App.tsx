@@ -47,6 +47,7 @@ const PrivacyPolicyPage = lazy(() =>
 const GalleryDeckPage = lazy(() =>
   import('./pages/GalleryDeck').then((m) => ({ default: m.GalleryDeckPage })),
 );
+const MpmWorkspaceShell = lazy(() => import('./modules/mpm/MpmWorkspaceShell'));
 const OfflinePage = lazy(() =>
   import('./pages/OfflinePage').then((m) => ({ default: m.OfflinePage })),
 );
@@ -358,6 +359,7 @@ function AppRoutes() {
               <Route path="/storage" element={<VaultPage focusStorage />} />
               <Route path="/exchange" element={<ExchangePage />} />
               <Route path="/gallerydeck" element={<GalleryDeckPage />} />
+              <Route path="/modules" element={<MpmWorkspaceShell />} />
               <Route path="/docs" element={<DocsPage />} />
               <Route path="/spec" element={<DocsPage />} />
               <Route path="/offline" element={<OfflinePage />} />
