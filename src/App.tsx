@@ -171,6 +171,32 @@ function AppRoutes() {
   // and on /tutorial; it opens on demand instead of covering the onboarding card.
   const [tutorialOpen, setTutorialOpen] = useState(false);
 
+  const SW_DISMISSED_KEY = 'chm_sw_update_dismissed';
+  const SW_JUST_UPDATED_KEY = 'chm_sw_just_updated_at';
+  const updateDismissedRef = useRef<boolean>(
+    typeof sessionStorage !== 'undefined' && sessionStorage.getItem(SW_DISMISSED_KEY) === '1',
+  );
+
+  const isRecentlyUpdated = () => {
+    try {
+      const ts = Number(sessionStorage.getItem(SW_JUST_UPDATED_KEY) || '0');
+      return ts > 0 && Date.now() - ts < 30_000;
+    } catch {
+      return false;
+    }
+  };
+
+  const handleDismissUpdate = () => {
+    updateDismissedRef.current = true;
+    setUpdateDismissed(true);
+    setNeedRefresh(false);
+    try {
+      sessionStorage.setItem(SW_DISMISSED_KEY, '1');
+    } catch {
+      // ignore storage errors
+    }
+  };
+
   useEffect(() => {
     if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
     updateSwRef.current = registerSW({
@@ -179,8 +205,8 @@ function AppRoutes() {
         setOfflineReady(true);
       },
       onNeedRefresh() {
+        if (updateDismissedRef.current || isRecentlyUpdated()) return;
         setNeedRefresh(true);
-        setUpdateDismissed(false);
       },
       onRegisteredSW(_swUrl, registration) {
         registrationRef.current = registration ?? null;
@@ -194,9 +220,8 @@ function AppRoutes() {
     if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
     const hadController = Boolean(navigator.serviceWorker.controller);
     const onChange = () => {
-      if (!hadController) return;
+      if (!hadController || updateDismissedRef.current || isRecentlyUpdated()) return;
       setNeedRefresh(true);
-      setUpdateDismissed(false);
     };
     navigator.serviceWorker.addEventListener('controllerchange', onChange);
     return () => navigator.serviceWorker.removeEventListener('controllerchange', onChange);
@@ -243,6 +268,13 @@ function AppRoutes() {
     }
     setUpdating(true);
     setUpdateError(null);
+    setNeedRefresh(false);
+    try {
+      sessionStorage.setItem(SW_JUST_UPDATED_KEY, String(Date.now()));
+      sessionStorage.removeItem(SW_DISMISSED_KEY);
+    } catch {
+      // ignore storage errors
+    }
     try {
       await resetPwaAndReload();
     } catch {
@@ -375,7 +407,7 @@ function AppRoutes() {
         online={isOnline}
         error={updateError}
         onUpdate={() => void handleApplyUpdate()}
-        onLater={() => setUpdateDismissed(true)}
+        onLater={handleDismissUpdate}
       />
 
       <CookieConsentBanner
