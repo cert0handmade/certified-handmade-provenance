@@ -1,13 +1,26 @@
-import { CloudOff, FileSignature, HeartHandshake, KeyRound, QrCode, ShieldCheck, Sparkles } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import {
+  BookOpen,
+  CloudOff,
+  FileSignature,
+  HeartHandshake,
+  KeyRound,
+  QrCode,
+  ShieldCheck,
+  SlidersHorizontal,
+  Sparkles,
+} from 'lucide-react';
 import { ProofPreviewCard } from './ProofPreviewCard';
+import { useAppPreferences } from '../useAppPreferences';
 import { useI18n } from '../../i18n/context';
 
 /**
  * First-run value proposition shown only when no local signing key exists.
  * Returning artists never see it, so the workspace stays one tap away.
  */
-export function FirstRunIntro() {
-  const { t } = useI18n();
+export function FirstRunIntro({ onStartIdentity }: { onStartIdentity?: () => void }) {
+  const { t, locale } = useI18n();
+  const { setMode } = useAppPreferences();
   const o = t.simple.firstRun;
 
   const steps = [
@@ -38,6 +51,11 @@ export function FirstRunIntro() {
             </h1>
             <p className="max-w-xl text-xs leading-relaxed ga-text-secondary sm:text-sm">
               {o.subtitle}
+            </p>
+            <p className="max-w-xl text-[11px] leading-relaxed ga-text-muted">
+              {locale === 'ja'
+                ? '署名は「この鍵で、このピクセルデータに署名した」という暗号学的な整合性を検証します。手描きであること・AI不使用・法的な著作権帰属を証明するものではありません。'
+                : 'Signatures verify cryptographic integrity of the signed pixels and key possession. They do not prove hand-drawing, absence of AI tools, or legal copyright ownership.'}
             </p>
           </div>
 
@@ -78,6 +96,50 @@ export function FirstRunIntro() {
               {o.trustFree}
             </li>
           </ul>
+
+          <p className="max-w-xl text-[11px] leading-relaxed ga-text-muted">
+            {locale === 'ja'
+              ? 'プライバシー補足: 作品画像と秘密鍵は端末内でのみ処理されます。オンライン短縮QRの発行にはインターネット接続と公開リレーが必要ですが、自己完結型のオフライン証明形式も利用できます。'
+              : 'Privacy note: artwork and private keys stay on your device. Compact online QR issuance requires internet access and public relays; self-contained offline proof formats remain available without internet.'}
+          </p>
+
+          <div
+            data-testid="first-run-choices"
+            className="flex flex-wrap items-center gap-2 pt-1"
+          >
+            {onStartIdentity && (
+              <button
+                type="button"
+                onClick={onStartIdentity}
+                className="ga-btn-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold min-h-[40px]"
+              >
+                <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{locale === 'ja' ? '作者鍵を作成する' : 'Create artist identity'}</span>
+              </button>
+            )}
+            <Link
+              to="/verify"
+              className="ga-btn-secondary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold min-h-[40px]"
+            >
+              <ShieldCheck className="h-3.5 w-3.5 ga-text-accent" aria-hidden="true" />
+              <span>{t.simple.home.verifyCardTitle}</span>
+            </Link>
+            <Link
+              to="/docs"
+              className="ga-btn-secondary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold min-h-[40px]"
+            >
+              <BookOpen className="h-3.5 w-3.5 ga-text-accent" aria-hidden="true" />
+              <span>{t.nav.docs}</span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => setMode('advanced')}
+              className="ga-btn-secondary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold min-h-[40px]"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5 ga-text-accent" aria-hidden="true" />
+              <span>{t.simple.mode.advancedLabel}</span>
+            </button>
+          </div>
         </div>
 
         <ProofPreviewCard />

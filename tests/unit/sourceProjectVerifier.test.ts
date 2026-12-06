@@ -1,7 +1,9 @@
+import { zipSync, strToU8 } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import {
   buildSourceProjectProofTag,
   formatSourceProjectError,
+  MAX_SOURCE_PROJECT_BYTES,
   parseSourceProjectProofTag,
   SourceProjectVerificationError,
   verifySourceProjectFile,
@@ -84,17 +86,56 @@ function buildMinimalValidPsd(
   return bytes;
 }
 
-function buildMinimalValidClip(): Uint8Array {
-  const header = new TextEncoder().encode(
-    'CSFCHUNK\0\0\0\0CHNKHead...SQLite format 3\0...CREATE TABLE Canvas...CREATE TABLE Layer...Layer...Layer...',
+function buildMinimalValidClip(sqlitePageSize = 4096): Uint8Array {
+  const prefix = new TextEncoder().encode('CSFCHUNK\0\0\0\0CHNKHead\0\0\0\0');
+  const sqliteHeader = new Uint8Array(100);
+  sqliteHeader.set(new TextEncoder().encode('SQLite format 3\0'), 0);
+  const view = new DataView(sqliteHeader.buffer);
+  view.setUint16(16, sqlitePageSize === 65536 ? 1 : sqlitePageSize, false);
+  const schema = new TextEncoder().encode(
+    'CREATE TABLE Canvas (MainId INT); CREATE TABLE Layer (LayerId INT, Name TEXT);',
   );
-  return header;
+  const out = new Uint8Array(prefix.byteLength + sqliteHeader.byteLength + schema.byteLength);
+  out.set(prefix, 0);
+  out.set(sqliteHeader, prefix.byteLength);
+  out.set(schema, prefix.byteLength + sqliteHeader.byteLength);
+  return out;
 }
 
-function makeFakeFile(name: string, bytes: Uint8Array) {
+function buildValidKritaZip(layerCount = 3, width = 1600, height = 1200): Uint8Array {
+  const layersXml = Array.from(
+    { length: layerCount },
+    (_, i) => `<layer name="Layer ${i + 1}" nodetype="paintlayer" filename="layer${i + 1}" visible="1" opacity="255"/>`,
+  ).join('\n');
+  const maindocXml = `<?xml version="1.0" encoding="UTF-8"?>
+<DOC xmlns="http://www.calligra.org/DTD/krita" kritaVersion="5.2.2">
+  <IMAGE width="${width}" height="${height}" name="Artwork">
+    <layers>
+      ${layersXml}
+    </layers>
+  </IMAGE>
+</DOC>`;
+  return zipSync({
+    mimetype: strToU8('application/x-krita'),
+    'maindoc.xml': strToU8(maindocXml),
+    'mergedimage.png': new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+  });
+}
+
+function buildValidProcreateZip(chunkCount = 4): Uint8Array {
+  const files: Record<string, Uint8Array> = {
+    'Document.archive': strToU8('bplist00\x00\x01ProcreateDocument'),
+  };
+  for (let i = 0; i < chunkCount; i++) {
+    files[`uuid-layer-1/0~${i}.chunk`] = new Uint8Array([1, 2, 3, 4]);
+  }
+  return zipSync(files);
+}
+
+function makeFakeFile(name: string, bytes: Uint8Array, overrideSize?: number) {
   return {
     name,
-    size: bytes.byteLength,
+    size: overrideSize ?? bytes.byteLength,
     async arrayBuffer() {
       return bytes.slice().buffer;
     },
@@ -102,12 +143,14 @@ function makeFakeFile(name: string, bytes: Uint8Array) {
 }
 
 describe('sourceProjectVerifier', () => {
-  it('verifies a valid multi-layer PSD and returns only lightweight commitment metadata (zero raw bytes)', async () => {
+  it('verifies a valid multi-layer PSD as structurally_verified with verified layerCount', async () => {
     const psdBytes = buildMinimalValidPsd(4, 1920, 1080);
     const result = await verifySourceProjectFile(makeFakeFile('character_final.psd', psdBytes));
 
     expect(result.verified).toBe(true);
     expect(result.projectFormat).toBe('PSD');
+    expect(result.verificationStrength).toBe('structurally_verified');
+    expect(result.layerCountVerified).toBe(true);
     expect(result.layerCount).toBe(4);
     expect(result.width).toBe(1920);
     expect(result.height).toBe(1080);
@@ -126,18 +169,81 @@ describe('sourceProjectVerifier', () => {
     expect(parsed).toEqual({
       projectFormat: 'PSD',
       layerCount: 4,
+      layerCountVerified: true,
+      verificationStrength: 'structurally_verified',
       commitmentHashPrefix: result.sourceCommitmentHash.slice(0, 16),
     });
   });
 
-  it('verifies a valid CLIP STUDIO PAINT (.clip) file with CSFCHUNK and embedded SQLite 3 DB', async () => {
-    const clipBytes = buildMinimalValidClip();
+  it('verifies a valid Krita (.kra) ZIP archive by parsing maindoc.xml <layer> elements', async () => {
+    const kraBytes = buildValidKritaZip(3, 1600, 1200);
+    const result = await verifySourceProjectFile(makeFakeFile('painting.kra', kraBytes));
+
+    expect(result.verified).toBe(true);
+    expect(result.projectFormat).toBe('KRA');
+    expect(result.verificationStrength).toBe('structurally_verified');
+    expect(result.layerCountVerified).toBe(true);
+    expect(result.layerCount).toBe(3);
+    expect(result.width).toBe(1600);
+    expect(result.height).toBe(1200);
+  });
+
+  it('rejects a single-layer Krita (.kra) file', async () => {
+    const singleLayerKra = buildValidKritaZip(1, 800, 600);
+    await expect(
+      verifySourceProjectFile(makeFakeFile('single.kra', singleLayerKra)),
+    ).rejects.toMatchObject({ reasonCode: 'KRA_SINGLE_LAYER_REJECTED' });
+  });
+
+  it('verifies a valid CLIP (.clip) file as partially_verified without fabricating layerCount', async () => {
+    const clipBytes = buildMinimalValidClip(4096);
     const result = await verifySourceProjectFile(makeFakeFile('illustration.clip', clipBytes));
 
     expect(result.verified).toBe(true);
     expect(result.projectFormat).toBe('CLIP');
-    expect(result.layerCount).toBeGreaterThanOrEqual(2);
+    expect(result.verificationStrength).toBe('partially_verified');
+    expect(result.layerCountVerified).toBe(false);
+    expect(result.layerCount).toBe(0);
     expect(result.sourceCommitmentHash).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('rejects a CLIP file with an invalid SQLite 3 page size header', async () => {
+    const badClip = buildMinimalValidClip(1234); // not a power of 2
+    await expect(
+      verifySourceProjectFile(makeFakeFile('corrupt.clip', badClip)),
+    ).rejects.toMatchObject({ reasonCode: 'INVALID_CLIP_SQLITE_HEADER' });
+  });
+
+  it('verifies a valid Procreate (.procreate) ZIP as partially_verified without treating tile chunks as layers', async () => {
+    const procreateBytes = buildValidProcreateZip(6);
+    const result = await verifySourceProjectFile(
+      makeFakeFile('sketch.procreate', procreateBytes),
+    );
+
+    expect(result.verified).toBe(true);
+    expect(result.projectFormat).toBe('PROCREATE');
+    expect(result.verificationStrength).toBe('partially_verified');
+    expect(result.layerCountVerified).toBe(false);
+    expect(result.layerCount).toBe(0);
+  });
+
+  it('reports SAI2 as insufficient_evidence without fabricating layerCount', async () => {
+    const sai2Bytes = new Uint8Array(128);
+    sai2Bytes.set(new TextEncoder().encode('SAI-CANVAS-TYPE0'), 0);
+    const result = await verifySourceProjectFile(makeFakeFile('lineart.sai2', sai2Bytes));
+
+    expect(result.verified).toBe(true);
+    expect(result.projectFormat).toBe('SAI2');
+    expect(result.verificationStrength).toBe('insufficient_evidence');
+    expect(result.layerCountVerified).toBe(false);
+    expect(result.layerCount).toBe(0);
+
+    // Loose substring "SAI2" without SAI-CANVAS-TYPE0 header must be rejected
+    const fakeSai2 = new Uint8Array(128);
+    fakeSai2.set(new TextEncoder().encode('NOT-REAL-SAI2-DATA'), 0);
+    await expect(
+      verifySourceProjectFile(makeFakeFile('fake.sai2', fakeSai2)),
+    ).rejects.toMatchObject({ reasonCode: 'INVALID_SAI2_SIGNATURE' });
   });
 
   it('rejects a flat PNG renamed to .psd or .clip (extension spoofing)', async () => {
@@ -156,6 +262,36 @@ describe('sourceProjectVerifier', () => {
     expect(formatSourceProjectError(caught, 'en')).toContain('renamed');
   });
 
+  it('rejects a flat image wrapped in a fake ZIP archive renamed to .kra or .procreate', async () => {
+    const fakeZip = zipSync({
+      'image.png': new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    });
+    await expect(
+      verifySourceProjectFile(makeFakeFile('wrapped.kra', fakeZip)),
+    ).rejects.toMatchObject({ reasonCode: 'INVALID_KRA_STRUCTURE' });
+
+    await expect(
+      verifySourceProjectFile(makeFakeFile('wrapped.procreate', fakeZip)),
+    ).rejects.toMatchObject({ reasonCode: 'INVALID_PROCREATE_STRUCTURE' });
+  });
+
+  it('rejects truncated ZIP archives missing End of Central Directory', async () => {
+    const truncated = new Uint8Array([
+      0x50, 0x4b, 0x03, 0x04,
+      ...new TextEncoder().encode('Document.archive layer1.chunk layer2.chunk'),
+    ]);
+    await expect(
+      verifySourceProjectFile(makeFakeFile('truncated.procreate', truncated)),
+    ).rejects.toMatchObject({ reasonCode: 'TRUNCATED_PROCREATE_ZIP' });
+  });
+
+  it('rejects oversized source project files before reading into memory', async () => {
+    const tiny = new Uint8Array(64);
+    await expect(
+      verifySourceProjectFile(makeFakeFile('huge.psd', tiny, MAX_SOURCE_PROJECT_BYTES + 1)),
+    ).rejects.toMatchObject({ reasonCode: 'OVERSIZED_SOURCE_FILE' });
+  });
+
   it('rejects a single-layer PSD file and a 2-layer PSD with an empty second layer', async () => {
     const singleLayerPsd = buildMinimalValidPsd(1, 512, 512);
     await expect(
@@ -166,25 +302,5 @@ describe('sourceProjectVerifier', () => {
     await expect(
       verifySourceProjectFile(makeFakeFile('empty_second.psd', emptySecondLayerPsd)),
     ).rejects.toThrow(/Only 1 of 2 PSD layers contain visible pixels.*Empty layers do not count/);
-  });
-
-  it('verifies valid Procreate and Krita ZIP-based project archives', async () => {
-    const procreateBytes = new Uint8Array([
-      0x50, 0x4b, 0x03, 0x04,
-      ...new TextEncoder().encode('Document.archive layer1.chunk layer2.chunk'),
-    ]);
-    const procreateRes = await verifySourceProjectFile(
-      makeFakeFile('sketch.procreate', procreateBytes),
-    );
-    expect(procreateRes.verified).toBe(true);
-    expect(procreateRes.projectFormat).toBe('PROCREATE');
-
-    const kraBytes = new Uint8Array([
-      0x50, 0x4b, 0x03, 0x04,
-      ...new TextEncoder().encode('mimetypeapplication/x-krita maindoc.xml mergedimage.png /layers/layer1 /layers/layer2'),
-    ]);
-    const kraRes = await verifySourceProjectFile(makeFakeFile('painting.kra', kraBytes));
-    expect(kraRes.verified).toBe(true);
-    expect(kraRes.projectFormat).toBe('KRA');
   });
 });

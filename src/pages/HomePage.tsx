@@ -15,6 +15,7 @@ import {
   Smartphone,
 } from 'lucide-react';
 import { HelpTip } from '../components/HelpTip';
+import { FirstRunIntro } from '../components/onboarding/FirstRunIntro';
 import { useAppPreferences } from '../components/useAppPreferences';
 import { listAuthorKeys, listTrustedKeys } from '../core/storage/keyStore';
 import type { AuthorKeyRecord, TrustedKeyRecord } from '../core/storage/keyStore';
@@ -54,13 +55,25 @@ export function HomePage() {
   if (!isAdvanced) {
     if (keysLoaded && authorKeys.length === 0) {
       return (
-        <div data-testid="home-first-key-onboarding" className="min-w-0 w-full py-6 sm:py-10">
-          <Suspense fallback={<div className="py-12 text-center text-xs ga-text-muted">…</div>}>
-            <SimpleKeysCard
-              showContinueToDeck={false}
-              onKeyReady={(record) => setAuthorKeys([record])}
-            />
-          </Suspense>
+        <div
+          data-testid="home-first-key-onboarding"
+          className="min-w-0 w-full py-6 sm:py-10 space-y-6"
+        >
+          <FirstRunIntro
+            onStartIdentity={() => {
+              document
+                .getElementById('first-key-setup-section')
+                ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }}
+          />
+          <div id="first-key-setup-section">
+            <Suspense fallback={<div className="py-12 text-center text-xs ga-text-muted">…</div>}>
+              <SimpleKeysCard
+                showContinueToDeck={false}
+                onKeyReady={(record) => setAuthorKeys([record])}
+              />
+            </Suspense>
+          </div>
         </div>
       );
     }

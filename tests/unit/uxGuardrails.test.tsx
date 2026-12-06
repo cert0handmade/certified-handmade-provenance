@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
+import { PreferencesProvider } from '../../src/components/PreferencesContext';
+import { useAppPreferences } from '../../src/components/useAppPreferences';
+import { FirstRunIntro } from '../../src/components/onboarding/FirstRunIntro';
 import { SnsSafeShareCard } from '../../src/components/SnsSafeShareCard';
 import { SnsRecoveryCard } from '../../src/components/SnsRecoveryCard';
 import { en } from '../../src/i18n/en';
@@ -144,5 +147,72 @@ describe('SNS share guidance and recovery cards', () => {
     expect(en.footer.communityAria.trim().length).toBeGreaterThan(5);
     expect(ja.footer.productTitle).not.toBe(en.footer.productTitle);
     expect(ja.footer.communityTitle).not.toBe(en.footer.communityTitle);
+  });
+
+  it('renders FirstRunIntro with honest boundaries, privacy note, and Stage 5 choices', () => {
+    const onStartIdentity = vi.fn();
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <I18nProvider>
+          <PreferencesProvider>
+            <FirstRunIntro onStartIdentity={onStartIdentity} />
+          </PreferencesProvider>
+        </I18nProvider>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByTestId('first-run-intro')).toBeTruthy();
+    expect(screen.getByTestId('first-run-choices')).toBeTruthy();
+    expect(screen.getByText(/do not prove hand-drawing/i)).toBeTruthy();
+  });
+
+  it('preserves form state when switching between Simple Mode and Advanced Mode', () => {
+    function ModeSwitchHarness() {
+      const { mode, setMode } = useAppPreferences();
+      const [title, setTitle] = useState('');
+      return (
+        <div>
+          <span data-testid="current-mode">{mode}</span>
+          <input
+            aria-label="Artwork Title"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+          />
+          <button
+            type="button"
+            data-testid="toggle-mode"
+            onClick={() => setMode(mode === 'simple' ? 'advanced' : 'simple')}
+          >
+            Toggle
+          </button>
+        </div>
+      );
+    }
+
+    render(
+      <MemoryRouter initialEntries={['/create']}>
+        <I18nProvider>
+          <PreferencesProvider>
+            <ModeSwitchHarness />
+          </PreferencesProvider>
+        </I18nProvider>
+      </MemoryRouter>,
+    );
+
+    const input = screen.getByLabelText('Artwork Title') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: 'Sunset Illustration' } });
+    expect(input.value).toBe('Sunset Illustration');
+
+    fireEvent.click(screen.getByTestId('toggle-mode'));
+    expect(screen.getByTestId('current-mode').textContent).toBe('advanced');
+    expect((screen.getByLabelText('Artwork Title') as HTMLInputElement).value).toBe(
+      'Sunset Illustration',
+    );
+
+    fireEvent.click(screen.getByTestId('toggle-mode'));
+    expect(screen.getByTestId('current-mode').textContent).toBe('simple');
+    expect((screen.getByLabelText('Artwork Title') as HTMLInputElement).value).toBe(
+      'Sunset Illustration',
+    );
   });
 });

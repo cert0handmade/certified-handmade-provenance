@@ -342,7 +342,9 @@ describe('Affinity source project verification', () => {
     const result = await verifySourceProjectFile(toFile('cover.af', file) as never);
     expect(result.verified).toBe(true);
     expect(result.projectFormat).toBe('AF');
-    expect(result.layerCount).toBe(5);
+    expect(result.verificationStrength).toBe('partially_verified');
+    expect(result.layerCountVerified).toBe(false);
+    expect(result.layerCount).toBe(0);
     expect(result.width).toBe(2400);
     expect(result.height).toBe(1600);
     expect(result.sanitizedBasename).toBe('cover.af');
@@ -353,7 +355,9 @@ describe('Affinity source project verification', () => {
     const tag = buildSourceProjectProofTag({
       verified: true,
       projectFormat: 'AF',
-      layerCount: 5,
+      verificationStrength: 'partially_verified',
+      layerCountVerified: false,
+      layerCount: 0,
       sourceCommitmentHash: 'abcdef0123456789'.repeat(4),
       sourceFileSha256: new Uint8Array(32),
       sanitizedBasename: 'cover.af',
@@ -361,10 +365,12 @@ describe('Affinity source project verification', () => {
       height: 1600,
       fileSizeBytes: 1024,
     });
-    expect(tag.startsWith('chm-src:AF:5:')).toBe(true);
+    expect(tag.startsWith('chm-src:AF:0:')).toBe(true);
     const parsed = parseSourceProjectProofTag([tag]);
     expect(parsed?.projectFormat).toBe('AF');
-    expect(parsed?.layerCount).toBe(5);
+    expect(parsed?.layerCount).toBe(0);
+    expect(parsed?.verificationStrength).toBe('partially_verified');
+    expect(parsed?.layerCountVerified).toBe(false);
   });
 
   it('rejects flat images renamed to .af', async () => {

@@ -1,3 +1,4 @@
+import { inflateSync } from 'fflate';
 import { bytesToHex, sha256 } from '../crypto/sha256';
 import {
   MAX_PSD_DIMENSION,
@@ -14,9 +15,39 @@ import {
 
 export type SourceProjectFormat = 'PSD' | 'CLIP' | 'PROCREATE' | 'KRA' | 'SAI2' | 'AF';
 
+/**
+ * Explicit verification strength for source working-project files.
+ * A format must never receive a stronger status than its parser actually validates.
+ *
+ * - `structurally_verified`: Document structure and multi-layer records (>= 2 layers) were
+ *   explicitly parsed and validated (e.g., PSD/PSB layer records with active pixels, Krita maindoc.xml).
+ * - `partially_verified`: Container and document metadata were validated, but the full internal
+ *   layer tree is not parsed; layer count is NOT claimed as verified.
+ * - `insufficient_evidence`: Only a format header signature was detected; internal structure
+ *   and layer count cannot be reliably verified.
+ * - `invalid`: File is malformed, truncated, spoofed, or fails structural checks.
+ */
+export type SourceVerificationStrength =
+  | 'structurally_verified'
+  | 'partially_verified'
+  | 'insufficient_evidence'
+  | 'invalid';
+
+export const MAX_SOURCE_PROJECT_BYTES = 512 * 1024 * 1024; // 512 MiB
+export const MAX_ZIP_ENTRIES = 10_000;
+export const MAX_ZIP_XML_BYTES = 8 * 1024 * 1024; // 8 MiB decompression cap
+
 export interface SourceProjectVerificationResult {
   verified: true;
   projectFormat: SourceProjectFormat;
+  /** Explicit strength of the structural verification performed for this format. */
+  verificationStrength: SourceVerificationStrength;
+  /** True only when the parser actually enumerated and verified layer records. */
+  layerCountVerified: boolean;
+  /**
+   * Verified layer count when `layerCountVerified` is true; `0` when the format's
+   * internal layer tree is not parsed (never manufactured from optimistic fallbacks).
+   */
   layerCount: number;
   /** Non-reversible SHA-256 hex commitment of (project bytes || random 16-byte salt). */
   sourceCommitmentHash: string;
@@ -27,6 +58,8 @@ export interface SourceProjectVerificationResult {
   width?: number;
   height?: number;
   fileSizeBytes: number;
+  /** Human-readable note explaining verification scope or limitations. */
+  verificationNote?: string;
 }
 
 export interface SourceProjectFileLike {
@@ -86,21 +119,6 @@ function indexOfAscii(haystack: Uint8Array, ascii: string, maxSearchBytes?: numb
     if (match) return i;
   }
   return -1;
-}
-
-function countAsciiOccurrences(haystack: Uint8Array, ascii: string, maxSearchBytes?: number): number {
-  const limit = Math.min(haystack.byteLength, maxSearchBytes ?? haystack.byteLength);
-  const needleLen = ascii.length;
-  if (needleLen === 0 || limit < needleLen) return 0;
-  let count = 0;
-  let pos = 0;
-  while (pos <= limit - needleLen) {
-    const idx = indexOfAscii(haystack.subarray(pos, limit), ascii);
-    if (idx === -1) break;
-    count += 1;
-    pos += idx + needleLen;
-  }
-  return count;
 }
 
 function isSpoofedFlatImage(bytes: Uint8Array): boolean {
@@ -198,9 +216,199 @@ function verifyPsdStructure(bytes: Uint8Array): { width: number; height: number;
   return { width, height, layerCount: parsed.layerCount };
 }
 
-function verifyClipStructure(bytes: Uint8Array): { layerCount: number } {
-  // CLIP STUDIO PAINT header starts with 'CSFCHUNK'
-  if (indexOfAscii(bytes, 'CSFCHUNK', 64) !== 0) {
+interface FormatVerificationOutcome {
+  verificationStrength: SourceVerificationStrength;
+  layerCountVerified: boolean;
+  layerCount: number;
+  width?: number;
+  height?: number;
+  verificationNote?: string;
+}
+
+interface ParsedZipEntry {
+  name: string;
+  compressionMethod: number;
+  compressedSize: number;
+  uncompressedSize: number;
+  localHeaderOffset: number;
+}
+
+function parseZipCentralDirectory(bytes: Uint8Array, format: 'PROCREATE' | 'KRA'): ParsedZipEntry[] {
+  if (bytes.byteLength < 22 || !hasBytesAt(bytes, 0, [0x50, 0x4b, 0x03, 0x04])) {
+    throw new SourceProjectVerificationError(
+      `INVALID_${format}_ZIP`,
+      `Invalid ${format} file: missing ZIP archive signature.`,
+      `無効な${format}ファイルです: ZIPアーカイブ構造が確認できませんでした。`,
+    );
+  }
+
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const decoder = new TextDecoder('utf-8');
+
+  // Locate End of Central Directory (PK\x05\x06) scanning backwards
+  const minEocd = Math.max(0, bytes.byteLength - 65557);
+  let eocdOffset = -1;
+  for (let i = bytes.byteLength - 22; i >= minEocd; i--) {
+    if (
+      bytes[i] === 0x50 &&
+      bytes[i + 1] === 0x4b &&
+      bytes[i + 2] === 0x05 &&
+      bytes[i + 3] === 0x06
+    ) {
+      eocdOffset = i;
+      break;
+    }
+  }
+  if (eocdOffset === -1) {
+    throw new SourceProjectVerificationError(
+      `TRUNCATED_${format}_ZIP`,
+      `Invalid ${format} file: ZIP archive is truncated or missing its End of Central Directory record.`,
+      `無効な${format}ファイルです: ZIPアーカイブが破損または途中で切れています。`,
+    );
+  }
+
+  const cdEntries = view.getUint16(eocdOffset + 10, true);
+  const cdSize = view.getUint32(eocdOffset + 12, true);
+  let cdOffset = view.getUint32(eocdOffset + 16, true);
+
+  if (cdEntries === 0 || cdEntries > MAX_ZIP_ENTRIES) {
+    throw new SourceProjectVerificationError(
+      `INVALID_${format}_ZIP_ENTRIES`,
+      `Invalid ${format} file: ZIP entry count (${cdEntries}) is empty or exceeds safe limit (${MAX_ZIP_ENTRIES}).`,
+      `無効な${format}ファイルです: ZIPエントリ数（${cdEntries}）が不正または安全上限を超えています。`,
+    );
+  }
+
+  if (cdOffset + cdSize > eocdOffset) {
+    throw new SourceProjectVerificationError(
+      `TRUNCATED_${format}_ZIP`,
+      `Invalid ${format} file: ZIP Central Directory extends past the end of the archive.`,
+      `無効な${format}ファイルです: ZIPセントラルディレクトリが破損しています。`,
+    );
+  }
+
+  const entries: ParsedZipEntry[] = [];
+  for (let i = 0; i < cdEntries; i++) {
+    if (cdOffset + 46 > bytes.byteLength) {
+      throw new SourceProjectVerificationError(
+        `TRUNCATED_${format}_ZIP`,
+        `Invalid ${format} file: truncated ZIP Central Directory entry.`,
+        `無効な${format}ファイルです: ZIPエントリ情報が途中で切れています。`,
+      );
+    }
+    if (
+      bytes[cdOffset] !== 0x50 ||
+      bytes[cdOffset + 1] !== 0x4b ||
+      bytes[cdOffset + 2] !== 0x01 ||
+      bytes[cdOffset + 3] !== 0x02
+    ) {
+      throw new SourceProjectVerificationError(
+        `CORRUPT_${format}_ZIP`,
+        `Invalid ${format} file: malformed ZIP Central Directory header.`,
+        `無効な${format}ファイルです: ZIPヘッダ構造が不正です。`,
+      );
+    }
+
+    const compressionMethod = view.getUint16(cdOffset + 10, true);
+    const compressedSize = view.getUint32(cdOffset + 20, true);
+    const uncompressedSize = view.getUint32(cdOffset + 24, true);
+    const nameLen = view.getUint16(cdOffset + 28, true);
+    const extraLen = view.getUint16(cdOffset + 30, true);
+    const commentLen = view.getUint16(cdOffset + 32, true);
+    const localHeaderOffset = view.getUint32(cdOffset + 42, true);
+
+    if (cdOffset + 46 + nameLen > bytes.byteLength) {
+      throw new SourceProjectVerificationError(
+        `TRUNCATED_${format}_ZIP`,
+        `Invalid ${format} file: truncated ZIP entry filename.`,
+        `無効な${format}ファイルです: ZIPエントリ名が途中で切れています。`,
+      );
+    }
+
+    const name = decoder.decode(bytes.subarray(cdOffset + 46, cdOffset + 46 + nameLen));
+    cdOffset += 46 + nameLen + extraLen + commentLen;
+
+    entries.push({
+      name,
+      compressionMethod,
+      compressedSize,
+      uncompressedSize,
+      localHeaderOffset,
+    });
+  }
+
+  return entries;
+}
+
+function readZipEntryBounded(
+  bytes: Uint8Array,
+  entry: ParsedZipEntry,
+  maxBytes: number,
+  format: 'PROCREATE' | 'KRA',
+): Uint8Array {
+  if (entry.uncompressedSize > maxBytes || entry.compressedSize > maxBytes) {
+    throw new SourceProjectVerificationError(
+      `OVERSIZED_${format}_ENTRY`,
+      `Invalid ${format} file: archive entry "${entry.name}" exceeds safe decompression limit (${maxBytes} bytes).`,
+      `無効な${format}ファイルです: アーカイブ内のエントリが安全上限サイズを超えています。`,
+    );
+  }
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const lh = entry.localHeaderOffset;
+  if (lh + 30 > bytes.byteLength || !hasBytesAt(bytes, lh, [0x50, 0x4b, 0x03, 0x04])) {
+    throw new SourceProjectVerificationError(
+      `CORRUPT_${format}_ZIP`,
+      `Invalid ${format} file: local file header for "${entry.name}" is missing or corrupt.`,
+      `無効な${format}ファイルです: アーカイブ内のローカルヘッダが破損しています。`,
+    );
+  }
+  const localNameLen = view.getUint16(lh + 26, true);
+  const localExtraLen = view.getUint16(lh + 28, true);
+  const dataStart = lh + 30 + localNameLen + localExtraLen;
+  const dataEnd = dataStart + entry.compressedSize;
+  if (dataEnd > bytes.byteLength) {
+    throw new SourceProjectVerificationError(
+      `TRUNCATED_${format}_ZIP`,
+      `Invalid ${format} file: archive entry "${entry.name}" is truncated.`,
+      `無効な${format}ファイルです: アーカイブ内のデータが途中で切れています。`,
+    );
+  }
+
+  const raw = bytes.subarray(dataStart, dataEnd);
+  if (entry.compressionMethod === 0) {
+    return raw;
+  }
+  if (entry.compressionMethod === 8) {
+    try {
+      const inflated = inflateSync(raw);
+      if (inflated.byteLength > maxBytes) {
+        throw new SourceProjectVerificationError(
+          `OVERSIZED_${format}_ENTRY`,
+          `Invalid ${format} file: decompressed entry "${entry.name}" exceeds safe size limit.`,
+          `無効な${format}ファイルです: 展開後のデータが安全上限サイズを超えています。`,
+        );
+      }
+      return inflated;
+    } catch (err) {
+      if (err instanceof SourceProjectVerificationError) throw err;
+      throw new SourceProjectVerificationError(
+        `CORRUPT_${format}_ZIP`,
+        `Invalid ${format} file: failed to decompress archive entry "${entry.name}".`,
+        `無効な${format}ファイルです: アーカイブ内のデータ展開に失敗しました。`,
+      );
+    }
+  }
+
+  throw new SourceProjectVerificationError(
+    `UNSUPPORTED_${format}_COMPRESSION`,
+    `Invalid ${format} file: unsupported ZIP compression method (${entry.compressionMethod}) for "${entry.name}".`,
+    `無効な${format}ファイルです: 未対応のZIP圧縮方式です。`,
+  );
+}
+
+function verifyClipStructure(bytes: Uint8Array): FormatVerificationOutcome {
+  // CLIP STUDIO PAINT header starts with 'CSFCHUNK' and must be large enough for a chunk + SQLite header
+  if (bytes.byteLength < 128 || indexOfAscii(bytes, 'CSFCHUNK', 64) !== 0) {
     throw new SourceProjectVerificationError(
       'INVALID_CLIP_SIGNATURE',
       'Invalid CLIP file: missing CSFCHUNK header. Renamed flat images are not accepted.',
@@ -209,78 +417,150 @@ function verifyClipStructure(bytes: Uint8Array): { layerCount: number } {
   }
 
   // Must contain embedded SQLite 3 database header
-  const sqliteOffset = indexOfAscii(bytes, 'SQLite format 3\0', Math.min(bytes.byteLength, 2 * 1024 * 1024));
-  if (sqliteOffset === -1) {
+  const searchLimit = Math.min(bytes.byteLength, 2 * 1024 * 1024);
+  const sqliteOffset = indexOfAscii(bytes, 'SQLite format 3\0', searchLimit);
+  if (sqliteOffset === -1 || sqliteOffset + 100 > bytes.byteLength) {
     throw new SourceProjectVerificationError(
       'INVALID_CLIP_NO_SQLITE',
-      'Invalid CLIP file: embedded SQLite 3 project database was not found.',
+      'Invalid CLIP file: embedded SQLite 3 project database header was not found or is truncated.',
       '無効なCLIPファイルです: 内部のSQLiteデータベース構造が確認できませんでした。',
     );
   }
 
-  const hasCanvasOrLayer =
-    indexOfAscii(bytes, 'Layer', Math.min(bytes.byteLength, 4 * 1024 * 1024)) !== -1 ||
-    indexOfAscii(bytes, 'Canvas', Math.min(bytes.byteLength, 4 * 1024 * 1024)) !== -1;
-  if (!hasCanvasOrLayer) {
+  // Validate SQLite 3 page size field (bytes 16..17 of SQLite header: power of 2 in [512, 32768] or 1 for 65536)
+  const view = new DataView(bytes.buffer, bytes.byteOffset + sqliteOffset, 100);
+  const rawPageSize = view.getUint16(16, false);
+  const pageSize = rawPageSize === 1 ? 65536 : rawPageSize;
+  const isPowerOfTwo = pageSize >= 512 && pageSize <= 65536 && (pageSize & (pageSize - 1)) === 0;
+  if (!isPowerOfTwo) {
+    throw new SourceProjectVerificationError(
+      'INVALID_CLIP_SQLITE_HEADER',
+      'Invalid CLIP file: embedded SQLite 3 header has an invalid page size.',
+      '無効なCLIPファイルです: 内部SQLiteヘッダのページサイズが不正です。',
+    );
+  }
+
+  const schemaSearchLimit = Math.min(bytes.byteLength, 4 * 1024 * 1024);
+  const hasCanvas = indexOfAscii(bytes, 'Canvas', schemaSearchLimit) !== -1;
+  const hasLayer = indexOfAscii(bytes, 'Layer', schemaSearchLimit) !== -1;
+  if (!hasCanvas || !hasLayer) {
     throw new SourceProjectVerificationError(
       'INVALID_CLIP_NO_LAYERS',
-      'Invalid CLIP file: no Canvas/Layer management tables found in project database.',
+      'Invalid CLIP file: required Canvas and Layer schema markers were not found in the project database.',
       '無効なCLIPファイルです: キャンバス・レイヤー管理テーブルが確認できませんでした。',
     );
   }
 
-  const layerMarkers = countAsciiOccurrences(bytes, 'Layer', Math.min(bytes.byteLength, 2 * 1024 * 1024));
-  const layerCount = Math.max(2, Math.min(500, layerMarkers));
-  return { layerCount };
+  // Honest reporting: CSFCHUNK + SQLite 3 header + Canvas/Layer schema markers are verified,
+  // but individual SQLite Layer rows are not parsed, so layerCount is NOT manufactured.
+  return {
+    verificationStrength: 'partially_verified',
+    layerCountVerified: false,
+    layerCount: 0,
+    verificationNote:
+      'CLIP CSFCHUNK container and embedded SQLite 3 header verified; individual SQLite Layer rows are not parsed, so layer count is unverified.',
+  };
 }
 
 function verifyZipProjectStructure(
   bytes: Uint8Array,
   format: 'PROCREATE' | 'KRA',
-): { layerCount: number } {
-  // ZIP local file header: PK\x03\x04
-  if (!hasBytesAt(bytes, 0, [0x50, 0x4b, 0x03, 0x04])) {
-    throw new SourceProjectVerificationError(
-      `INVALID_${format}_ZIP`,
-      `Invalid ${format} file: missing ZIP archive signature.`,
-      `無効な${format}ファイルです: ZIPアーカイブ構造が確認できませんでした。`,
-    );
-  }
+): FormatVerificationOutcome {
+  const entries = parseZipCentralDirectory(bytes, format);
+  const entryNames = entries.map((e) => e.name);
 
   if (format === 'PROCREATE') {
-    const hasDocArchive = indexOfAscii(bytes, 'Document.archive') !== -1;
-    if (!hasDocArchive) {
+    const docArchive = entries.find(
+      (e) => e.name === 'Document.archive' || e.name.endsWith('/Document.archive'),
+    );
+    if (!docArchive || (docArchive.compressedSize === 0 && docArchive.uncompressedSize === 0)) {
       throw new SourceProjectVerificationError(
         'INVALID_PROCREATE_STRUCTURE',
-        'Invalid Procreate file: Document.archive was not found inside the project bundle.',
-        '無効なProcreateファイルです: Document.archiveが見つかりませんでした。',
+        'Invalid Procreate file: non-empty Document.archive entry was not found in the ZIP Central Directory.',
+        '無効なProcreateファイルです: ZIP内にDocument.archiveが見つかりませんでした。',
       );
     }
-    const chunkCount = countAsciiOccurrences(bytes, '.chunk');
-    return { layerCount: Math.max(2, Math.min(500, chunkCount || 2)) };
+
+    const hasChunkEntry = entries.some(
+      (e) => e.name.endsWith('.chunk') && (e.compressedSize > 0 || e.uncompressedSize > 0),
+    );
+    if (!hasChunkEntry) {
+      throw new SourceProjectVerificationError(
+        'INVALID_PROCREATE_NO_CHUNKS',
+        'Invalid Procreate file: no tile .chunk entries were found in the project archive.',
+        '無効なProcreateファイルです: キャンバスデータ（.chunk）が見つかりませんでした。',
+      );
+    }
+
+    // Procreate .chunk files are 256x256 tile chunks, NOT layers. Do not report chunk count as layer count.
+    return {
+      verificationStrength: 'partially_verified',
+      layerCountVerified: false,
+      layerCount: 0,
+      verificationNote:
+        'Procreate ZIP Central Directory, Document.archive, and tile chunks verified; binary plist layer tree is not parsed, so layer count is unverified.',
+    };
   }
 
-  // KRA (Krita)
-  const hasMainDoc = indexOfAscii(bytes, 'maindoc.xml') !== -1;
-  const hasKritaMarker =
-    indexOfAscii(bytes, 'mergedimage.png') !== -1 ||
-    indexOfAscii(bytes, 'application/x-krita') !== -1;
-  if (!hasMainDoc || !hasKritaMarker) {
+  // KRA (Krita) — validate ZIP Central Directory, mimetype/mergedimage, and parse maindoc.xml <layer> elements
+  const mainDocEntry = entries.find((e) => e.name === 'maindoc.xml');
+  const mimetypeEntry = entries.find((e) => e.name === 'mimetype');
+  const hasMergedImage = entryNames.includes('mergedimage.png');
+
+  let hasValidKritaMimetype = false;
+  if (mimetypeEntry) {
+    const mimeBytes = readZipEntryBounded(bytes, mimetypeEntry, 256, 'KRA');
+    const mimeText = new TextDecoder('utf-8').decode(mimeBytes).trim();
+    hasValidKritaMimetype = mimeText === 'application/x-krita';
+  }
+
+  if (!mainDocEntry || (!hasValidKritaMimetype && !hasMergedImage)) {
     throw new SourceProjectVerificationError(
       'INVALID_KRA_STRUCTURE',
-      'Invalid Krita (.kra) file: missing maindoc.xml or Krita archive structure.',
+      'Invalid Krita (.kra) file: missing maindoc.xml or Krita mimetype/mergedimage.png entry in ZIP archive.',
       '無効なKrita（.kra）ファイルです: maindoc.xmlまたはKritaプロジェクト構造が見つかりませんでした。',
     );
   }
-  const layerEntries = countAsciiOccurrences(bytes, '/layers/layer');
-  return { layerCount: Math.max(2, Math.min(500, layerEntries || 2)) };
+
+  const mainDocBytes = readZipEntryBounded(bytes, mainDocEntry, MAX_ZIP_XML_BYTES, 'KRA');
+  const mainDocXml = new TextDecoder('utf-8').decode(mainDocBytes);
+
+  if (!/<DOC\b/i.test(mainDocXml) || !/<IMAGE\b/i.test(mainDocXml)) {
+    throw new SourceProjectVerificationError(
+      'INVALID_KRA_MAINDOC',
+      'Invalid Krita (.kra) file: maindoc.xml is missing required <DOC> or <IMAGE> document structure.',
+      '無効なKrita（.kra）ファイルです: maindoc.xml に必要なドキュメント構造（DOC/IMAGE）がありません。',
+    );
+  }
+
+  const widthMatch = /<IMAGE\b[^>]*\bwidth=["'](\d+)["']/i.exec(mainDocXml);
+  const heightMatch = /<IMAGE\b[^>]*\bheight=["'](\d+)["']/i.exec(mainDocXml);
+  const width = widthMatch ? Number(widthMatch[1]) : undefined;
+  const height = heightMatch ? Number(heightMatch[1]) : undefined;
+
+  // Count actual <layer ...> XML elements in maindoc.xml (excluding group/mask-only tags if not <layer>)
+  const layerMatches = mainDocXml.match(/<layer\b[^>]*>/gi);
+  const parsedLayerCount = layerMatches ? layerMatches.length : 0;
+
+  if (parsedLayerCount < 2) {
+    throw new SourceProjectVerificationError(
+      'KRA_SINGLE_LAYER_REJECTED',
+      `This Krita (.kra) document has ${parsedLayerCount} layer(s) in maindoc.xml. This signing workflow requires at least two layers. A single layer does not indicate how the artwork was made.`,
+      `このKrita（.kra）ファイルの maindoc.xml には${parsedLayerCount}枚のレイヤーしかありません。この署名手順には2枚以上のレイヤーが必要です。`,
+    );
+  }
+
+  return {
+    verificationStrength: 'structurally_verified',
+    layerCountVerified: true,
+    layerCount: parsedLayerCount,
+    width,
+    height,
+    verificationNote: `Krita ZIP archive and maindoc.xml parsed (${parsedLayerCount} layer elements verified).`,
+  };
 }
 
-function verifyAffinityStructure(bytes: Uint8Array): {
-  layerCount: number;
-  width?: number;
-  height?: number;
-} {
+function verifyAffinityStructure(bytes: Uint8Array): FormatVerificationOutcome {
   let container;
   try {
     container = parseAffinityContainer(bytes);
@@ -311,25 +591,38 @@ function verifyAffinityStructure(bytes: Uint8Array): {
     }
   })();
 
+  // Affinity objectCount includes non-layer objects; do not report objectCount as a verified layer count.
   return {
-    layerCount: Math.max(metrics?.objectCount ?? 1, 1),
+    verificationStrength: 'partially_verified',
+    layerCountVerified: false,
+    layerCount: 0,
     width: metrics?.width,
     height: metrics?.height,
+    verificationNote:
+      'Affinity binary container and doc.dat payload verified; internal layer tree is not parsed, so layer count is unverified.',
   };
 }
 
-function verifySai2Structure(bytes: Uint8Array): { layerCount: number } {
-  const hasSai2Header =
-    indexOfAscii(bytes, 'SAI-CANVAS-TYPE0', 64) === 0 ||
-    indexOfAscii(bytes, 'SAI2', 32) !== -1;
+function verifySai2Structure(bytes: Uint8Array): FormatVerificationOutcome {
+  // Require exact SAI-CANVAS-TYPE0 magic at offset 0 (reject loose substring matches)
+  const hasSai2Header = indexOfAscii(bytes, 'SAI-CANVAS-TYPE0', 32) === 0;
   if (!hasSai2Header || bytes.byteLength < 64) {
     throw new SourceProjectVerificationError(
       'INVALID_SAI2_SIGNATURE',
-      'Invalid SAI2 file: missing SAI2 binary canvas header.',
-      '無効なSAI2ファイルです: SAI2固有のバイナリヘッダが確認できませんでした。',
+      'Invalid SAI2 file: missing SAI-CANVAS-TYPE0 binary canvas header.',
+      '無効なSAI2ファイルです: SAI2固有のバイナリヘッダ（SAI-CANVAS-TYPE0）が確認できませんでした。',
     );
   }
-  return { layerCount: 2 };
+
+  // SAI2's proprietary binary format is undocumented and its layer table is not parsed.
+  // Report insufficient_evidence honestly instead of fabricating layerCount: 2.
+  return {
+    verificationStrength: 'insufficient_evidence',
+    layerCountVerified: false,
+    layerCount: 0,
+    verificationNote:
+      'SAI2 header signature detected, but SAI2 binary layer structure is not parsed; layer count is unverified.',
+  };
 }
 
 /**
@@ -363,6 +656,14 @@ export async function verifySourceProjectFile(
     );
   }
 
+  if (typeof file.size === 'number' && file.size > MAX_SOURCE_PROJECT_BYTES) {
+    throw new SourceProjectVerificationError(
+      'OVERSIZED_SOURCE_FILE',
+      `Source project file exceeds the safe local verification limit (${Math.round(MAX_SOURCE_PROJECT_BYTES / (1024 * 1024))} MiB).`,
+      `作業データファイルがローカル検証の安全上限（${Math.round(MAX_SOURCE_PROJECT_BYTES / (1024 * 1024))} MiB）を超えています。`,
+    );
+  }
+
   const buffer: ArrayBuffer = await file.arrayBuffer();
   const bytes: Uint8Array = new Uint8Array(buffer);
   const fileSizeBytes = bytes.byteLength;
@@ -376,6 +677,14 @@ export async function verifySourceProjectFile(
       );
     }
 
+    if (fileSizeBytes > MAX_SOURCE_PROJECT_BYTES) {
+      throw new SourceProjectVerificationError(
+        'OVERSIZED_SOURCE_FILE',
+        `Source project file exceeds the safe local verification limit (${Math.round(MAX_SOURCE_PROJECT_BYTES / (1024 * 1024))} MiB).`,
+        `作業データファイルがローカル検証の安全上限（${Math.round(MAX_SOURCE_PROJECT_BYTES / (1024 * 1024))} MiB）を超えています。`,
+      );
+    }
+
     // Reject renamed flat images immediately
     if (isSpoofedFlatImage(bytes)) {
       throw new SourceProjectVerificationError(
@@ -385,29 +694,26 @@ export async function verifySourceProjectFile(
       );
     }
 
-    let layerCount = 2;
-    let width: number | undefined;
-    let height: number | undefined;
+    let outcome: FormatVerificationOutcome;
 
     if (expectedFormat === 'PSD') {
       const psd = verifyPsdStructure(bytes);
-      layerCount = psd.layerCount;
-      width = psd.width;
-      height = psd.height;
+      outcome = {
+        verificationStrength: 'structurally_verified',
+        layerCountVerified: true,
+        layerCount: psd.layerCount,
+        width: psd.width,
+        height: psd.height,
+        verificationNote: `PSD/PSB header and layer records parsed (${psd.layerCount} layers with >= 2 active pixel layers).`,
+      };
     } else if (expectedFormat === 'CLIP') {
-      const clip = verifyClipStructure(bytes);
-      layerCount = clip.layerCount;
+      outcome = verifyClipStructure(bytes);
     } else if (expectedFormat === 'PROCREATE' || expectedFormat === 'KRA') {
-      const zip = verifyZipProjectStructure(bytes, expectedFormat);
-      layerCount = zip.layerCount;
+      outcome = verifyZipProjectStructure(bytes, expectedFormat);
     } else if (expectedFormat === 'SAI2') {
-      const sai2 = verifySai2Structure(bytes);
-      layerCount = sai2.layerCount;
-    } else if (expectedFormat === 'AF') {
-      const affinity = verifyAffinityStructure(bytes);
-      layerCount = affinity.layerCount;
-      width = affinity.width;
-      height = affinity.height;
+      outcome = verifySai2Structure(bytes);
+    } else {
+      outcome = verifyAffinityStructure(bytes);
     }
 
     // Compute raw SHA-256 for automatic Protocol v3 evidenceHashes (CBOR key 16) binding
@@ -430,13 +736,16 @@ export async function verifySourceProjectFile(
     return {
       verified: true,
       projectFormat: expectedFormat,
-      layerCount,
+      verificationStrength: outcome.verificationStrength,
+      layerCountVerified: outcome.layerCountVerified,
+      layerCount: outcome.layerCount,
       sourceCommitmentHash,
       sourceFileSha256,
       sanitizedBasename,
-      width,
-      height,
+      width: outcome.width,
+      height: outcome.height,
       fileSizeBytes,
+      verificationNote: outcome.verificationNote,
     };
   } finally {
     // Raw project bytes and buffer go out of scope here and are never persisted or transmitted.
@@ -461,17 +770,57 @@ export function buildSourceProjectProofTag(info: SourceProjectVerificationResult
 export interface ParsedSourceProjectBadge {
   projectFormat: SourceProjectFormat;
   layerCount: number;
+  layerCountVerified: boolean;
+  verificationStrength: SourceVerificationStrength;
   commitmentHashPrefix: string;
+}
+
+function inferVerificationStrengthFromTag(
+  format: SourceProjectFormat,
+  layerCount: number,
+  explicitCode?: string,
+): { verificationStrength: SourceVerificationStrength; layerCountVerified: boolean } {
+  if (explicitCode === 'sv') {
+    return { verificationStrength: 'structurally_verified', layerCountVerified: layerCount > 0 };
+  }
+  if (explicitCode === 'pv') {
+    return { verificationStrength: 'partially_verified', layerCountVerified: false };
+  }
+  if (explicitCode === 'ie') {
+    return { verificationStrength: 'insufficient_evidence', layerCountVerified: false };
+  }
+  if (format === 'PSD' && layerCount >= 2) {
+    return { verificationStrength: 'structurally_verified', layerCountVerified: true };
+  }
+  if (format === 'KRA' && layerCount >= 2) {
+    return { verificationStrength: 'structurally_verified', layerCountVerified: true };
+  }
+  if (format === 'SAI2') {
+    return { verificationStrength: 'insufficient_evidence', layerCountVerified: false };
+  }
+  return { verificationStrength: 'partially_verified', layerCountVerified: false };
 }
 
 export function parseSourceProjectProofTag(tags?: string[]): ParsedSourceProjectBadge | null {
   if (!tags || tags.length === 0) return null;
   for (const tag of tags) {
-    const m = /^chm-src:(PSD|CLIP|PROCREATE|KRA|SAI2|AF):(\d+):([0-9a-f]{8,64})$/i.exec(tag.trim());
+    const m =
+      /^chm-src:(PSD|CLIP|PROCREATE|KRA|SAI2|AF):(\d+):([0-9a-f]{8,64})(?::(sv|pv|ie))?$/i.exec(
+        tag.trim(),
+      );
     if (m) {
+      const projectFormat = m[1].toUpperCase() as SourceProjectFormat;
+      const layerCount = Number(m[2]);
+      const { verificationStrength, layerCountVerified } = inferVerificationStrengthFromTag(
+        projectFormat,
+        layerCount,
+        m[4]?.toLowerCase(),
+      );
       return {
-        projectFormat: m[1].toUpperCase() as SourceProjectFormat,
-        layerCount: Number(m[2]),
+        projectFormat,
+        layerCount,
+        layerCountVerified,
+        verificationStrength,
         commitmentHashPrefix: m[3].toLowerCase(),
       };
     }

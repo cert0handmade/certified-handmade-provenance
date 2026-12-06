@@ -95,6 +95,29 @@ Hydra issuance is an explicit third mode (never combined with a QR in the UI). V
 
 ---
 
+## 3.2 Timestamp Semantics
+
+Certified Handmade distinguishes three distinct timestamp categories and never treats self-declared or relay timestamps as a trusted third-party Timestamp Authority (TSA):
+
+- **Creator-declared timestamp (`issuedAt`, `noticeIssuedAt`, `.chmevidence.createdAt`):** Supplied by the signer's local clock and covered by the Ed25519 signature. A valid signature proves the signer committed to that value, not that the signature was actually created at that historical moment.
+- **Relay publication timestamp (Nostr `created_at`):** Transport-layer metadata supplied when publishing an event to a Nostr relay. Relays are untrusted and can accept backdated or delayed events; `created_at` is not a trusted timestamp.
+- **Local verification timestamp (`verifiedAt`):** The local clock time at which the current verifier executed its check.
+
+Optional third-party trusted timestamping (e.g. RFC 3161 or OpenTimestamps) is not part of the current protocol and is not presented as an existing guarantee.
+
+## 3.3 Source-Project Verification Strength Model
+
+When verifying optional local working-project files (`src/core/security/sourceProjectVerifier.ts`), Certified Handmade reports an explicit `verificationStrength` and never fabricates layer counts from optimistic fallbacks:
+
+- **`structurally_verified`:** Document structure and multi-layer records (`>= 2` layers) were explicitly parsed (PSD/PSB layer records with `>= 2` active pixel layers; Krita `.kra` ZIP Central Directory + `maindoc.xml` `<layer>` elements).
+- **`partially_verified`:** Container and document metadata were verified, but the full internal layer tree is not parsed (`layerCountVerified: false`, `layerCount: 0`): CLIP (`CSFCHUNK` + SQLite 3 header + `Canvas`/`Layer` schema), Procreate (ZIP Central Directory + `Document.archive` + `.chunk` entries), Affinity (`.af`/`.afdesign`/`.afphoto` container + `doc.dat`).
+- **`insufficient_evidence`:** Only a format header signature was detected (`layerCountVerified: false`, `layerCount: 0`): SAI2 (`SAI-CANVAS-TYPE0` header).
+- **`invalid`:** Spoofed flat images, truncated/corrupted archives, single-layer or empty-layer PSD/KRA files, and oversized files (`> 512 MiB` or exceeding decompression caps) are rejected.
+
+Working-project verification is local evidence only; a multilayer project file is **not** mathematical proof of human authorship or that AI tools were not used.
+
+---
+
 ## 4. Reporting Vulnerabilities
 
 Please open a private security advisory on GitHub:

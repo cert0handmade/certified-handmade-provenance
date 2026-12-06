@@ -1752,6 +1752,18 @@ export function VerifyCertificatePage() {
         (() => {
           const srcBadge = parseSourceProjectProofTag(result.manifest.tags);
           if (!srcBadge) return null;
+          const strengthLabel =
+            srcBadge.verificationStrength === 'structurally_verified'
+              ? locale === 'ja'
+                ? `構造検証済み${srcBadge.layerCountVerified ? `（${srcBadge.layerCount}レイヤー）` : ''}`
+                : `Structurally verified${srcBadge.layerCountVerified ? ` (${srcBadge.layerCount} layers)` : ''}`
+              : srcBadge.verificationStrength === 'partially_verified'
+                ? locale === 'ja'
+                  ? '部分検証（コンテナ確認済み・レイヤー数未検証）'
+                  : 'Partially verified (container checked; layer count unverified)'
+                : locale === 'ja'
+                  ? '根拠不十分（ヘッダのみ確認・レイヤー構造未解析）'
+                  : 'Insufficient evidence (header only; layer structure unparsed)';
           return (
             <div
               data-testid="verify-source-project-badge"
@@ -1761,12 +1773,18 @@ export function VerifyCertificatePage() {
               <div className="min-w-0 space-y-1 text-xs sm:text-sm">
                 <div className="font-semibold">
                   {locale === 'ja'
-                    ? `署名に記録された作業データ: ${srcBadge.projectFormat}`
-                    : `Source project declared by signer: ${srcBadge.projectFormat}`}
+                    ? `署名に記録された作業データ: ${srcBadge.projectFormat} — ${strengthLabel}`
+                    : `Source project declared by signer: ${srcBadge.projectFormat} — ${strengthLabel}`}
                 </div>
+                <p className="text-xs opacity-85">
+                  {locale === 'ja'
+                    ? '作業データの記録は制作方法（手描き・AI不使用）を数学的に証明するものではありません。'
+                    : 'Working-project metadata does not mathematically prove human authorship or that AI tools were not used.'}
+                </p>
                 {isAdvanced && (
                   <div className="font-mono text-xs opacity-90 break-all">
-                    sourceCommitmentHash: {srcBadge.commitmentHashPrefix}…
+                    verificationStrength: {srcBadge.verificationStrength} · sourceCommitmentHash:{' '}
+                    {srcBadge.commitmentHashPrefix}…
                   </div>
                 )}
               </div>
@@ -1938,7 +1956,12 @@ export function VerifyCertificatePage() {
                 result.manifest.license.attributionName ? '' : 'sm:col-span-2'
               }`}
             >
-              <div className="text-[11px] ga-text-muted">{t.verify.fields.issuedAt}</div>
+              <div className="text-[11px] ga-text-muted">
+                {t.verify.fields.issuedAt}{' '}
+                <span className="opacity-80">
+                  ({locale === 'ja' ? '署名者申告時刻・第三者証明なし' : 'creator-declared, not a trusted timestamp'})
+                </span>
+              </div>
               <div className="font-mono text-xs ga-text mt-0.5">
                 {new Date(result.manifest.issuedAt * 1000).toLocaleString()}
               </div>
@@ -2815,7 +2838,7 @@ export function VerifyCertificatePage() {
               value={result.manifest.artworkTitle || t.verify.fields.none}
             />
             <DetailRow
-              label={t.verify.fields.issuedAt}
+              label={`${t.verify.fields.issuedAt} (${locale === 'ja' ? '署名者申告' : 'creator-declared'})`}
               value={new Date(result.manifest.issuedAt * 1000).toISOString()}
               mono
             />
