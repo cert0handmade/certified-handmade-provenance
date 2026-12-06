@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  ALLOWED_PROJECT_EXT_TO_SCENE,
+  evaluateMpmHandoff,
+  verifyProjectFileMagicBytes,
+} from '../../core/mpmHandoff';
+import {
   GalleryDeck,
   type GalleryDeckItem,
   type GallerySceneId,
@@ -15,20 +20,7 @@ export interface MpmWorkspaceShellProps {
 
 function detectSceneFromFile(file: File): GallerySceneId {
   const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
-  const mime = (file.type || '').toLowerCase();
-  if (['glb', 'gltf', 'obj', 'fbx', 'stl', 'blend'].includes(ext) || mime.startsWith('model/')) {
-    return '3d';
-  }
-  if (['mp4', 'webm', 'mov', 'mkv'].includes(ext) || mime.startsWith('video/')) {
-    return 'video';
-  }
-  if (['wav', 'mp3', 'flac', 'ogg', 'm4a'].includes(ext) || mime.startsWith('audio/')) {
-    return 'audio';
-  }
-  if (ext === 'gif' || mime === 'image/gif') {
-    return 'gif';
-  }
-  return 'art';
+  return ALLOWED_PROJECT_EXT_TO_SCENE[ext] ?? 'art';
 }
 
 async function computeSha256Short(file: File): Promise<string> {
@@ -58,10 +50,27 @@ export default function MpmWorkspaceShell({
 
   const handleFileArray = useCallback(async (files: File[]) => {
     if (files.length === 0) return;
-    setStatusMessage('作品の指紋をチェック中…（PC内で完結・送信されません）');
+    setStatusMessage('作業ファイルの指紋をチェック中…（PC内で完結・送信されません）');
 
     const added: GalleryDeckItem[] = [];
     for (const file of files) {
+      const check = evaluateMpmHandoff(file.name, file.type);
+      if (check.rejectedAsPublicFormat) {
+        setStatusMessage(`⚠️ ${check.headlineJa} — ${check.bodyJa}`);
+        return;
+      }
+      if (!check.shouldSuggestMpm) {
+        setStatusMessage(
+          `⚠️ 「${file.name}」は対応する制作ソフトの作業ファイルではありません（.blend / .aep / .prproj / .als / .flp / .aseprite 等を入れてください）。`,
+        );
+        return;
+      }
+      const headerBuf = await file.slice(0, 16).arrayBuffer();
+      const magicCheck = verifyProjectFileMagicBytes(file.name, new Uint8Array(headerBuf));
+      if (!magicCheck.ok) {
+        setStatusMessage(`⚠️ ${magicCheck.reasonJa ?? '作業ファイルの検証に失敗しました。'}`);
+        return;
+      }
       const scene = detectSceneFromFile(file);
       const sha256Short = await computeSha256Short(file);
       added.push({
@@ -75,7 +84,7 @@ export default function MpmWorkspaceShell({
     }
 
     setItems((prev) => [...added, ...prev]);
-    setStatusMessage(`${added.length}件の作品を追加しました。`);
+    setStatusMessage(`✅ ${added.length}件の作業ファイルを追加しました。`);
   }, []);
 
   const handleFiles = useCallback(
@@ -119,10 +128,10 @@ export default function MpmWorkspaceShell({
       <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-blue-300 bg-blue-50/40 p-6 text-center transition hover:bg-blue-50 dark:border-blue-800 dark:bg-blue-950/20">
         <span className="text-2xl">📁</span>
         <span className="mt-1 text-sm font-medium text-slate-800 dark:text-slate-100">
-          ここに作品をドロップ、またはクリックして選択
+          ここに「制作ソフトの作業ファイル」をドロップ、またはクリックして選択
         </span>
         <span className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-          イラスト / GIF / 音源 / 動画 / 3Dモデル（GLB・glTF）対応
+          作業ファイル必須（.blend / .aep / .prproj / .als / .flp / .aseprite 等）※ .gif / .mp3 / .mp4 / .glb 等の書き出し済み形式は不可
         </span>
         <input
           type="file"

@@ -333,10 +333,14 @@ export function GalleryDeckPage() {
 
     for (const file of allFiles) {
       const suggestion = evaluateMpmHandoff(file.name, file.type);
+      if (suggestion.rejectedAsPublicFormat) {
+        setImportError(`${suggestion.headlineJa} — ${suggestion.bodyJa}`);
+        return;
+      }
       if (suggestion.shouldSuggestMpm) {
         mpmFiles.push(file);
         if (!firstMpmScene) {
-          firstMpmScene = suggestion.scene === 'photo' ? 'art' : (suggestion.scene ?? '3d');
+          firstMpmScene = suggestion.scene ?? '3d';
         }
       } else {
         artFiles.push(file);

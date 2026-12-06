@@ -4,7 +4,10 @@ import {
   MPM_DOMAIN_PREFIX,
   validateIncomingMpmSignRequest,
 } from '../../src/core/mpmSignBridge';
-import { evaluateMpmHandoff } from '../../src/core/mpmHandoff';
+import {
+  evaluateMpmHandoff,
+  verifyProjectFileMagicBytes,
+} from '../../src/core/mpmHandoff';
 
 function toBase64Url(str: string): string {
   return Buffer.from(str, 'utf8')
@@ -23,7 +26,7 @@ describe('Core MPM Sign Bridge Validator', () => {
     payloadSha256Hex: 'a'.repeat(64),
     signingBytesBase64Url: toBase64Url(`${MPM_DOMAIN_PREFIX}{"project":"demo"}`),
     displaySummary: {
-      projectTitle: 'demo.glb',
+      projectTitle: 'demo.blend',
       assetCount: 1,
       mediaTypes: ['3d'],
       rootAssetSha256Short: 'aaaaaaaa',
@@ -41,7 +44,6 @@ describe('Core MPM Sign Bridge Validator', () => {
       validateIncomingMpmSignRequest('https://evil.example.com', validPayload),
     ).toBeNull();
 
-    // Missing MPM domain prefix inside signingBytes (cross-protocol attack attempt)
     const forged = {
       ...validPayload,
       signingBytesBase64Url: toBase64Url('CHM-CORE-V3\0{"forged":true}'),
@@ -52,21 +54,39 @@ describe('Core MPM Sign Bridge Validator', () => {
   });
 });
 
-describe('Core Smart Drop Fallback (MPM Handoff)', () => {
-  it('keeps native illustration formats inside Core', () => {
-    expect(evaluateMpmHandoff('artwork.png', 'image/png').shouldSuggestMpm).toBe(false);
+describe('Core Smart Drop & Handmade Project-File Gate', () => {
+  it('keeps native illustration project formats inside Core', () => {
     expect(evaluateMpmHandoff('layers.psd').shouldSuggestMpm).toBe(false);
+    expect(evaluateMpmHandoff('layers.psd').rejectedAsPublicFormat).toBe(false);
     expect(evaluateMpmHandoff('draft.clip').shouldSuggestMpm).toBe(false);
   });
 
-  it('gently suggests MPM with the right scene for 3D, Video, Audio, and GIF', () => {
-    const res3d = evaluateMpmHandoff('character.glb');
-    expect(res3d.shouldSuggestMpm).toBe(true);
-    expect(res3d.scene).toBe('3d');
-    expect(res3d.targetUrl).toContain('?scene=3d');
+  it('strictly rejects exported public formats (.gif, .mp3, .mp4, .glb)', () => {
+    for (const name of ['loop.gif', 'song.mp3', 'bgm.wav', 'clip.mp4', 'tree.glb', 'mesh.obj']) {
+      const res = evaluateMpmHandoff(name);
+      expect(res.rejectedAsPublicFormat).toBe(true);
+      expect(res.shouldSuggestMpm).toBe(false);
+      expect(res.bodyJa).toContain('手作りの証明');
+    }
+  });
 
-    expect(evaluateMpmHandoff('clip.mp4', 'video/mp4').scene).toBe('video');
-    expect(evaluateMpmHandoff('bgm.wav', 'audio/wav').scene).toBe('audio');
-    expect(evaluateMpmHandoff('loop.gif', 'image/gif').scene).toBe('gif');
+  it('accepts major creator authoring project files across all multimedia scenes', () => {
+    expect(evaluateMpmHandoff('character.blend').scene).toBe('3d');
+    expect(evaluateMpmHandoff('avatar.vroid').scene).toBe('3d');
+    expect(evaluateMpmHandoff('voxel.bbmodel').scene).toBe('3d');
+    expect(evaluateMpmHandoff('edit.prproj').scene).toBe('video');
+    expect(evaluateMpmHandoff('movie.ymmp').scene).toBe('video');
+    expect(evaluateMpmHandoff('track.flp').scene).toBe('audio');
+    expect(evaluateMpmHandoff('vocal.svp').scene).toBe('audio');
+    expect(evaluateMpmHandoff('sprite.aseprite').scene).toBe('gif');
+    expect(evaluateMpmHandoff('rig.cmo3').scene).toBe('gif');
+  });
+
+  it('blocks naive extension spoofing via magic-byte inspection', () => {
+    const enc = new TextEncoder();
+    expect(verifyProjectFileMagicBytes('model.blend', enc.encode('BLENDER-v305')).ok).toBe(true);
+    const fakeMp4 = new Uint8Array([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d]);
+    expect(verifyProjectFileMagicBytes('fake.blend', fakeMp4).ok).toBe(false);
+    expect(verifyProjectFileMagicBytes('fake.vroid', enc.encode('glTF\x02\x00\x00\x00')).ok).toBe(false);
   });
 });
