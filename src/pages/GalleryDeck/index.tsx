@@ -877,6 +877,13 @@ export function GalleryDeckPage() {
             <MpmWorkspaceShell
               initialScene={activeMediaScene}
               initialFiles={pendingMpmFiles}
+              existingArtItems={catalog.items.map((art) => ({
+                id: art.id,
+                title: art.title,
+                scene: 'art' as const,
+                thumbnailUrl: art.thumbnailDataUrl,
+                verified: art.provenanceStatus === 'signed' || Boolean(art.verifiedAt),
+              }))}
               onBackToHandDrawing={() => setActiveMediaScene('art')}
             />
           </Suspense>

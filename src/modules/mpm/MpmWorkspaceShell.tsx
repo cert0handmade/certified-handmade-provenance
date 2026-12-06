@@ -8,6 +8,8 @@ import {
 export interface MpmWorkspaceShellProps {
   initialScene?: GallerySceneId;
   initialFiles?: File[];
+  /** Existing hand-drawn artworks restored from IndexedDB / Google Drive */
+  existingArtItems?: GalleryDeckItem[];
   onBackToHandDrawing?: () => void;
 }
 
@@ -45,6 +47,7 @@ async function computeSha256Short(file: File): Promise<string> {
 export default function MpmWorkspaceShell({
   initialScene = 'art',
   initialFiles,
+  existingArtItems = [],
   onBackToHandDrawing,
 }: MpmWorkspaceShellProps) {
   const [items, setItems] = useState<GalleryDeckItem[]>([]);
@@ -136,7 +139,7 @@ export default function MpmWorkspaceShell({
       )}
 
       <GalleryDeck
-        items={items}
+        items={[...existingArtItems, ...items]}
         initialScene={initialScene}
         mode={mode}
         onModeChange={setMode}
