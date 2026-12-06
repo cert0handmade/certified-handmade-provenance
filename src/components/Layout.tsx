@@ -126,8 +126,8 @@ export function Layout({
     }`;
 
   const cockpitNavItems = [
-    { to: '/keys', label: t.minimal.nav.myKeysItem, icon: KeyRound, testId: 'cockpit-keys-link' },
     { to: '/gallerydeck', label: t.galleryDeck.navItem, icon: Gamepad2, testId: 'cockpit-gallerydeck-link' },
+    { to: '/keys', label: t.minimal.nav.myKeysItem, icon: KeyRound, testId: 'cockpit-keys-link' },
     { to: '/create', label: t.minimal.nav.createShort, icon: FileSignature, testId: 'cockpit-create-link' },
     { to: '/verify', label: t.minimal.nav.verifyShort, icon: ShieldCheck, testId: 'cockpit-verify-link' },
     { to: '/scanner', label: t.a11y.navScanner, icon: ScanSearch, testId: 'cockpit-scanner-link' },
@@ -272,17 +272,24 @@ export function Layout({
               data-testid="primary-4-pillar-nav"
               className="mx-auto max-w-5xl px-3 sm:px-6 py-1.5 flex flex-nowrap md:flex-wrap items-center gap-1 overflow-x-auto chm-no-scrollbar min-w-0"
             >
-              <NavLink to="/create" className={cockpitLinkClass} data-testid="nav-pillar-create">
-                <FileSignature className="h-3.5 w-3.5 text-[var(--ga-accent)] shrink-0" aria-hidden="true" />
-                <span>{t.a11y.navCreate}</span>
+              <NavLink
+                to="/gallerydeck"
+                className={({ isActive }) =>
+                  cockpitLinkClass({ isActive: isActive || location.pathname === '/' })
+                }
+                aria-current={
+                  location.pathname === '/gallerydeck' || location.pathname === '/'
+                    ? 'page'
+                    : undefined
+                }
+                data-testid="nav-pillar-gallerydeck"
+              >
+                <Gamepad2 className="h-3.5 w-3.5 text-[var(--ga-accent)] shrink-0" aria-hidden="true" />
+                <span>{t.galleryDeck.navItem}</span>
               </NavLink>
               <NavLink to="/verify" className={cockpitLinkClass} data-testid="nav-pillar-verify">
                 <ShieldCheck className="h-3.5 w-3.5 text-[var(--ga-accent)] shrink-0" aria-hidden="true" />
                 <span>{t.a11y.navVerify}</span>
-              </NavLink>
-              <NavLink to="/gallerydeck" className={cockpitLinkClass} data-testid="nav-pillar-gallerydeck">
-                <Gamepad2 className="h-3.5 w-3.5 text-[var(--ga-accent)] shrink-0" aria-hidden="true" />
-                <span>GalleryDeck</span>
               </NavLink>
               <NavLink to="/keys" className={cockpitLinkClass} data-testid="nav-pillar-keys-exchange">
                 <KeyRound className="h-3.5 w-3.5 text-[var(--ga-accent)] shrink-0" aria-hidden="true" />
