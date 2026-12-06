@@ -13,6 +13,8 @@ import { OTHERS as uxGuidance } from './uxGuidance/others';
 import { OTHERS as howTo } from './howto/others';
 import { OTHERS as nextGen } from './nextGen/others';
 import { OTHERS as artworkDetails } from './artworkDetails/others';
+import { GALLERY_DECK_OTHERS as galleryDeck } from './galleryDeck/others';
+import { SIMPLE_FIRST_RUN_OTHERS as simpleFirstRun } from './simpleFirstRun/others';
 
 export const LOCALE_OTHERS = {
   seo,
@@ -28,4 +30,6 @@ export const LOCALE_OTHERS = {
   howTo,
   nextGen,
   artworkDetails,
+  galleryDeck,
+  simpleFirstRun,
 };

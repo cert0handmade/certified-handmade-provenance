@@ -216,6 +216,8 @@ export interface SimpleTranslations {
     badge: string;
     title: string;
     subtitle: string;
+    boundaryNote?: string;
+    privacyNote?: string;
     step1Title: string;
     step1Desc: string;
     step2Title: string;
@@ -499,6 +501,10 @@ const enSimple: SimpleTranslations = {
     title: 'Turn your drawing into something only you can prove.',
     subtitle:
       'Certified Handmade signs the artwork inside this browser. Fans and clients can check it offline — no account, no upload, no server.',
+    boundaryNote:
+      'Signatures verify cryptographic integrity of the signed pixels and key possession. They do not prove hand-drawing, absence of AI tools, or legal copyright ownership.',
+    privacyNote:
+      'Privacy note: artwork and private keys stay on your device. Compact online QR issuance requires internet access and public relays; self-contained offline proof formats remain available without internet.',
     step1Title: 'Create a key on this device',
     step1Desc: 'Made locally in your browser and never uploaded.',
     step2Title: 'Sign your PNG',
@@ -788,6 +794,10 @@ const jaSimple: SimpleTranslations = {
     title: '描いた作品に、あなただけが作れる証明を。',
     subtitle:
       'Certified Handmade は、この端末の中で作品に電子署名します。ファンや依頼主は、アカウントもアップロードもなしで、オフラインでも本物かどうかを確かめられます。',
+    boundaryNote:
+      '署名は「この鍵で、このピクセルデータに署名した」という暗号学的な整合性を検証します。手描きであること・AI不使用・法的な著作権帰属を証明するものではありません。',
+    privacyNote:
+      'プライバシー補足: 作品画像と秘密鍵は端末内でのみ処理されます。オンライン短縮QRの発行にはインターネット接続と公開リレーが必要ですが、自己完結型のオフライン証明形式も利用できます。',
     step1Title: '端末の中で鍵をつくる',
     step1Desc: '署名鍵はこのブラウザ内で生まれ、外へは出ません。',
     step2Title: 'PNGに電子署名する',

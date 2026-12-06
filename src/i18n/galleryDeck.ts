@@ -341,6 +341,9 @@ const ja: GalleryDeckTranslations = {
   vaultLoadFromLocal: '選択',
 };
 
+export const GALLERY_DECK_I18N_EN = en;
+export const GALLERY_DECK_I18N_JA = ja;
+
 export const GALLERY_DECK_I18N: Record<Locale, GalleryDeckTranslations> = {
   en,
   ja,

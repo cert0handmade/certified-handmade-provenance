@@ -10,7 +10,7 @@ import { DEVICE_PAIRING_I18N } from './devicePairing';
 import { DISCORD_UX_I18N } from './discord';
 import { en } from './en';
 import type { Translations } from './en';
-import { GALLERY_DECK_I18N } from './galleryDeck';
+import { GALLERY_DECK_I18N_EN, GALLERY_DECK_I18N_JA } from './galleryDeck';
 import { GOOGLE_COMPLIANCE_I18N_EN, GOOGLE_COMPLIANCE_I18N_JA } from './googleCompliance';
 import { HARDENING_I18N_EN, HARDENING_I18N_JA } from './hardening';
 import { HOWTO_I18N_EN, HOWTO_I18N_JA } from './howto';
@@ -160,9 +160,18 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
         'googleCompliance',
       ),
       humanUx: HUMAN_UX_I18N[locale] ?? HUMAN_UX_I18N.en,
-      simple: SIMPLE_I18N[locale] ?? SIMPLE_I18N.en,
+      simple: (() => {
+        const baseSimple = SIMPLE_I18N[locale] ?? SIMPLE_I18N.en;
+        if (locale === 'en' || locale === 'ja') return baseSimple;
+        const firstRunPatch = others?.simpleFirstRun?.[locale];
+        if (!firstRunPatch) return baseSimple;
+        return {
+          ...baseSimple,
+          firstRun: { ...baseSimple.firstRun, ...firstRunPatch },
+        };
+      })(),
       discordUx: DISCORD_UX_I18N[locale] ?? DISCORD_UX_I18N.en,
-      galleryDeck: GALLERY_DECK_I18N[locale] ?? GALLERY_DECK_I18N.en,
+      galleryDeck: pick(GALLERY_DECK_I18N_EN, GALLERY_DECK_I18N_JA, 'galleryDeck'),
       uxGuidance: pick(UX_GUIDANCE_I18N_EN, UX_GUIDANCE_I18N_JA, 'uxGuidance'),
     };
   }, [base, locale, others]);

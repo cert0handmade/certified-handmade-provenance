@@ -53,9 +53,7 @@ export function FirstRunIntro({ onStartIdentity }: { onStartIdentity?: () => voi
               {o.subtitle}
             </p>
             <p className="max-w-xl text-[11px] leading-relaxed ga-text-muted">
-              {locale === 'ja'
-                ? '署名は「この鍵で、このピクセルデータに署名した」という暗号学的な整合性を検証します。手描きであること・AI不使用・法的な著作権帰属を証明するものではありません。'
-                : 'Signatures verify cryptographic integrity of the signed pixels and key possession. They do not prove hand-drawing, absence of AI tools, or legal copyright ownership.'}
+              {o.boundaryNote}
             </p>
           </div>
 
@@ -98,9 +96,7 @@ export function FirstRunIntro({ onStartIdentity }: { onStartIdentity?: () => voi
           </ul>
 
           <p className="max-w-xl text-[11px] leading-relaxed ga-text-muted">
-            {locale === 'ja'
-              ? 'プライバシー補足: 作品画像と秘密鍵は端末内でのみ処理されます。オンライン短縮QRの発行にはインターネット接続と公開リレーが必要ですが、自己完結型のオフライン証明形式も利用できます。'
-              : 'Privacy note: artwork and private keys stay on your device. Compact online QR issuance requires internet access and public relays; self-contained offline proof formats remain available without internet.'}
+            {o.privacyNote}
           </p>
 
           <div
