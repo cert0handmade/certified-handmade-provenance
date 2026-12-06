@@ -47,7 +47,6 @@ interface LayoutProps {
 
 const GITHUB_PROFILE_URL = 'https://github.com/cert0handmade';
 const GITHUB_REPO_URL = 'https://github.com/cert0handmade/hand-drawing-art-DRM-Toolkit';
-const MPM_REPO_URL = 'https://github.com/cert0handmade/CHM-Multiple-Purpose-Module';
 const SPONSOR_URL = 'https://www.yomiplush.dev/sponsor';
 
 export function Layout({
@@ -549,19 +548,6 @@ export function Layout({
                     <ExternalLink className="h-3 w-3 shrink-0 opacity-60" aria-hidden="true" />
                   </a>
                 </li>
-                <li className="col-span-2 sm:col-span-1">
-                  <a
-                    href={MPM_REPO_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    data-testid="footer-mpm-link"
-                    className="inline-flex min-h-[38px] items-center gap-1.5 py-0.5 transition-colors hover:text-[var(--ga-text)]"
-                  >
-                    <Code2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>CHM-MPM</span>
-                    <ExternalLink className="h-3 w-3 shrink-0 opacity-60" aria-hidden="true" />
-                  </a>
-                </li>
               </ul>
             </nav>
 
@@ -569,9 +555,6 @@ export function Layout({
               <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] ga-text">
                 {t.footer.communityTitle}
               </h2>
-              <p className="max-w-xs leading-relaxed text-[11px] ga-text-secondary">
-                {t.footer.communityHint}
-              </p>
               <OfficialSocialLinks />
               <p className="text-[10px] ga-text-muted">{t.footer.socialHint}</p>
             </div>
