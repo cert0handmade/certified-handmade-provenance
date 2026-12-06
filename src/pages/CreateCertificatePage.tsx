@@ -125,6 +125,7 @@ import {
 } from '../core/storage/keyStore';
 import type { AuthorKeyRecord } from '../core/storage/keyStore';
 import { saveProofToVault } from '../core/vault';
+import { saveSignedArtworkToGalleryDeck } from '../services/galleryStorage';
 import {
   assertArtworkSafe,
   assertArtworkSafeAsync,
@@ -371,6 +372,7 @@ export function CreateCertificatePage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [signedResult, setSignedResult] = useState<UnifiedSignResult | null>(null);
+  const [galleryDeckSynced, setGalleryDeckSynced] = useState(false);
   const [signedEvidence, setSignedEvidence] = useState<{
     evidenceBytes: Uint8Array;
     bundle: PortableEvidenceBundle;
@@ -1276,8 +1278,30 @@ export function CreateCertificatePage() {
         },
       }).catch(() => {});
 
+      const gallerySyncOk = await saveSignedArtworkToGalleryDeck({
+        pngBytes: res.pngBytes,
+        raster: res.raster,
+        proofBytes: res.proofBytes,
+        proofUrl: res.proofUrl,
+        mode: res.mode,
+        sha256: res.manifest.sha256,
+        publicKey: res.manifest.publicKey,
+        licenseId: licensePayload.licenseId,
+        title: artworkTitle.trim() || undefined,
+        description: cleanDescription,
+        authorName: authorName.trim() || signingKey.label || undefined,
+        tags: sourceProjectProof ? [buildSourceProjectProofTag(sourceProjectProof)] : undefined,
+        qrReadable: res.mode === 'hydra' ? true : res.qrVerifiedReadable,
+        sourceProjectFormat: sourceProjectProof?.projectFormat,
+        sourceLayerCount: sourceProjectProof?.layerCount,
+        sourceCommitmentHash: sourceProjectProof?.sourceCommitmentHash,
+      })
+        .then(() => true)
+        .catch(() => false);
+
       signedResult?.onlineProofRetryKey?.fill(0);
       setSignedResult(res);
+      setGalleryDeckSynced(gallerySyncOk);
       setSignedEvidence(nextExtensionState);
       setPostBackupSaved(false);
       setPostBackupError(null);
@@ -3280,6 +3304,27 @@ export function CreateCertificatePage() {
                       : t.simple.create.verificationLinkReady}
                   </span>
                 </span>
+              </div>
+            )}
+            {galleryDeckSynced && (
+              <div
+                data-testid="create-gallerydeck-synced"
+                className="flex flex-wrap items-center gap-2 pt-1 text-[11px]"
+              >
+                <span className="ga-status-success inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-medium">
+                  <Check className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <span>
+                    {locale === 'ja'
+                      ? 'GalleryDeck に自動連携しました'
+                      : 'Automatically synced to GalleryDeck'}
+                  </span>
+                </span>
+                <Link
+                  to="/gallerydeck"
+                  className="ga-text-accent hover:underline font-medium"
+                >
+                  {locale === 'ja' ? 'GalleryDeck で見る →' : 'Open in GalleryDeck →'}
+                </Link>
               </div>
             )}
           </div>

@@ -23,6 +23,13 @@ export {
   sanitizeCatalogForCloudSync,
 } from './googleDriveAdapter';
 export { IndexedDbGalleryAdapter } from './indexedDbAdapter';
+export {
+  mapCreateModeToGalleryQrMode,
+  saveSignedArtworkToGalleryDeck,
+  type AutoSyncSignedArtworkInput,
+  type AutoSyncSignedArtworkResult,
+  type CreateQrCreationMode,
+} from './autoSyncSignedArtwork';
 
 export interface GallerySyncResult {
   catalog: GalleryDeckCatalog;

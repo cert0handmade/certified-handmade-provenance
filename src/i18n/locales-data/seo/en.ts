@@ -73,8 +73,8 @@ export const EN: SeoTranslations = {
       a: 'Certified Handmade is a standalone, local-first Cryptographic Artwork Provenance and tamper-detection toolkit—not copy-prevention DRM. It binds an Ed25519 signature, license claim, and SHA-256 canonical pixel hash directly into a lossless PNG and scannable QR code on your own device without cloud databases or blockchains.',
     },
     {
-      q: 'Does it really run 100% locally and standalone offline without any server upload?',
-      a: 'Yes. Every operation—key generation, SHA-256 hashing, Ed25519 signing, AES-256-GCM key backup encryption, and QR encoding/decoding—runs inside your browser with strict Content-Security-Policy (connect-src \'self\' wss: wss:, allowing external wss:// traffic only when you explicitly opt in to optional Device Sync). Once cached as a PWA, core signing and verification work 100% offline.',
+      q: 'Does it really run 100% locally without uploading my artwork or private keys?',
+      a: 'Yes. Key generation, SHA-256 hashing, Ed25519 signing, AES-256-GCM key backup encryption, and PNG/QR rendering all run 100% locally in your browser under a strict HTTP Content-Security-Policy—no artwork pixels, working files (.psd/.clip), or private keys are ever uploaded. New QR issuance syncs only lightweight encrypted proof metadata to free Nostr relays, while legacy self-contained QR codes and portable proof files continue to verify completely offline.',
     },
     {
       q: 'How are my artist keys and backups encrypted?',
