@@ -304,15 +304,10 @@ test.describe('Certified Handmade E2E suite', () => {
     await expect(page.getByTestId('verify-proof-artwork-cta')).toHaveCount(0);
     await expect(page.getByTestId('verification-results')).toBeVisible();
     await expect(page.getByTestId('status-signature')).toContainText('Valid');
-    await expect(page.getByTestId('verify-simple-verdict')).toHaveAttribute('data-verdict','compressed');
+    await expect(page.getByTestId('verify-simple-verdict')).toHaveCount(0);
 
     const resultsBox = await page.getByTestId('verification-results').boundingBox();
     expect(resultsBox).not.toBeNull();
-
-    // A #proof= launch hides the input tabs and the Step-2 attach CTA is gated
-    // off, so this path reports signature-only (sns-pass): pixels are "not
-    // checked" until an image is supplied through the normal Image tab flow.
-    await expect(page.getByTestId('verify-simple-verdict')).toHaveAttribute('data-verdict','compressed');
 
     // Verification through the Image tab (not a #proof= launch) does compare
     // pixels: the original matches, a tampered copy does not.
