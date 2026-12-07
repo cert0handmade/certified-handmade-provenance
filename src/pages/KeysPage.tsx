@@ -79,18 +79,7 @@ import type {
   TrustedKeyRecord,
 } from '../core/storage/keyStore';
 import { useI18n } from '../i18n/context';
-
-function downloadJsonFile(data: unknown, filename: string) {
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 30000);
-}
+import { downloadJsonFile } from '../features/keys/utils/downloadJsonFile';
 
 export function KeysPage() {
   const { isAdvanced } = useAppPreferences();
