@@ -10,6 +10,10 @@ import {
 import { AffinityProjectParser } from './affinityParser';
 import { BinaryFallbackProjectParser } from './binaryFallbackParser';
 import { ClipProjectParser } from './clipParser';
+import {
+  EXTENDED_FORMAT_EXTENSIONS,
+  ExtendedFormatProjectParser,
+} from './extendedFormatParser';
 import { PsdProjectParser } from './psdParser';
 import { ZipProjectParser } from './zipProjectParser';
 
@@ -20,10 +24,16 @@ export { ClipProjectParser } from './clipParser';
 export { ZipProjectParser } from './zipProjectParser';
 export { AffinityProjectParser } from './affinityParser';
 export { BinaryFallbackProjectParser } from './binaryFallbackParser';
+export {
+  EXTENDED_FORMAT_EXTENSIONS,
+  ExtendedFormatProjectParser,
+} from './extendedFormatParser';
 export * from './affinityFormat';
 
-export const NATIVE_PROJECT_ACCEPT =
-  '.psd,.psb,.clip,.procreate,.kra,.ora,.sai,.sai2,.mdp,.af,.afdesign,.afphoto,.afpub,.xcf';
+export const NATIVE_PROJECT_ACCEPT = [
+  '.psd,.psb,.clip,.procreate,.kra,.ora,.sai,.sai2,.mdp,.af,.afdesign,.afphoto,.afpub,.xcf',
+  ...EXTENDED_FORMAT_EXTENSIONS,
+].join(',');
 
 export interface NativeProjectPickerConfig {
   accept: string | undefined;
@@ -65,6 +75,7 @@ const DEFAULT_PARSERS: readonly BaseProjectParser[] = [
   new ZipProjectParser(),
   new AffinityProjectParser(),
   new BinaryFallbackProjectParser(),
+  new ExtendedFormatProjectParser(),
 ];
 
 export async function resolveProjectParser(file: ProjectFileInput): Promise<BaseProjectParser> {
