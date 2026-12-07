@@ -12,6 +12,10 @@ import {
   type ProjectMergeResult,
   type StreamingHashProgress,
 } from './base';
+import {
+  fieldNotSupported,
+  type ExtractedProvenanceSignals,
+} from './provenanceTypes';
 
 /**
  * Binary header & magic-number fallback parser for proprietary native formats:
@@ -86,6 +90,25 @@ export class BinaryFallbackProjectParser implements BaseProjectParser {
       }
     }
 
+    const provenanceSignals: ExtractedProvenanceSignals = {
+      format,
+      softwareSignature,
+      canvasWidth: 1024,
+      canvasHeight: 1024,
+      activityLog: {
+        editingTimeSeconds: fieldNotSupported(`${format} binary fallback does not extract editing time`),
+        saveCycles: fieldNotSupported(`${format} binary fallback does not extract save cycles`),
+        strokeCount: fieldNotSupported(`${format} binary fallback does not extract stroke count`),
+      },
+      processArtifact: {
+        embeddedTimelapse: fieldNotSupported(`${format} does not embed timelapse video`),
+        historyLog: fieldNotSupported(`${format} does not persist undo history`),
+        snapshots: fieldNotSupported(`${format} does not support snapshots`),
+      },
+      structure: fieldNotSupported(`${format} binary fallback verifies header signature only`),
+      canvasOverflow: fieldNotSupported(`${format} binary fallback does not extract bounding boxes`),
+    };
+
     return {
       format,
       softwareSignature,
@@ -105,6 +128,7 @@ export class BinaryFallbackProjectParser implements BaseProjectParser {
       timelapseDetected: false,
       fileSizeBytes: file.size,
       sourceProjectSha256,
+      provenanceSignals,
     };
   }
 

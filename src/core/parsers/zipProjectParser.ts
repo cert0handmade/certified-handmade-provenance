@@ -14,6 +14,12 @@ import {
   type ProjectMergeResult,
   type StreamingHashProgress,
 } from './base';
+import {
+  fieldAbsent,
+  fieldNotSupported,
+  fieldPresent,
+  type ExtractedProvenanceSignals,
+} from './provenanceTypes';
 
 /**
  * Parser for ZIP-based native art project bundles:
@@ -59,9 +65,43 @@ export class ZipProjectParser implements BaseProjectParser {
         );
       }
       const chunkCount = countAsciiOccurrences(bytes, '.chunk');
-      const layerCount = Math.max(2, Math.min(500, chunkCount || 2));
+      const layerCount = Math.max(1, Math.min(500, chunkCount || 1));
+      const timelapseSegments = countAsciiOccurrences(bytes, 'segment-');
       const timelapseDetected =
-        indexOfAscii(bytes, 'video/segments') !== -1 || indexOfAscii(bytes, 'segment-') !== -1;
+        indexOfAscii(bytes, 'video/segments') !== -1 || timelapseSegments > 0;
+
+      const provenanceSignals: ExtractedProvenanceSignals = {
+        format: 'PROCREATE',
+        softwareSignature: 'Procreate (.procreate)',
+        canvasWidth: 1024,
+        canvasHeight: 1024,
+        activityLog: {
+          editingTimeSeconds: fieldAbsent('Document.archive bplist trackedTime decoding pending'),
+          saveCycles: fieldNotSupported('Procreate format does not record save cycles'),
+          strokeCount: fieldAbsent('Document.archive bplist strokeCount decoding pending'),
+        },
+        processArtifact: {
+          embeddedTimelapse: timelapseDetected
+            ? fieldPresent(
+                { detected: true, segmentCount: timelapseSegments || undefined },
+                'procreate:video/segments',
+              )
+            : fieldAbsent('Procreate timelapse video segments not present'),
+          historyLog: fieldNotSupported('Procreate does not persist undo history on save'),
+          snapshots: fieldNotSupported('Procreate does not support snapshots'),
+        },
+        structure: fieldPresent({
+          totalLayerCount: layerCount,
+          visibleLayerCount: layerCount,
+          hiddenLayerCount: 0,
+          maxGroupDepth: 0,
+          nonNormalBlendModes: [],
+          maskOrClippingCount: 0,
+          activePixelLayerCount: layerCount,
+          hasOverlappingTransparentLayers: layerCount >= 2,
+        }),
+        canvasOverflow: fieldAbsent('Procreate chunk overflow requires Document.archive decode'),
+      };
 
       return {
         format: 'PROCREATE',
@@ -84,6 +124,7 @@ export class ZipProjectParser implements BaseProjectParser {
         timelapseDetected,
         fileSizeBytes: file.size,
         sourceProjectSha256,
+        provenanceSignals,
       };
     }
 
@@ -96,7 +137,36 @@ export class ZipProjectParser implements BaseProjectParser {
         );
       }
       const layerEntries = countAsciiOccurrences(bytes, 'data/layer');
-      const layerCount = Math.max(2, Math.min(500, layerEntries || 2));
+      const layerCount = Math.max(1, Math.min(500, layerEntries || 1));
+
+      const provenanceSignals: ExtractedProvenanceSignals = {
+        format: 'ORA',
+        softwareSignature: 'OpenRaster (.ora)',
+        canvasWidth: 1024,
+        canvasHeight: 1024,
+        activityLog: {
+          editingTimeSeconds: fieldNotSupported('OpenRaster (.ora) specification does not record editing time'),
+          saveCycles: fieldNotSupported('OpenRaster (.ora) specification does not record save cycles'),
+          strokeCount: fieldNotSupported('OpenRaster (.ora) specification does not record stroke count'),
+        },
+        processArtifact: {
+          embeddedTimelapse: fieldNotSupported('OpenRaster (.ora) does not support embedded timelapse'),
+          historyLog: fieldNotSupported('OpenRaster (.ora) does not support history logs'),
+          snapshots: fieldNotSupported('OpenRaster (.ora) does not support snapshots'),
+        },
+        structure: fieldPresent({
+          totalLayerCount: layerCount,
+          visibleLayerCount: layerCount,
+          hiddenLayerCount: 0,
+          maxGroupDepth: 0,
+          nonNormalBlendModes: [],
+          maskOrClippingCount: 0,
+          activePixelLayerCount: layerCount,
+          hasOverlappingTransparentLayers: layerCount >= 2,
+        }),
+        canvasOverflow: fieldAbsent('ORA layer offset overflow not extracted'),
+      };
+
       return {
         format: 'ORA',
         softwareSignature: 'OpenRaster (.ora)',
@@ -118,6 +188,7 @@ export class ZipProjectParser implements BaseProjectParser {
         timelapseDetected: false,
         fileSizeBytes: file.size,
         sourceProjectSha256,
+        provenanceSignals,
       };
     }
 
@@ -134,7 +205,64 @@ export class ZipProjectParser implements BaseProjectParser {
       );
     }
     const layerEntries = countAsciiOccurrences(bytes, '/layers/layer');
-    const layerCount = Math.max(2, Math.min(500, layerEntries || 2));
+    const layerCount = Math.max(1, Math.min(500, layerEntries || 1));
+
+    // Krita documentinfo.xml から編集時間（<editing-time>）と保存回数（<editing-cycles>）を抽出
+    let editingTimeSec: number | null = null;
+    let editingCycles: number | null = null;
+    try {
+      const docInfoBytes = await extractZipEntryByMatcher(
+        bytes,
+        (name) => name.toLowerCase() === 'documentinfo.xml',
+      );
+      if (docInfoBytes) {
+        const docInfoXml = new TextDecoder('utf-8', { fatal: false }).decode(docInfoBytes);
+        const timeMatch = /<editing-time>\s*(\d+)\s*<\/editing-time>/i.exec(docInfoXml);
+        if (timeMatch) {
+          editingTimeSec = Number(timeMatch[1]);
+        }
+        const cyclesMatch = /<editing-cycles>\s*(\d+)\s*<\/editing-cycles>/i.exec(docInfoXml);
+        if (cyclesMatch) {
+          editingCycles = Number(cyclesMatch[1]);
+        }
+      }
+    } catch {
+      // Malformed or compressed entry errors fall back to absent (neutral)
+    }
+
+    const provenanceSignals: ExtractedProvenanceSignals = {
+      format: 'KRA',
+      softwareSignature: 'Krita (.kra)',
+      canvasWidth: 1024,
+      canvasHeight: 1024,
+      activityLog: {
+        editingTimeSeconds:
+          editingTimeSec !== null
+            ? fieldPresent(editingTimeSec, 'kra:documentinfo.xml:editing-time')
+            : fieldAbsent('editing-time not found in documentinfo.xml'),
+        saveCycles:
+          editingCycles !== null
+            ? fieldPresent(editingCycles, 'kra:documentinfo.xml:editing-cycles')
+            : fieldAbsent('editing-cycles not found in documentinfo.xml'),
+        strokeCount: fieldNotSupported('Krita (.kra) does not record stroke count'),
+      },
+      processArtifact: {
+        embeddedTimelapse: fieldNotSupported('Krita (.kra) does not embed timelapse video'),
+        historyLog: fieldNotSupported('Krita (.kra) does not persist undo history on save'),
+        snapshots: fieldNotSupported('Krita (.kra) does not support snapshots'),
+      },
+      structure: fieldPresent({
+        totalLayerCount: layerCount,
+        visibleLayerCount: layerCount,
+        hiddenLayerCount: 0,
+        maxGroupDepth: 0,
+        nonNormalBlendModes: [],
+        maskOrClippingCount: 0,
+        activePixelLayerCount: layerCount,
+        hasOverlappingTransparentLayers: layerCount >= 2,
+      }),
+      canvasOverflow: fieldAbsent('Krita layer offset overflow not extracted'),
+    };
 
     return {
       format: 'KRA',
@@ -157,6 +285,7 @@ export class ZipProjectParser implements BaseProjectParser {
       timelapseDetected: false,
       fileSizeBytes: file.size,
       sourceProjectSha256,
+      provenanceSignals,
     };
   }
 

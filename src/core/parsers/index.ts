@@ -14,6 +14,7 @@ import { PsdProjectParser } from './psdParser';
 import { ZipProjectParser } from './zipProjectParser';
 
 export * from './base';
+export * from './provenanceTypes';
 export { PsdProjectParser } from './psdParser';
 export { ClipProjectParser } from './clipParser';
 export { ZipProjectParser } from './zipProjectParser';

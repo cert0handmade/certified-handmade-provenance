@@ -5,6 +5,7 @@ import {
   computeStreamingSha256,
   extractEmbeddedPng,
   hasBytesAt,
+  indexOfAscii,
   type BaseProjectParser,
   type ProjectFileInput,
   type ProjectInspectionResult,
@@ -12,6 +13,12 @@ import {
   type ProjectMergeResult,
   type StreamingHashProgress,
 } from './base';
+import {
+  fieldAbsent,
+  fieldNotSupported,
+  fieldPresent,
+  type ExtractedProvenanceSignals,
+} from './provenanceTypes';
 
 /** Pre-flight DoS/OOM safety bounds for PSD/PSB files */
 export const MAX_PSD_FILE_BYTES = 512 * 1024 * 1024; // 512 MiB
@@ -180,6 +187,38 @@ export class PsdProjectParser implements BaseProjectParser {
     }
 
     const visibleCount = parsedLayers.records.filter((r) => r.visible).length;
+    const hiddenCount = parsedLayers.records.length - visibleCount;
+    const nonNormalBlendModes = Array.from(
+      new Set(
+        parsedLayers.records
+          .map((r) => r.blendMode)
+          .filter((mode) => mode !== 'normal' && mode !== 'pass-through'),
+      ),
+    );
+    const maskOrClippingCount = parsedLayers.records.filter((r) => r.isClippingMask).length;
+    const activeTransparentLayers = parsedLayers.records.filter(
+      (r) => r.hasActivePixels && r.hasNonZeroAlpha,
+    ).length;
+
+    // キャンバス外はみ出し（Out-of-Bounds Drawing）解析
+    let overflowLayerCount = 0;
+    let maxOverflowPx = 0;
+    for (const r of parsedLayers.records) {
+      if (!r.hasActivePixels) continue;
+      const ovTop = r.top < 0 ? -r.top : 0;
+      const ovLeft = r.left < 0 ? -r.left : 0;
+      const ovBottom = r.bottom > height ? r.bottom - height : 0;
+      const ovRight = r.right > width ? r.right - width : 0;
+      const layerMax = Math.max(ovTop, ovLeft, ovBottom, ovRight);
+      if (layerMax > 0) {
+        overflowLayerCount += 1;
+        if (layerMax > maxOverflowPx) maxOverflowPx = layerMax;
+      }
+    }
+
+    // XMP メタデータ（photoshop:History / CreateDate / ModifyDate）の軽量抽出
+    const xmpInfo = extractPsdXmpMetadata(bytes);
+
     const layers: ProjectLayerSummary[] = parsedLayers.records.slice(0, 64).map((r) => ({
       name: r.name,
       visible: r.visible,
@@ -189,9 +228,59 @@ export class PsdProjectParser implements BaseProjectParser {
       height: r.height,
     }));
 
+    const format = version === 2 ? 'PSB' : 'PSD';
+    const softwareSignature =
+      version === 2 ? 'Adobe Photoshop Big (PSB)' : 'Adobe Photoshop (PSD)';
+
+    const provenanceSignals: ExtractedProvenanceSignals = {
+      format,
+      formatVersion: version === 2 ? 'PSB-2' : 'PSD-1',
+      softwareSignature,
+      canvasWidth: width,
+      canvasHeight: height,
+      activityLog: {
+        editingTimeSeconds: fieldNotSupported('PSD/PSB specification does not record editing time'),
+        saveCycles: fieldNotSupported('PSD/PSB specification does not record save cycles'),
+        strokeCount: fieldNotSupported('PSD/PSB specification does not record stroke count'),
+      },
+      processArtifact: {
+        embeddedTimelapse: fieldNotSupported('PSD/PSB specification does not support embedded timelapse'),
+        historyLog:
+          xmpInfo.historyEntryCount > 0
+            ? fieldPresent(
+                {
+                  entryCount: xmpInfo.historyEntryCount,
+                  hasDetailedActions: xmpInfo.historyEntryCount >= 3,
+                },
+                'xmp:photoshop:History',
+              )
+            : fieldAbsent('Photoshop History Log metadata is not present (default off)'),
+        snapshots: fieldNotSupported('PSD/PSB does not expose snapshots in standard metadata'),
+      },
+      structure: fieldPresent({
+        totalLayerCount: layerCount,
+        visibleLayerCount: visibleCount,
+        hiddenLayerCount: hiddenCount,
+        maxGroupDepth: 0,
+        nonNormalBlendModes,
+        maskOrClippingCount,
+        activePixelLayerCount: parsedLayers.activePixelLayerCount,
+        hasOverlappingTransparentLayers: activeTransparentLayers >= 2,
+      }),
+      canvasOverflow: fieldPresent({
+        overflowLayerCount,
+        maxOverflowPx,
+        detectedOnSingleLayer: parsedLayers.activePixelLayerCount === 1 && overflowLayerCount >= 1,
+      }),
+      informationalTimestamps:
+        xmpInfo.createdAt || xmpInfo.modifiedAt
+          ? { createdAt: xmpInfo.createdAt, modifiedAt: xmpInfo.modifiedAt }
+          : undefined,
+    };
+
     return {
-      format: version === 2 ? 'PSB' : 'PSD',
-      softwareSignature: version === 2 ? 'Adobe Photoshop Big (PSB)' : 'Adobe Photoshop (PSD)',
+      format,
+      softwareSignature,
       mergeMethod: this.mergeMethod,
       magicNumberValid: true,
       layerMetrics: {
@@ -205,6 +294,7 @@ export class PsdProjectParser implements BaseProjectParser {
       timelapseDetected: false,
       fileSizeBytes: file.size,
       sourceProjectSha256,
+      provenanceSignals,
     };
   }
 
@@ -666,4 +756,54 @@ function decodePsdCompositeImageData(
   }
 
   return { width, height, rgba };
+}
+
+/**
+ * PSD/PSB 内の XMP パケット（Image Resource Block 0x0424 等）から
+ * photoshop:History のエントリ数および参考タイムスタンプを軽量抽出する。
+ */
+function extractPsdXmpMetadata(bytes: Uint8Array): {
+  historyEntryCount: number;
+  createdAt?: string;
+  modifiedAt?: string;
+} {
+  const searchLimit = Math.min(bytes.byteLength, 8 * 1024 * 1024);
+  const xmpStart = indexOfAscii(bytes, '<x:xmpmeta', searchLimit);
+  if (xmpStart === -1) {
+    return { historyEntryCount: 0 };
+  }
+  const xmpEndRel = indexOfAscii(
+    bytes.subarray(xmpStart, Math.min(bytes.byteLength, xmpStart + 512 * 1024)),
+    '</x:xmpmeta>',
+  );
+  const xmpSlice =
+    xmpEndRel !== -1
+      ? bytes.subarray(xmpStart, xmpStart + xmpEndRel + 12)
+      : bytes.subarray(xmpStart, Math.min(bytes.byteLength, xmpStart + 128 * 1024));
+  const xmpText = new TextDecoder('utf-8', { fatal: false }).decode(xmpSlice);
+
+  let historyEntryCount = 0;
+  const historyMatch = /<photoshop:History>([\s\S]*?)<\/photoshop:History>/i.exec(xmpText);
+  if (historyMatch && historyMatch[1]) {
+    const lines = historyMatch[1]
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l.length > 0);
+    historyEntryCount = lines.length;
+  } else {
+    // stEvt:action (xmpMM:History) の件数をフォールバック計測
+    const evtMatches = xmpText.match(/stEvt:action/g);
+    if (evtMatches) {
+      historyEntryCount = evtMatches.length;
+    }
+  }
+
+  const createdMatch = /<xmp:CreateDate>([^<]+)<\/xmp:CreateDate>/i.exec(xmpText);
+  const modifiedMatch = /<xmp:ModifyDate>([^<]+)<\/xmp:ModifyDate>/i.exec(xmpText);
+
+  return {
+    historyEntryCount,
+    createdAt: createdMatch?.[1]?.trim(),
+    modifiedAt: modifiedMatch?.[1]?.trim(),
+  };
 }

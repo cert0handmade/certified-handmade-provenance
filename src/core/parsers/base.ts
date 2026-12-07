@@ -1,6 +1,7 @@
 import { sha256 as nobleSha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '../crypto/sha256';
 import type { LayerMetrics, MergeMethod, NativeProjectFormat } from '../manifest/proofV2';
+import type { ExtractedProvenanceSignals } from './provenanceTypes';
 
 export interface ProjectLayerSummary {
   name: string;
@@ -21,6 +22,8 @@ export interface ProjectInspectionResult {
   timelapseDetected: boolean;
   fileSizeBytes: number;
   sourceProjectSha256: string;
+  /** 形式差（N/A vs absent）を厳密分離した統一プロヴェナンス抽出結果 */
+  provenanceSignals?: ExtractedProvenanceSignals;
 }
 
 export interface ProjectMergeResult {

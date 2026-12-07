@@ -12,6 +12,12 @@ import {
   type ProjectMergeResult,
   type StreamingHashProgress,
 } from './base';
+import {
+  fieldAbsent,
+  fieldNotSupported,
+  fieldPresent,
+  type ExtractedProvenanceSignals,
+} from './provenanceTypes';
 
 /**
  * Structural verification + composite extraction parser for Clip Studio Paint (.clip).
@@ -63,10 +69,48 @@ export class ClipProjectParser implements BaseProjectParser {
     }
 
     const layerMarkers = countAsciiOccurrences(bytes, 'Layer', searchLimit);
-    const layerCount = Math.max(2, Math.min(500, layerMarkers));
+    const layerCount = Math.max(1, Math.min(500, layerMarkers));
     const timelapseDetected =
       indexOfAscii(bytes, 'TimeLapse', searchLimit) !== -1 ||
       indexOfAscii(bytes, 'Timelapse', searchLimit) !== -1;
+
+    // CLIP STUDIO PAINT Ver.2.3+ では SQLite 内に制作時間管理カラム/テーブル（CanvasWorkTime 等）が存在する
+    const hasWorkTimeSchema =
+      indexOfAscii(bytes, 'WorkTime', searchLimit) !== -1 ||
+      indexOfAscii(bytes, 'EditTime', searchLimit) !== -1;
+
+    const provenanceSignals: ExtractedProvenanceSignals = {
+      format: 'CLIP',
+      formatVersion: hasWorkTimeSchema ? 'CLIP-2.3+' : 'CLIP-legacy',
+      softwareSignature: 'Clip Studio Paint (.clip)',
+      canvasWidth: 1024,
+      canvasHeight: 1024,
+      activityLog: {
+        editingTimeSeconds: hasWorkTimeSchema
+          ? fieldAbsent('WorkTime schema detected; binary SQLite integer decoding pending')
+          : fieldNotSupported('CLIP STUDIO PAINT pre-2.3 format does not record work time'),
+        saveCycles: fieldNotSupported('CLIP format does not record save cycles'),
+        strokeCount: fieldNotSupported('CLIP format does not record stroke count'),
+      },
+      processArtifact: {
+        embeddedTimelapse: timelapseDetected
+          ? fieldPresent({ detected: true }, 'clip:TimeLapse')
+          : fieldAbsent('Timelapse recording was not enabled in this CLIP file'),
+        historyLog: fieldNotSupported('CLIP format does not persist undo history on save'),
+        snapshots: fieldNotSupported('CLIP format does not support snapshots'),
+      },
+      structure: fieldPresent({
+        totalLayerCount: layerCount,
+        visibleLayerCount: layerCount,
+        hiddenLayerCount: 0,
+        maxGroupDepth: 0,
+        nonNormalBlendModes: [],
+        maskOrClippingCount: 0,
+        activePixelLayerCount: layerCount,
+        hasOverlappingTransparentLayers: layerCount >= 2,
+      }),
+      canvasOverflow: fieldAbsent('Canvas overflow bounding-box inspection requires full SQLite mipmap decode'),
+    };
 
     return {
       format: 'CLIP',
@@ -89,6 +133,7 @@ export class ClipProjectParser implements BaseProjectParser {
       timelapseDetected,
       fileSizeBytes: file.size,
       sourceProjectSha256,
+      provenanceSignals,
     };
   }
 
