@@ -495,7 +495,7 @@ export function Layout({
 
             <div
               data-testid="footer-brand-block"
-              className="min-w-0 space-y-3 sm:col-span-2 sm:flex sm:flex-col sm:items-end sm:text-right lg:col-span-1 lg:self-end"
+              className="min-w-0 space-y-3 sm:col-span-2 sm:flex sm:flex-col sm:items-end sm:text-right lg:col-span-1 lg:self-start"
             >
               <Link
                 to="/"
