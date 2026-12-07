@@ -31,6 +31,16 @@ const canonicalUrl = buildCanonicalRedirectUrl(window.location.href);
 if (canonicalUrl) {
   void leaveApexForCanonicalOrigin(canonicalUrl);
 } else {
+  // Recover automatically when a cached index.html references an old hashed chunk
+  // that was replaced by a newer deployment.
+  window.addEventListener('vite:preloadError', (event) => {
+    event.preventDefault();
+    const guardKey = 'chm_chunk_reload_attempted';
+    if (window.sessionStorage.getItem(guardKey) === '1') return;
+    window.sessionStorage.setItem(guardKey, '1');
+    window.location.reload();
+  });
+
   initLowBandwidthMode();
   ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>

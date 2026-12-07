@@ -5,8 +5,10 @@ import {
   AlertTriangle,
   Check,
   CheckCircle2,
+  Cloud,
   Copy,
   Download,
+  HardDrive,
   KeyRound,
   MessageSquare,
   PlusCircle,
@@ -43,17 +45,28 @@ import {
 import { createSignedKeyNotice } from '../core/manifest/keyNotice';
 import type { KeyNoticeReason, KeyNoticeType, PortableKeyNoticeBundle } from '../core/manifest/keyNotice';
 import {
+  checkGoogleDriveEnvironmentSupport,
+  listEncryptedKeyBackupsFromDrive,
+  restoreEncryptedKeyBackupFromDrive,
+  saveEncryptedKeyBackupToDrive,
+  verifyEncryptedKeyBackupFromDrive,
+  type DriveEncryptedKeyBackupMeta,
+} from '../core/google';
+import {
   addTrustedKey,
   buildPublicKeyExportBundle,
   confirmTrustedKey,
   createAuthorKey,
   deleteAuthorKey,
   getAuthorKeyBackupState,
+  getAuthorKeyLastBackupAt,
   deleteKeyNotice,
   listAuthorKeys,
   listKeyNotices,
   listTrustedKeys,
   markAuthorKeyBackedUp,
+  markAuthorKeyBackupVerified,
+  markAuthorKeyDriveBackedUp,
   needsAuthorKeyBackupAttention,
   removeTrustedKey,
   restoreAuthorKeyFromBackup,
@@ -108,6 +121,19 @@ function AdvancedKeysPage() {
     keyId: string;
     backup: EncryptedKeyBackup;
   } | null>(null);
+  const [driveBusyKeyId, setDriveBusyKeyId] = useState<string | null>(null);
+  const [driveKeyFeedback, setDriveKeyFeedback] = useState<
+    Record<string, { type: 'ok' | 'err'; text: string }>
+  >({});
+  const [driveTestKeyId, setDriveTestKeyId] = useState<string | null>(null);
+  const [driveTestPass, setDriveTestPass] = useState('');
+  const [driveRestoreList, setDriveRestoreList] = useState<DriveEncryptedKeyBackupMeta[] | null>(
+    null,
+  );
+  const [selectedDriveRestoreId, setSelectedDriveRestoreId] = useState('');
+  const [driveRestoreBusy, setDriveRestoreBusy] = useState(false);
+  const driveEnv = checkGoogleDriveEnvironmentSupport();
+  const db = t.simple.driveBackup;
 
   const [restorePass, setRestorePass] = useState('');
   const [restoreFile, setRestoreFile] = useState<File | null>(null);
@@ -239,6 +265,108 @@ function AdvancedKeysPage() {
     downloadJsonFile(backup, `chm-${safeName}-${backup.fingerprint.slice(0, 8)}.chkey.json`);
     await markAuthorKeyBackedUp(keyId);
     await refreshAll();
+  };
+
+  const handleSaveKeyToDrive = async (
+    keyId: string,
+    backup: EncryptedKeyBackup,
+    existingFileId?: string | null,
+  ) => {
+    setDriveBusyKeyId(keyId);
+    setDriveKeyFeedback((prev) => {
+      const next = { ...prev };
+      delete next[keyId];
+      return next;
+    });
+    try {
+      const saved = await saveEncryptedKeyBackupToDrive(backup, { existingFileId });
+      await markAuthorKeyDriveBackedUp(keyId, saved.fileId, saved.modifiedTime);
+      await refreshAll();
+      setDriveTestKeyId(keyId);
+      setDriveKeyFeedback((prev) => ({
+        ...prev,
+        [keyId]: { type: 'ok', text: db.passphraseWarningBody },
+      }));
+    } catch (err) {
+      setDriveKeyFeedback((prev) => ({
+        ...prev,
+        [keyId]: {
+          type: 'err',
+          text: err instanceof Error ? err.message : 'Google Drive backup failed',
+        },
+      }));
+    } finally {
+      setDriveBusyKeyId(null);
+    }
+  };
+
+  const handleTestKeyDriveRestore = async (k: AuthorKeyRecord) => {
+    if (!k.driveBackupFileId || !driveTestPass) return;
+    setDriveBusyKeyId(k.id);
+    try {
+      const res = await verifyEncryptedKeyBackupFromDrive(
+        k.driveBackupFileId,
+        driveTestPass,
+        k.publicKey,
+      );
+      if (!res.matched) {
+        setDriveKeyFeedback((prev) => ({
+          ...prev,
+          [k.id]: { type: 'err', text: db.testRestoreFail },
+        }));
+        return;
+      }
+      await markAuthorKeyBackupVerified(k.id);
+      await refreshAll();
+      setDriveTestPass('');
+      setDriveKeyFeedback((prev) => ({
+        ...prev,
+        [k.id]: { type: 'ok', text: db.testRestoreOk },
+      }));
+    } catch {
+      setDriveKeyFeedback((prev) => ({
+        ...prev,
+        [k.id]: { type: 'err', text: db.testRestoreFail },
+      }));
+    } finally {
+      setDriveBusyKeyId(null);
+    }
+  };
+
+  const handleLoadDriveBackups = async () => {
+    setRestoreError(null);
+    setRestoreStatus(null);
+    setDriveRestoreBusy(true);
+    try {
+      const list = await listEncryptedKeyBackupsFromDrive();
+      setDriveRestoreList(list);
+      if (list.length > 0) setSelectedDriveRestoreId(list[0].fileId);
+    } catch (err) {
+      setRestoreError(err instanceof Error ? err.message : 'Failed to list Google Drive backups');
+    } finally {
+      setDriveRestoreBusy(false);
+    }
+  };
+
+  const handleRestoreFromDrive = async () => {
+    if (!selectedDriveRestoreId || !restorePass) return;
+    setRestoreError(null);
+    setRestoreStatus(null);
+    setDriveRestoreBusy(true);
+    try {
+      const restored = await restoreEncryptedKeyBackupFromDrive(
+        selectedDriveRestoreId,
+        restorePass,
+      );
+      setRestorePass('');
+      setDriveRestoreList(null);
+      setRestoreStatus(`${db.restoreFromDriveOk} (${restored.label} · ${restored.fingerprintShort})`);
+      await refreshAll();
+    } catch (err) {
+      setRestoreError(err instanceof Error ? err.message : 'Restore from Google Drive failed');
+    } finally {
+      setDriveRestoreBusy(false);
+    }
   };
 
   const handleRestore = async (e: React.FormEvent) => {
@@ -706,22 +834,69 @@ function AdvancedKeysPage() {
           </form>
 
           {pendingBackup && (
-            <div className="ga-status-info rounded-xl border p-4 space-y-2.5 min-w-0">
+            <div className="ga-status-info rounded-xl border p-4 space-y-3 min-w-0">
               <h3 className="text-sm font-semibold break-words">
                 {t.keys.backupReadyTitle}
               </h3>
               <p className="text-xs ga-text-secondary leading-relaxed break-words">
                 {t.keys.backupReadyBody}
               </p>
-              <button
-                type="button"
-                data-testid="download-pending-backup"
-                onClick={() => handleDownloadBackup(pendingBackup.keyId, pendingBackup.backup)}
-                className="ga-btn-primary w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold min-h-[44px] cursor-pointer text-center"
-              >
-                <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{t.keys.downloadBackupBtn}</span>
-              </button>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="rounded-xl border ga-border-strong ga-surface-subtle p-3 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold ga-text">
+                      <Cloud className="h-3.5 w-3.5 text-[var(--ga-accent)] shrink-0" aria-hidden="true" />
+                      <span>{db.optionDriveTitle}</span>
+                    </span>
+                    <span className="ga-status-info rounded-full border px-2 py-0.5 text-[10px] font-semibold shrink-0">
+                      {db.optionDriveBadge}
+                    </span>
+                  </div>
+                  <p className="text-[11px] ga-text-secondary leading-relaxed">
+                    {db.optionDriveDesc}
+                  </p>
+                  <button
+                    type="button"
+                    data-testid="save-pending-backup-drive"
+                    disabled={driveBusyKeyId === pendingBackup.keyId || !driveEnv.supported}
+                    onClick={() =>
+                      void handleSaveKeyToDrive(pendingBackup.keyId, pendingBackup.backup)
+                    }
+                    className="ga-btn-primary w-full inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold min-h-[42px] cursor-pointer disabled:opacity-50"
+                  >
+                    <Cloud className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>
+                      {driveBusyKeyId === pendingBackup.keyId
+                        ? db.optionDriveSavingBtn
+                        : db.optionDriveBtn}
+                    </span>
+                  </button>
+                </div>
+
+                <div className="rounded-xl border ga-border ga-surface-subtle p-3 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold ga-text">
+                      <HardDrive className="h-3.5 w-3.5 text-[var(--ga-accent)] shrink-0" aria-hidden="true" />
+                      <span>{db.optionLocalTitle}</span>
+                    </span>
+                    <span className="rounded-full border ga-border px-2 py-0.5 text-[10px] font-medium ga-text-secondary shrink-0">
+                      {db.optionLocalBadge}
+                    </span>
+                  </div>
+                  <p className="text-[11px] ga-text-secondary leading-relaxed">
+                    {db.optionLocalDesc}
+                  </p>
+                  <button
+                    type="button"
+                    data-testid="download-pending-backup"
+                    onClick={() => handleDownloadBackup(pendingBackup.keyId, pendingBackup.backup)}
+                    className="ga-btn-secondary w-full inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold min-h-[42px] cursor-pointer"
+                  >
+                    <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{t.keys.downloadBackupBtn}</span>
+                  </button>
+                </div>
+              </div>
             </div>
           )}
         </section>
@@ -796,6 +971,53 @@ function AdvancedKeysPage() {
               </button>
             </div>
           </form>
+
+          {driveEnv.supported && (
+            <div className="pt-3 border-t ga-border space-y-2.5">
+              <button
+                type="button"
+                data-testid="keys-restore-drive-load-btn"
+                disabled={driveRestoreBusy}
+                onClick={() => void handleLoadDriveBackups()}
+                className="ga-btn-secondary w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold min-h-[44px] cursor-pointer disabled:opacity-50"
+              >
+                <Cloud className="h-4 w-4 text-[var(--ga-accent)] shrink-0" aria-hidden="true" />
+                <span>{driveRestoreBusy ? db.restoreFromDriveLoading : db.restoreFromDriveBtn}</span>
+              </button>
+
+              {driveRestoreList && driveRestoreList.length === 0 && (
+                <p className="text-xs ga-text-secondary">{db.restoreFromDriveEmpty}</p>
+              )}
+
+              {driveRestoreList && driveRestoreList.length > 0 && (
+                <div className="rounded-xl border ga-border-strong ga-surface-subtle p-3 space-y-2.5">
+                  <p className="text-xs ga-text-secondary">{db.restoreFromDriveSelectHint}</p>
+                  <select
+                    value={selectedDriveRestoreId}
+                    onChange={(e) => setSelectedDriveRestoreId(e.target.value)}
+                    className="ga-input w-full rounded-xl px-3 py-2 text-xs"
+                  >
+                    {driveRestoreList.map((f) => (
+                      <option key={f.fileId} value={f.fileId}>
+                        {(f.label || f.fileName) +
+                          (f.modifiedTime ? ` (${f.modifiedTime.slice(0, 10)})` : '')}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    data-testid="keys-restore-drive-submit-btn"
+                    disabled={driveRestoreBusy || !restorePass || !selectedDriveRestoreId}
+                    onClick={() => void handleRestoreFromDrive()}
+                    className="ga-btn-primary w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold min-h-[42px] cursor-pointer disabled:opacity-50"
+                  >
+                    <Cloud className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{db.restoreFromDriveSubmitBtn}</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </section>
       </div>
 
@@ -851,6 +1073,28 @@ function AdvancedKeysPage() {
                           {t.keys.staleBackupBadge}
                         </span>
                       )}
+                      {k.driveBackupAt ? (
+                        <span
+                          data-testid="key-drive-backed-up-badge"
+                          className="ga-status-success inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium"
+                        >
+                          <Cloud className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          <span>
+                            {db.statusDriveBackedUpPrefix} {k.driveBackupAt.slice(0, 10)}
+                          </span>
+                        </span>
+                      ) : getAuthorKeyLastBackupAt(k) ? (
+                        <span
+                          data-testid="key-local-backed-up-badge"
+                          className="ga-status-success inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium"
+                        >
+                          <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          <span>
+                            {db.statusLocalBackedUpPrefix}{' '}
+                            {getAuthorKeyLastBackupAt(k)!.slice(0, 10)}
+                          </span>
+                        </span>
+                      ) : null}
                       {matchingNotices.map((n) => (
                         <span
                           key={n.id}
@@ -958,6 +1202,45 @@ function AdvancedKeysPage() {
                     {k.encryptedBackup && (
                       <button
                         type="button"
+                        disabled={driveBusyKeyId === k.id || !driveEnv.supported}
+                        data-testid={`save-drive-backup-${k.id}`}
+                        onClick={() =>
+                          void handleSaveKeyToDrive(
+                            k.id,
+                            k.encryptedBackup!,
+                            k.driveBackupFileId,
+                          )
+                        }
+                        className="ga-btn-primary inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium min-h-[44px] max-w-full whitespace-normal text-center cursor-pointer disabled:opacity-50"
+                      >
+                        <Cloud className="h-3.5 w-3.5 shrink-0" />
+                        <span>
+                          {driveBusyKeyId === k.id
+                            ? db.optionDriveSavingBtn
+                            : k.driveBackupAt
+                              ? db.optionDriveDoneBtn
+                              : db.optionDriveBtn}
+                        </span>
+                      </button>
+                    )}
+
+                    {k.driveBackupFileId && (
+                      <button
+                        type="button"
+                        data-testid={`toggle-drive-test-${k.id}`}
+                        onClick={() =>
+                          setDriveTestKeyId((prev) => (prev === k.id ? null : k.id))
+                        }
+                        className="ga-btn-secondary inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium min-h-[44px] max-w-full whitespace-normal text-center cursor-pointer"
+                      >
+                        <ShieldCheck className="h-3.5 w-3.5 text-[var(--ga-accent)] shrink-0" />
+                        <span>{db.testRestoreTitle}</span>
+                      </button>
+                    )}
+
+                    {k.encryptedBackup && (
+                      <button
+                        type="button"
                         onClick={() => handleDownloadBackup(k.id, k.encryptedBackup!)}
                         className="ga-status-info inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium min-h-[44px] max-w-full whitespace-normal text-center cursor-pointer hover:opacity-90"
                       >
@@ -1003,6 +1286,52 @@ function AdvancedKeysPage() {
                       <span>{t.keys.deleteKeyBtn}</span>
                     </button>
                   </div>
+
+                  {driveKeyFeedback[k.id] && (
+                    <div
+                      role={driveKeyFeedback[k.id].type === 'err' ? 'alert' : 'status'}
+                      data-testid={`drive-key-feedback-${k.id}`}
+                      className={`rounded-xl border px-3 py-2.5 text-xs leading-relaxed ${
+                        driveKeyFeedback[k.id].type === 'err'
+                          ? 'ga-status-error'
+                          : 'ga-status-success'
+                      }`}
+                    >
+                      {driveKeyFeedback[k.id].text}
+                    </div>
+                  )}
+
+                  {driveTestKeyId === k.id && k.driveBackupFileId && (
+                    <div
+                      data-testid={`drive-test-panel-${k.id}`}
+                      className="rounded-xl border ga-border-strong ga-surface p-3 space-y-2"
+                    >
+                      <p className="text-xs font-semibold ga-text">{db.testRestoreTitle}</p>
+                      <p className="text-[11px] ga-text-secondary">{db.testRestoreHint}</p>
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <input
+                          type="password"
+                          value={driveTestPass}
+                          onChange={(e) => setDriveTestPass(e.target.value)}
+                          placeholder={db.testRestorePassPlaceholder}
+                          data-testid={`drive-test-pass-${k.id}`}
+                          className="ga-input flex-1 rounded-xl px-3 py-2 text-xs"
+                        />
+                        <button
+                          type="button"
+                          disabled={driveBusyKeyId === k.id || !driveTestPass}
+                          data-testid={`drive-test-submit-${k.id}`}
+                          onClick={() => void handleTestKeyDriveRestore(k)}
+                          className="ga-btn-primary inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold min-h-[40px] cursor-pointer disabled:opacity-50"
+                        >
+                          <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>
+                            {driveBusyKeyId === k.id ? db.testRestoreBusyBtn : db.testRestoreBtn}
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
 
                   {discordKeyMsg[k.id] && (
                     <div

@@ -87,9 +87,31 @@ function isChunkLoadError(error: Error): boolean {
   return (
     msg.includes('Failed to fetch dynamically imported module') ||
     msg.includes('Importing a module script failed') ||
+    msg.includes('not a valid JavaScript MIME type') ||
+    msg.includes('error loading dynamically imported module') ||
     msg.includes('ChunkLoadError') ||
     msg.includes('Loading chunk')
   );
+}
+
+function reloadForStaleChunk(): void {
+  if (typeof window === 'undefined') return;
+  const clearStaleAssetCaches =
+    typeof caches !== 'undefined'
+      ? caches
+          .keys()
+          .then((keys) =>
+            Promise.all(
+              keys
+                .filter((k) => k.startsWith('chm-runtime-assets'))
+                .map((k) => caches.delete(k)),
+            ),
+          )
+          .catch(() => undefined)
+      : Promise.resolve();
+  void clearStaleAssetCaches.finally(() => {
+    window.location.reload();
+  });
 }
 
 class RouteErrorBoundary extends Component<RouteErrorBoundaryProps, RouteErrorBoundaryState> {
@@ -104,7 +126,7 @@ class RouteErrorBoundary extends Component<RouteErrorBoundaryProps, RouteErrorBo
       const alreadyReloaded = window.sessionStorage.getItem(CHUNK_RELOAD_GUARD_KEY) === '1';
       if (!alreadyReloaded) {
         window.sessionStorage.setItem(CHUNK_RELOAD_GUARD_KEY, '1');
-        window.location.reload();
+        reloadForStaleChunk();
       }
     }
   }
@@ -133,7 +155,7 @@ class RouteErrorBoundary extends Component<RouteErrorBoundaryProps, RouteErrorBo
             onClick={() => {
               if (chunkErr && typeof window !== 'undefined') {
                 window.sessionStorage.removeItem(CHUNK_RELOAD_GUARD_KEY);
-                window.location.reload();
+                reloadForStaleChunk();
               } else {
                 this.setState({ error: null });
               }

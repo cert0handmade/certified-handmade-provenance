@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import {
+  AlertCircle,
   BookOpen,
   CloudOff,
   FileSignature,
@@ -11,6 +12,8 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { ProofPreviewCard } from './ProofPreviewCard';
+import { RecommendedUseCasesNotice } from '../RecommendedUseCasesNotice';
+import { HelpDisclosure } from '../ui/HelpDisclosure';
 import { useAppPreferences } from '../useAppPreferences';
 import { useI18n } from '../../i18n/context';
 
@@ -19,7 +22,7 @@ import { useI18n } from '../../i18n/context';
  * Returning artists never see it, so the workspace stays one tap away.
  */
 export function FirstRunIntro({ onStartIdentity }: { onStartIdentity?: () => void }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const { setMode } = useAppPreferences();
   const o = t.simple.firstRun;
 
@@ -80,6 +83,18 @@ export function FirstRunIntro({ onStartIdentity }: { onStartIdentity?: () => voi
             })}
           </ol>
 
+          <HelpDisclosure
+            testId="first-run-sns-disclosure"
+            label={o.snsNoteLabel}
+            icon={<AlertCircle className="h-4 w-4 shrink-0 text-amber-500 dark:text-amber-300" aria-hidden="true" />}
+            className="ga-surface-subtle border ga-border"
+          >
+            <div className="space-y-1.5 text-xs leading-relaxed">
+              <p className="ga-text">{o.snsNoteBody}</p>
+              <p className="ga-text-secondary">{o.snsNoteRecommendation}</p>
+            </div>
+          </HelpDisclosure>
+
           <ul className="flex flex-wrap gap-1.5 text-[10px] font-medium">
             <li className="inline-flex items-center gap-1 rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-1 ga-text-secondary">
               <ShieldCheck className="h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-300" aria-hidden="true" />
@@ -110,7 +125,7 @@ export function FirstRunIntro({ onStartIdentity }: { onStartIdentity?: () => voi
                 className="ga-btn-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold min-h-[40px]"
               >
                 <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{locale === 'ja' ? '作者鍵を作成する' : 'Create artist identity'}</span>
+                <span>{o.createKeyCta}</span>
               </button>
             )}
             <Link
@@ -139,6 +154,10 @@ export function FirstRunIntro({ onStartIdentity }: { onStartIdentity?: () => voi
         </div>
 
         <ProofPreviewCard />
+      </div>
+
+      <div className="mt-5">
+        <RecommendedUseCasesNotice compact testId="first-run-use-cases" />
       </div>
     </section>
   );

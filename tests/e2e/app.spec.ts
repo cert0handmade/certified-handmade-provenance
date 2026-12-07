@@ -409,7 +409,7 @@ test.describe('Certified Handmade E2E suite', () => {
     // ?hl=ja renders Japanese immediately with self-referencing canonical, without persisting chm_locale when rejected
     await page.goto('/?hl=ja');
     await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
-    await expect(page).toHaveTitle(/手描きDRM/);
+    await expect(page).toHaveTitle(/手描き証明/);
     await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute(
       'href',
       'https://www.certified-handmade.com/?hl=ja',

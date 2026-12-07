@@ -247,6 +247,11 @@ export interface SimpleTranslations {
     previewChecking: string;
     previewDemoNote: string;
     previewTryReal: string;
+    previewTryRealHint: string;
+    createKeyCta: string;
+    snsNoteLabel: string;
+    snsNoteBody: string;
+    snsNoteRecommendation: string;
   };
   advancedTips: {
     ed25519Label: string;
@@ -259,6 +264,45 @@ export interface SimpleTranslations {
     exchangeText: string;
     driveVaultLabel: string;
     driveVaultText: string;
+  };
+  driveBackup: {
+    chooseTitle: string;
+    optionDriveTitle: string;
+    optionDriveBadge: string;
+    optionDriveDesc: string;
+    optionDriveBtn: string;
+    optionDriveSavingBtn: string;
+    optionDriveDoneBtn: string;
+    optionLocalTitle: string;
+    optionLocalBadge: string;
+    optionLocalDesc: string;
+    optionLocalBtn: string;
+    optionLocalDoneBtn: string;
+    passphraseWarningTitle: string;
+    passphraseWarningBody: string;
+    statusDriveBackedUpPrefix: string;
+    statusLocalBackedUpPrefix: string;
+    statusNotBackedUp: string;
+    testRestoreTitle: string;
+    testRestoreHint: string;
+    testRestorePassPlaceholder: string;
+    testRestoreBtn: string;
+    testRestoreBusyBtn: string;
+    testRestoreOk: string;
+    testRestoreFail: string;
+    restoreFromDriveBtn: string;
+    restoreFromDriveLoading: string;
+    restoreFromDriveEmpty: string;
+    restoreFromDriveSelectHint: string;
+    restoreFromDriveSubmitBtn: string;
+    restoreFromDriveOk: string;
+    driveUnavailableHint: string;
+  };
+  useCases: {
+    title: string;
+    items: [string, string, string, string];
+    snsNoticeTitle: string;
+    snsNoticeBody: string;
   };
 }
 
@@ -369,11 +413,11 @@ const enSimple: SimpleTranslations = {
       'The online check still could not be completed. Your local file is safe — try again in a few minutes.',
     snsOfflineBadge: 'Offline backup',
     snsMasterFileBadge: 'Master file',
-    technicalDetailsLabel: 'Technical Details',
-    technicalProtocolLabel: 'Protocol',
-    technicalFingerprintLabel: 'Signing key',
-    technicalRelayLabel: 'Relay / proof storage',
-    technicalIpfsLabel: 'IPFS mirror',
+    technicalDetailsLabel: 'Certificate Details',
+    technicalProtocolLabel: 'Certificate format',
+    technicalFingerprintLabel: 'Author ID',
+    technicalRelayLabel: 'Certificate storage',
+    technicalIpfsLabel: 'Backup mirror',
     technicalQrLabel: 'Seal QR',
     technicalQrPending: 'Waiting for online publication',
   },
@@ -414,13 +458,13 @@ const enSimple: SimpleTranslations = {
     expandDetailsBtn: 'Show Detailed Verification Data',
     collapseDetailsBtn: 'Hide Detailed Verification Data',
     tryAnotherBtn: 'Check Another Image',
-    technicalDetailsLabel: 'Technical Details',
-    technicalSignatureLabel: 'Signature',
-    technicalIntegrityLabel: 'Pixel match',
-    technicalProtocolLabel: 'Protocol',
-    technicalFingerprintLabel: 'Signing key',
-    technicalHashLabel: 'Artwork hash',
-    technicalProofSizeLabel: 'Proof size',
+    technicalDetailsLabel: 'Certificate Details',
+    technicalSignatureLabel: 'Digital signature',
+    technicalIntegrityLabel: 'Tamper check',
+    technicalProtocolLabel: 'Certificate format',
+    technicalFingerprintLabel: 'Author ID',
+    technicalHashLabel: 'Image check code',
+    technicalProofSizeLabel: 'Certificate size',
     snsRecoveryTitle: 'This looks like a social-media copy',
     snsRecoveryBody:
       'X, Instagram, Bluesky, and screenshots often strip the embedded signature and re-encode pixels. The artwork is not necessarily fake — the uploaded copy simply no longer carries the proof.',
@@ -528,13 +572,20 @@ const enSimple: SimpleTranslations = {
     previewArtwork: 'Morning Garden',
     previewTimeLabel: 'Signed',
     previewTime: '2026-12-04 09:12 JST',
-    previewFingerprintLabel: 'Key fingerprint',
+    previewFingerprintLabel: 'Author ID',
     previewFingerprint: '9F3A 71C2 5E08 B4D1',
     previewQrLabel: 'Offline proof QR',
     previewReplay: 'Replay check',
     previewChecking: 'Checking pixels…',
     previewDemoNote: 'Demo display. No real artwork or personal data is shown.',
     previewTryReal: 'Try a real sample',
+    previewTryRealHint: 'No key needed — experience verification first before creating a key.',
+    createKeyCta: 'Create artist identity',
+    snsNoteLabel: 'Posting on X / Instagram? Read this first',
+    snsNoteBody:
+      'Platforms like X (Twitter) and Instagram automatically recompress uploaded images, which alters the PNG pixel hash (SHA-256) and can prevent an exact "Tamper check passed" match.',
+    snsNoteRecommendation:
+      'In practice, include your verification link (https://www.certified-handmade.com/p/#…) alongside social posts, share the original lossless PNG on non-recompressing platforms (portfolio, BOOTH, FANBOX, personal site), or let viewers scan the embedded QR code.',
   },
   advancedTips: {
     ed25519Label: 'About Ed25519 keys',
@@ -552,6 +603,52 @@ const enSimple: SimpleTranslations = {
     driveVaultLabel: 'About Google Drive Vault (drive.appdata)',
     driveVaultText:
       'Uses strictly the hidden appDataFolder scope with client-side AES-256-GCM encryption; originals are never uploaded.',
+  },
+  driveBackup: {
+    chooseTitle: 'Choose how to back up your signing key',
+    optionDriveTitle: 'Encrypted backup to Google Drive',
+    optionDriveBadge: 'Recommended',
+    optionDriveDesc: 'Restore on a new phone or PC using only your passphrase. Encrypted on your device before upload.',
+    optionDriveBtn: 'Save encrypted backup to Google Drive',
+    optionDriveSavingBtn: 'Saving to Google Drive…',
+    optionDriveDoneBtn: 'Update Google Drive backup',
+    optionLocalTitle: 'Save file to this device',
+    optionLocalBadge: '100% Offline',
+    optionLocalDesc: 'Keep the encrypted backup file yourself with no account needed.',
+    optionLocalBtn: 'Download backup file (.chkey.json)',
+    optionLocalDoneBtn: 'Download backup file again',
+    passphraseWarningTitle: 'Keep your passphrase somewhere separate',
+    passphraseWarningBody:
+      'Your locked key vault is safely stored in Google Drive, but nobody — not even Google or us — can recover the passphrase that unlocks it. Please write it down separately.',
+    statusDriveBackedUpPrefix: 'Google Drive backed up',
+    statusLocalBackedUpPrefix: 'Local backup saved',
+    statusNotBackedUp: 'Not backed up yet',
+    testRestoreTitle: 'Test restore check',
+    testRestoreHint: 'Make sure your passphrase unlocks the backup cleanly before you need it.',
+    testRestorePassPlaceholder: 'Enter your passphrase to test',
+    testRestoreBtn: 'Test restore with passphrase',
+    testRestoreBusyBtn: 'Testing…',
+    testRestoreOk: 'Restore test passed! Your passphrase unlocks this backup.',
+    testRestoreFail: 'Could not unlock the backup. Check your passphrase and try again.',
+    restoreFromDriveBtn: 'Restore from Google Drive',
+    restoreFromDriveLoading: 'Checking Google Drive…',
+    restoreFromDriveEmpty: 'No encrypted key backup was found in your Google Drive.',
+    restoreFromDriveSelectHint: 'Choose a backup from Google Drive and enter your passphrase:',
+    restoreFromDriveSubmitBtn: 'Restore this key',
+    restoreFromDriveOk: 'Key restored from Google Drive.',
+    driveUnavailableHint: 'Google Drive backup is not configured on this origin; use local file backup instead.',
+  },
+  useCases: {
+    title: 'Best places to use signed PNGs',
+    items: [
+      'Client & commercial deliveries',
+      'Skeb & commission deliveries',
+      'FANBOX / SubscribeStar supporter originals',
+      'Portfolio & authorship proof',
+    ],
+    snsNoticeTitle: 'Note about posting directly to social media',
+    snsNoticeBody:
+      'Posting directly to X (Twitter) or Instagram automatically recompresses images, which can make tamper checks fail. Use signed PNGs for original file delivery, commissions, and supporter downloads.',
   },
 };
 
@@ -662,11 +759,11 @@ const jaSimple: SimpleTranslations = {
       'オンライン確認がまだ完了しませんでした。端末内のファイルは安全です。数分後にもう一度お試しください。',
     snsOfflineBadge: 'オフライン保存',
     snsMasterFileBadge: '原本',
-    technicalDetailsLabel: '技術的な詳細',
-    technicalProtocolLabel: 'プロトコル',
-    technicalFingerprintLabel: '署名鍵',
-    technicalRelayLabel: 'リレー / 証明の保存先',
-    technicalIpfsLabel: 'IPFS ミラー',
+    technicalDetailsLabel: 'デジタルのサイン証明書の詳細',
+    technicalProtocolLabel: '証明書の形式',
+    technicalFingerprintLabel: '作者の識別コード',
+    technicalRelayLabel: '証明書の保管先',
+    technicalIpfsLabel: '予備ミラー',
     technicalQrLabel: '証のQR',
     technicalQrPending: 'オンライン公開待ち',
   },
@@ -707,13 +804,13 @@ const jaSimple: SimpleTranslations = {
     expandDetailsBtn: '詳しい検証データを見る',
     collapseDetailsBtn: '詳しい検証データを閉じる',
     tryAnotherBtn: '別の画像をチェックする',
-    technicalDetailsLabel: '技術的な詳細',
-    technicalSignatureLabel: '署名',
-    technicalIntegrityLabel: 'ピクセル一致',
-    technicalProtocolLabel: 'プロトコル',
-    technicalFingerprintLabel: '署名鍵',
-    technicalHashLabel: '作品ハッシュ',
-    technicalProofSizeLabel: '証明サイズ',
+    technicalDetailsLabel: 'デジタルのサイン証明書の詳細',
+    technicalSignatureLabel: 'デジタルサイン',
+    technicalIntegrityLabel: '改ざんチェック',
+    technicalProtocolLabel: '証明書の形式',
+    technicalFingerprintLabel: '作者の識別コード',
+    technicalHashLabel: '改ざんチェック用コード',
+    technicalProofSizeLabel: '証明書のサイズ',
     snsRecoveryTitle: 'SNSに投稿された画像の可能性があります',
     snsRecoveryBody:
       'X・Instagram・Bluesky・スクリーンショットでは、埋め込まれた署名が消え、ピクセルが再変換されることがよくあります。作品が偽物とは限らず、投稿された画像だけが証明を失っている状態です。',
@@ -821,13 +918,20 @@ const jaSimple: SimpleTranslations = {
     previewArtwork: '朝の庭',
     previewTimeLabel: '署名日時',
     previewTime: '2026年12月4日 09:12 JST',
-    previewFingerprintLabel: '鍵のフィンガープリント',
+    previewFingerprintLabel: '作者の識別コード',
     previewFingerprint: '9F3A 71C2 5E08 B4D1',
     previewQrLabel: 'オフライン証明QR',
     previewReplay: 'もう一度検証',
     previewChecking: 'ピクセルを照合しています…',
     previewDemoNote: 'デモ表示です。実在の作品・個人情報は含まれません。',
     previewTryReal: 'サンプルで試す',
+    previewTryRealHint: 'まずは鍵を作らずに、実際の検証画面を体験できます。',
+    createKeyCta: '作者鍵を作成する',
+    snsNoteLabel: 'X・InstagramなどSNS投稿時の注意（画像再圧縮）',
+    snsNoteBody:
+      'X（旧Twitter）やInstagramなど画像を自動再圧縮するSNSへそのまま投稿すると、PNGのピクセルハッシュ（SHA-256）が変わるため「完全一致（改ざん検知 OK）」にならない場合があります。',
+    snsNoteRecommendation:
+      '実運用では、検証用リンク（https://www.certified-handmade.com/p/#…）の併記、再圧縮されない場所（ポートフォリオ・BOOTH・FANBOX・個人サイト等）での元PNG配布、または画像内QRコードの読み取りをおすすめします。',
   },
   advancedTips: {
     ed25519Label: 'Ed25519 署名鍵について',
@@ -846,6 +950,52 @@ const jaSimple: SimpleTranslations = {
     driveVaultText:
       '隠しアプリ専用領域(appDataFolder)のみを使い、端末側AES-256-GCMで暗号化したメタデータだけを保存します。',
   },
+  driveBackup: {
+    chooseTitle: 'バックアップ方法を選んでください',
+    optionDriveTitle: 'Google Driveに暗号化バックアップ',
+    optionDriveBadge: 'おすすめ',
+    optionDriveDesc: '機種変更しても合言葉だけで復元できます。端末内で暗号化してから預けるため、中身は誰にも見られません。',
+    optionDriveBtn: 'Google Driveに暗号化保存',
+    optionDriveSavingBtn: 'Google Driveに保存中…',
+    optionDriveDoneBtn: 'Google Driveのバックアップを更新',
+    optionLocalTitle: '端末にファイル保存',
+    optionLocalBadge: '完全オフライン',
+    optionLocalDesc: 'アカウント連携なしで、暗号化ファイルを手元に保管します。',
+    optionLocalBtn: 'バックアップファイルを保存 (.chkey.json)',
+    optionLocalDoneBtn: 'バックアップファイルをもう一度保存',
+    passphraseWarningTitle: '合言葉（パスフレーズ）だけは必ず別で控えてください',
+    passphraseWarningBody:
+      '鍵の金庫はGoogle Driveに預けましたが、金庫を開ける『合言葉（パスフレーズ）』だけはGoogleにも運営にも復元できないため、必ず別で控えてください。',
+    statusDriveBackedUpPrefix: 'Google Drive バックアップ済み',
+    statusLocalBackedUpPrefix: '端末バックアップ済み',
+    statusNotBackedUp: '未バックアップ',
+    testRestoreTitle: '復元お試しチェック',
+    testRestoreHint: 'いざという時に困らないよう、合言葉で正しく復元できるかテストできます。',
+    testRestorePassPlaceholder: 'テストする合言葉を入力',
+    testRestoreBtn: 'パスフレーズで復元テスト',
+    testRestoreBusyBtn: 'テスト中…',
+    testRestoreOk: '復元テスト成功！この合言葉で正しく復元できます。',
+    testRestoreFail: '合言葉が違うか、バックアップを開けませんでした。もう一度確認してください。',
+    restoreFromDriveBtn: 'Google Driveから復元',
+    restoreFromDriveLoading: 'Google Driveを確認中…',
+    restoreFromDriveEmpty: 'Google Driveに暗号化バックアップが見つかりませんでした。',
+    restoreFromDriveSelectHint: 'Google Driveのバックアップを選んで合言葉を入力してください：',
+    restoreFromDriveSubmitBtn: 'この鍵を復元する',
+    restoreFromDriveOk: 'Google Driveから鍵を復元しました。',
+    driveUnavailableHint: 'この環境ではGoogle Drive連携が未設定のため、端末にファイル保存をご利用ください。',
+  },
+  useCases: {
+    title: 'おすすめの使いどころ',
+    items: [
+      'クライアントへの納品ファイル',
+      'Skebなどのコミッション納品',
+      'FANBOX / SubscribeStar 等の支援者向け原本配布',
+      'ポートフォリオでの自作証明',
+    ],
+    snsNoticeTitle: 'SNSへ直接投稿する際の注意',
+    snsNoticeBody:
+      'X（Twitter）やInstagramなどのSNSへ直接投稿すると画像が自動再圧縮され、改ざんチェック（検証）が通らなくなる場合があります。原本配布や納品ファイルでの利用がおすすめです。',
+  },
 };
 
 function makeFallbackSimple(overrides: {
@@ -857,6 +1007,8 @@ function makeFallbackSimple(overrides: {
   onboarding?: Partial<SimpleTranslations['onboarding']>;
   firstRun?: Partial<SimpleTranslations['firstRun']>;
   advancedTips?: Partial<SimpleTranslations['advancedTips']>;
+  driveBackup?: Partial<SimpleTranslations['driveBackup']>;
+  useCases?: Partial<SimpleTranslations['useCases']>;
 }): SimpleTranslations {
   return {
     mode: overrides.mode,
@@ -867,6 +1019,8 @@ function makeFallbackSimple(overrides: {
     onboarding: { ...enSimple.onboarding, ...overrides.onboarding },
     firstRun: { ...enSimple.firstRun, ...overrides.firstRun },
     advancedTips: { ...enSimple.advancedTips, ...overrides.advancedTips },
+    driveBackup: { ...enSimple.driveBackup, ...overrides.driveBackup },
+    useCases: { ...enSimple.useCases, ...overrides.useCases },
   };
 }
 

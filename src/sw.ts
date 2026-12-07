@@ -63,7 +63,21 @@ void (self as unknown as SwGlobalScope).skipWaiting();
 
 registerRoute(
   ({ url }) => url.origin === self.location.origin && url.pathname.startsWith('/assets/'),
-  new CacheFirst({ cacheName: 'chm-runtime-assets-v1' }),
+  new CacheFirst({
+    cacheName: 'chm-runtime-assets-v2',
+    plugins: [
+      {
+        // Never cache SPA text/html fallback responses under /assets/* (prevents
+        // stale hashed JS/CSS chunks from being poisoned with index.html).
+        cacheWillUpdate: async ({ response }) => {
+          if (!response || response.status !== 200) return null;
+          const contentType = response.headers.get('content-type') ?? '';
+          if (contentType.includes('text/html')) return null;
+          return response;
+        },
+      },
+    ],
+  }),
 );
 
 registerRoute(
@@ -79,7 +93,12 @@ registerRoute(
 });
 
 (self as unknown as SwGlobalScope).addEventListener('activate', (event) => {
-  event.waitUntil((self as unknown as SwGlobalScope).clients.claim());
+  event.waitUntil(
+    Promise.all([
+      caches.delete('chm-runtime-assets-v1').catch(() => false),
+      (self as unknown as SwGlobalScope).clients.claim(),
+    ]),
+  );
 });
 
 function extractProofFragment(formData: FormData): string {

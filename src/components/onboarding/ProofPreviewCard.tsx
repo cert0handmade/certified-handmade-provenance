@@ -135,13 +135,27 @@ export function ProofPreviewCard() {
         </div>
       </div>
 
-      <div className="mt-3 grid gap-2 min-[380px]:grid-cols-2">
+      <div className="mt-3 space-y-2">
+        <p
+          data-testid="verify-preview-try-hint"
+          className="text-[11px] font-medium leading-relaxed text-sky-200/90"
+        >
+          {o.previewTryRealHint}
+        </p>
+        <Link
+          to="/verify?demo=sample"
+          data-testid="verify-preview-real-link"
+          className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-sky-400 px-3.5 py-2.5 text-xs font-bold text-[#04142b] shadow-sm transition-colors hover:bg-sky-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        >
+          <span>{o.previewTryReal}</span>
+          <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+        </Link>
         <button
           type="button"
           onClick={runCheck}
           disabled={checking}
           data-testid="verify-preview-replay-btn"
-          className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-sky-400/40 bg-sky-950/50 px-3 py-2 text-[11px] font-semibold text-sky-50 transition-colors hover:bg-sky-900/60 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300"
+          className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-sky-400/35 bg-sky-950/45 px-3 py-2 text-[11px] font-semibold text-sky-100 transition-colors hover:bg-sky-900/60 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300"
         >
           <RotateCw
             className={`h-3.5 w-3.5 shrink-0 ${checking ? 'animate-spin motion-reduce:animate-none' : ''}`}
@@ -149,14 +163,6 @@ export function ProofPreviewCard() {
           />
           <span>{o.previewReplay}</span>
         </button>
-        <Link
-          to="/verify?demo=sample"
-          data-testid="verify-preview-real-link"
-          className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-sky-400 px-3 py-2 text-[11px] font-bold text-[#04142b] transition-colors hover:bg-sky-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-        >
-          <span>{o.previewTryReal}</span>
-          <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        </Link>
       </div>
     </aside>
   );

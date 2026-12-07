@@ -124,6 +124,11 @@ describe('SNS share guidance and recovery cards', () => {
       expect(simple.firstRun.step3Title.trim().length).toBeGreaterThan(3);
       expect(simple.firstRun.previewVerified.trim().length).toBeGreaterThan(3);
       expect(simple.firstRun.previewTryReal.trim().length).toBeGreaterThan(3);
+      expect(simple.firstRun.previewTryRealHint.trim().length).toBeGreaterThan(10);
+      expect(simple.firstRun.createKeyCta.trim().length).toBeGreaterThan(3);
+      expect(simple.firstRun.snsNoteLabel.trim().length).toBeGreaterThan(5);
+      expect(simple.firstRun.snsNoteBody.trim().length).toBeGreaterThan(20);
+      expect(simple.firstRun.snsNoteRecommendation.trim().length).toBeGreaterThan(20);
       expect(simple.firstRun.previewSectionTitle.trim().length).toBeGreaterThan(5);
       expect(simple.firstRun.previewSectionBody.trim().length).toBeGreaterThan(20);
       expect(simple.firstRun.previewQrLabel.trim().length).toBeGreaterThan(3);
@@ -163,7 +168,14 @@ describe('SNS share guidance and recovery cards', () => {
 
     expect(screen.getByTestId('first-run-intro')).toBeTruthy();
     expect(screen.getByTestId('first-run-choices')).toBeTruthy();
+    expect(screen.getByTestId('first-run-sns-disclosure')).toBeTruthy();
+    expect(screen.getByTestId('verify-preview-try-hint')).toBeTruthy();
     expect(screen.getByText(/do not prove hand-drawing/i)).toBeTruthy();
+
+    // Expanding the SNS recompression disclosure reveals guidance on /p/#… links and lossless PNG sharing
+    const snsToggle = screen.getByRole('button', { name: SIMPLE_I18N.en.firstRun.snsNoteLabel });
+    fireEvent.click(snsToggle);
+    expect(screen.getByText(/certified-handmade\.com\/p\/#/i)).toBeTruthy();
   });
 
   it('preserves form state when switching between Simple Mode and Advanced Mode', () => {

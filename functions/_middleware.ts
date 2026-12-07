@@ -34,6 +34,18 @@ export async function onRequest(context: PagesFunctionContext): Promise<Response
   }
 
   const url = new URL(context.request.url);
+  // Missing hashed assets under /assets/* must return 404 rather than the SPA
+  // index.html fallback (which triggers MIME-type errors and poisons SW caches).
+  if (url.pathname.startsWith('/assets/')) {
+    return new Response('Asset not found', {
+      status: 404,
+      headers: {
+        'content-type': 'text/plain; charset=utf-8',
+        'cache-control': 'no-store',
+      },
+    });
+  }
+
   const patch = resolveEdgeSeoPatch(url);
   if (!patch) {
     return response;

@@ -36,6 +36,7 @@ import {
   InImageQrStudioPanel,
 } from '../components/InImageQrStudioPanel';
 import { HelpTip } from '../components/HelpTip';
+import { RecommendedUseCasesNotice } from '../components/RecommendedUseCasesNotice';
 import { SafeArtworkImage } from '../components/SafeArtworkImage';
 import { SnsSafeShareCard } from '../components/SnsSafeShareCard';
 import { LicenseSummaryCard } from '../components/LicenseSummaryCard';
@@ -3722,6 +3723,8 @@ export function CreateCertificatePage() {
               <span>{t.create.qrReadabilityPostWarn}</span>
             </div>
           )}
+
+          <RecommendedUseCasesNotice compact testId="create-result-use-cases" />
 
           {!isAdvanced && (
             <AdvancedSettings

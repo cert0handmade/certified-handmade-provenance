@@ -20,6 +20,7 @@ export type DriveFileRole =
   | 'identities'
   | 'devices'
   | 'recovery'
+  | 'key-backup'
   | 'snapshot';
 
 export interface DriveFileMetadata {

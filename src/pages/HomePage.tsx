@@ -15,6 +15,7 @@ import {
   Smartphone,
 } from 'lucide-react';
 import { HelpTip } from '../components/HelpTip';
+import { RecommendedUseCasesNotice } from '../components/RecommendedUseCasesNotice';
 import { useAppPreferences } from '../components/useAppPreferences';
 import { listAuthorKeys, listTrustedKeys } from '../core/storage/keyStore';
 import type { AuthorKeyRecord, TrustedKeyRecord } from '../core/storage/keyStore';
@@ -169,6 +170,8 @@ export function HomePage() {
           </div>
         </div>
       </section>
+
+      <RecommendedUseCasesNotice testId="home-recommended-use-cases" />
 
       {/* Unfolded Tool Grid */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 min-w-0">

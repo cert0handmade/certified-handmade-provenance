@@ -66,6 +66,13 @@ export interface AuthorKeyRecord {
    */
   lastBackupAt?: string | null;
   /**
+   * ISO timestamp of the last encrypted key backup saved to Google Drive
+   * `appDataFolder` (zero-knowledge AES-256-GCM).
+   */
+  driveBackupAt?: string | null;
+  /** Google Drive `appDataFolder` file id of the latest encrypted key backup. */
+  driveBackupFileId?: string | null;
+  /**
    * ISO timestamp of the last change to the signing identity itself. A backup
    * older than this value is stale and should be exported again.
    */
@@ -341,6 +348,23 @@ export async function markAuthorKeyBackedUp(
   rec.hasBackupDownloaded = true;
   rec.lastBackupAt = exportedAt;
   await withChmStore(STORE_AUTHOR_KEYS, 'readwrite', (s) => s.put(rec));
+}
+
+export async function markAuthorKeyDriveBackedUp(
+  id: string,
+  fileId?: string | null,
+  backedUpAt: string = new Date().toISOString(),
+): Promise<AuthorKeyRecord | null> {
+  const rec = await getAuthorKey(id);
+  if (!rec) return null;
+  rec.hasBackupDownloaded = true;
+  rec.lastBackupAt = backedUpAt;
+  rec.driveBackupAt = backedUpAt;
+  if (fileId) {
+    rec.driveBackupFileId = fileId;
+  }
+  await withChmStore(STORE_AUTHOR_KEYS, 'readwrite', (s) => s.put(rec));
+  return rec;
 }
 
 export async function markAuthorKeyBackupVerified(id: string): Promise<AuthorKeyRecord | null> {
