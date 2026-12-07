@@ -44,7 +44,7 @@ Certified Handmade uses the **Google Identity Services (GIS) OAuth 2.0 Token Mod
    - `dist/_headers` for strict Content Security Policy & popup headers:
      - `Cross-Origin-Opener-Policy: same-origin-allow-popups` (preserves GIS OAuth popup messaging)
      - `Content-Security-Policy`: `default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; img-src 'self' blob: data:; font-src 'self'; connect-src 'self' wss: https:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'` (zero `unsafe-eval`, zero inline scripts, GIS script lazy-loaded strictly on user connect click).
-     - `Referrer-Policy: no-referrer`, `Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()`.
+     - `Referrer-Policy: no-referrer`, `Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=()`.
 
 ---
 

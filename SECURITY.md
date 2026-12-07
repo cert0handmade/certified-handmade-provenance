@@ -109,8 +109,8 @@ Optional third-party trusted timestamping (e.g. RFC 3161 or OpenTimestamps) is n
 
 When verifying optional local working-project files (`src/core/security/sourceProjectVerifier.ts`), Certified Handmade reports an explicit `verificationStrength` and never fabricates layer counts from optimistic fallbacks:
 
-- **`structurally_verified`:** Document structure and multi-layer records (`>= 2` layers) were explicitly parsed (PSD/PSB layer records with `>= 2` active pixel layers; Krita `.kra` ZIP Central Directory + `maindoc.xml` `<layer>` elements).
-- **`partially_verified`:** Container and document metadata were verified, but the full internal layer tree is not parsed (`layerCountVerified: false`, `layerCount: 0`): CLIP (`CSFCHUNK` + SQLite 3 header + `Canvas`/`Layer` schema), Procreate (ZIP Central Directory + `Document.archive` + `.chunk` entries), Affinity (`.af`/`.afdesign`/`.afphoto` container + `doc.dat`).
+- **`structurally_verified`:** Document structure and multi-layer records (`>= 2` layers) were explicitly parsed (PSD/PSB layer records with `>= 2` active pixel layers; Krita `.kra` ZIP Central Directory + `maindoc.xml` `<layer>` elements; CLIP `.clip` embedded SQLite 3 `sqlite_schema` + `Layer` table B-tree row enumeration when readable).
+- **`partially_verified`:** Container and document metadata were verified, but the full internal layer tree is not parsed (`layerCountVerified: false`, `layerCount: 0`): CLIP fallback (when embedded SQLite B-tree pages are not enumerable), Procreate (ZIP Central Directory + `Document.archive` + `.chunk` entries), Affinity (`.af`/`.afdesign`/`.afphoto` container + `doc.dat`).
 - **`insufficient_evidence`:** Only a format header signature was detected (`layerCountVerified: false`, `layerCount: 0`): SAI2 (`SAI-CANVAS-TYPE0` header).
 - **`invalid`:** Spoofed flat images, truncated/corrupted archives, single-layer or empty-layer PSD/KRA files, and oversized files (`> 512 MiB` or exceeding decompression caps) are rejected.
 

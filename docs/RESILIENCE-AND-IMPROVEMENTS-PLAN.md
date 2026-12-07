@@ -2,7 +2,7 @@
 
 **対象プロジェクト:** Certified Handmade (`cert0handmade/hand-drawing-art-DRM-Toolkit`)  
 **作成日:** 2026-12-04  
-**ステータス:** Draft（実装前設計）
+**ステータス:** Partially Implemented（Phase 1〜3 の主要基盤は実装済み。後続の全体改善は [`docs/IMPROVEMENTS-DESIGN-2026-12.md`](./IMPROVEMENTS-DESIGN-2026-12.md) を参照）
 
 ---
 

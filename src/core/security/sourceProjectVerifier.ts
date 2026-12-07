@@ -12,6 +12,7 @@ import {
   parseAffinityContainer,
   readAffinityDocumentMetrics,
 } from '../parsers/affinityFormat';
+import { parseClipSqliteLayerCount } from '../parsers/sqliteClipParser';
 
 export type SourceProjectFormat = 'PSD' | 'CLIP' | 'PROCREATE' | 'KRA' | 'SAI2' | 'AF';
 
@@ -451,8 +452,24 @@ function verifyClipStructure(bytes: Uint8Array): FormatVerificationOutcome {
     );
   }
 
-  // Honest reporting: CSFCHUNK + SQLite 3 header + Canvas/Layer schema markers are verified,
-  // but individual SQLite Layer rows are not parsed, so layerCount is NOT manufactured.
+  const parsedSqlite = parseClipSqliteLayerCount(bytes, sqliteOffset, pageSize);
+  if (parsedSqlite.parsed) {
+    if (parsedSqlite.layerCount < 2) {
+      throw new SourceProjectVerificationError(
+        'INVALID_CLIP_SINGLE_LAYER',
+        `Invalid CLIP file: only ${parsedSqlite.layerCount} layer record(s) found in the embedded SQLite Layer table. At least 2 layers are required.`,
+        `無効なCLIPファイルです: 内部SQLiteのLayerテーブルにレイヤーが${parsedSqlite.layerCount}枚しか確認できませんでした（2枚以上必要です）。`,
+      );
+    }
+    return {
+      verificationStrength: 'structurally_verified',
+      layerCountVerified: true,
+      layerCount: parsedSqlite.layerCount,
+    };
+  }
+
+  // Honest fallback: CSFCHUNK + SQLite 3 header + Canvas/Layer schema markers are verified,
+  // but individual SQLite Layer rows could not be enumerated, so layerCount is NOT manufactured.
   return {
     verificationStrength: 'partially_verified',
     layerCountVerified: false,
