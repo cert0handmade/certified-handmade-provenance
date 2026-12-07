@@ -29,6 +29,38 @@ import { VAULT_I18N } from './vault';
 import { VERIFY_MOBILE_I18N_EN, VERIFY_MOBILE_I18N_JA } from './verifyMobile';
 
 type OthersBundle = typeof import('./locales-data/others-bundle')['LOCALE_OTHERS'];
+type LocaleOthersEntry = {
+  [K in keyof OthersBundle]?: OthersBundle[K] extends Record<string, infer V> ? V : never;
+};
+
+async function loadLocaleOthers(locale: Locale): Promise<LocaleOthersEntry | null> {
+  switch (locale) {
+    case 'zh-CN':
+      return (await import('./locales-data/by-locale/locale-others-zh-CN.json')).default as unknown as LocaleOthersEntry;
+    case 'zh-TW':
+      return (await import('./locales-data/by-locale/locale-others-zh-TW.json')).default as unknown as LocaleOthersEntry;
+    case 'ko':
+      return (await import('./locales-data/by-locale/locale-others-ko.json')).default as unknown as LocaleOthersEntry;
+    case 'ru':
+      return (await import('./locales-data/by-locale/locale-others-ru.json')).default as unknown as LocaleOthersEntry;
+    case 'uk':
+      return (await import('./locales-data/by-locale/locale-others-uk.json')).default as unknown as LocaleOthersEntry;
+    case 'es':
+      return (await import('./locales-data/by-locale/locale-others-es.json')).default as unknown as LocaleOthersEntry;
+    case 'fr':
+      return (await import('./locales-data/by-locale/locale-others-fr.json')).default as unknown as LocaleOthersEntry;
+    case 'de':
+      return (await import('./locales-data/by-locale/locale-others-de.json')).default as unknown as LocaleOthersEntry;
+    case 'pt':
+      return (await import('./locales-data/by-locale/locale-others-pt.json')).default as unknown as LocaleOthersEntry;
+    case 'it':
+      return (await import('./locales-data/by-locale/locale-others-it.json')).default as unknown as LocaleOthersEntry;
+    case 'ar':
+      return (await import('./locales-data/by-locale/locale-others-ar.json')).default as unknown as LocaleOthersEntry;
+    default:
+      return null;
+  }
+}
 
 const STATIC_LOCALE_MAP: Partial<Record<Locale, Translations>> = {
   en,
@@ -65,8 +97,10 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   const [loadedLocales, setLoadedLocales] = useState<Partial<Record<Locale, Translations>>>(
     STATIC_LOCALE_MAP,
   );
-  // Non-English/Japanese copy is fetched as one lazily-loaded chunk.
-  const [others, setOthers] = useState<OthersBundle | null>(null);
+  // Non-English/Japanese copy is fetched per-locale as an individual lazily-loaded chunk.
+  const [othersByLocale, setOthersByLocale] = useState<Partial<Record<Locale, LocaleOthersEntry>>>(
+    {},
+  );
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -99,19 +133,23 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   }, [locale, loadedLocales]);
 
   useEffect(() => {
-    if (locale === 'en' || locale === 'ja' || others) return;
+    if (locale === 'en' || locale === 'ja' || othersByLocale[locale]) return;
     let cancelled = false;
-    void import('./locales-data/others-bundle')
-      .then((mod) => {
-        if (!cancelled) setOthers(mod.LOCALE_OTHERS);
+    void loadLocaleOthers(locale)
+      .then((entry) => {
+        if (!cancelled && entry) {
+          setOthersByLocale((prev) => (prev[locale] ? prev : { ...prev, [locale]: entry }));
+        }
       })
       .catch(() => {
         if (cancelled) return;
         setTimeout(() => {
           if (cancelled) return;
-          void import('./locales-data/others-bundle')
-            .then((mod) => {
-              if (!cancelled) setOthers(mod.LOCALE_OTHERS);
+          void loadLocaleOthers(locale)
+            .then((entry) => {
+              if (!cancelled && entry) {
+                setOthersByLocale((prev) => (prev[locale] ? prev : { ...prev, [locale]: entry }));
+              }
             })
             .catch(() => undefined);
         }, 400);
@@ -119,18 +157,19 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [locale, others]);
+  }, [locale, othersByLocale]);
 
   const base = loadedLocales[locale] ?? en;
+  const activeOthers = othersByLocale[locale];
 
   const t: FullTranslations = useMemo(() => {
-    // English and Japanese ship eagerly; every other locale comes from the
-    // lazily fetched bundle, falling back to English until it arrives.
+    // English and Japanese ship eagerly; every other locale comes from its own
+    // lazily fetched per-locale chunk, falling back to English until it arrives.
     const pick = <T,>(enValue: T, jaValue: T, key: keyof OthersBundle): T => {
       if (locale === 'en') return enValue;
       if (locale === 'ja') return jaValue;
-      const fromBundle = others?.[key] as Record<string, T> | undefined;
-      return fromBundle?.[locale] ?? enValue;
+      const fromChunk = activeOthers?.[key] as T | undefined;
+      return fromChunk ?? enValue;
     };
 
     return {
@@ -163,7 +202,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
       simple: (() => {
         const baseSimple = SIMPLE_I18N[locale] ?? SIMPLE_I18N.en;
         if (locale === 'en' || locale === 'ja') return baseSimple;
-        const firstRunPatch = others?.simpleFirstRun?.[locale];
+        const firstRunPatch = activeOthers?.simpleFirstRun;
         if (!firstRunPatch) return baseSimple;
         return {
           ...baseSimple,
@@ -174,7 +213,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
       galleryDeck: pick(GALLERY_DECK_I18N_EN, GALLERY_DECK_I18N_JA, 'galleryDeck'),
       uxGuidance: pick(UX_GUIDANCE_I18N_EN, UX_GUIDANCE_I18N_JA, 'uxGuidance'),
     };
-  }, [base, locale, others]);
+  }, [base, locale, activeOthers]);
 
   const setLocale = useCallback((next: Locale) => {
     setLocaleState(next);

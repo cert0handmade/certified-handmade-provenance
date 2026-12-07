@@ -72,7 +72,7 @@ export default defineConfig({
         globIgnores: [
           'og-image.png',
           'assets/scanner.worker-*.js',
-          'assets/others-bundle-*.js',
+          'assets/locale-others-*.js',
           'assets/eastAsia-*.js',
           'assets/slavic-*.js',
           'assets/europeanAndArabic-*.js',
