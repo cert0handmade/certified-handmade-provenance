@@ -1889,18 +1889,6 @@ export function VerifyCertificatePage() {
           </div>
         )}
 
-      {result.manifest &&
-        (!result.keyNoticeStatus || result.keyNoticeStatus === 'none-local') && (
-          <div
-            role="note"
-            data-testid="verify-no-local-notice-note"
-            className="ga-surface-subtle rounded-xl border ga-border p-3 flex items-start gap-2.5 text-xs ga-text-secondary"
-          >
-            <Info className="h-4 w-4 ga-text-accent shrink-0 mt-0.5" aria-hidden="true" />
-            <span>{t.hardening.notices.noneLocalInfo}</span>
-          </div>
-        )}
-
       {result.errors.length > 0 && (
         <FriendlyErrorAlert
           error={result.errors.join(' · ')}
