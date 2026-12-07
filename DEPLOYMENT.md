@@ -30,7 +30,7 @@ Certified Handmade uses the **Google Identity Services (GIS) OAuth 2.0 Token Mod
 ## 2. Cloudflare Pages Setup (Free Plan)
 
 1. Log in to the Cloudflare Dashboard → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**.
-2. Select repository: `cert0handmade/hand-drawing-art-DRM-Toolkit`.
+2. Select repository: `cert0handmade/certified-handmade-provenance`.
 3. Configure build settings:
    - **Production branch:** `main`
    - **Framework preset:** `Vite`
@@ -122,9 +122,9 @@ cat > /tmp/chm-discontinued.md <<'EOF'
 > The prebuilt desktop binaries, standalone archives, verifier bundles and
 > SHA256SUMS.txt assets below are obsolete and no longer supported.
 > Build from source with Node.js 22 and self-host on your own infrastructure:
-> https://github.com/cert0handmade/hand-drawing-art-DRM-Toolkit/blob/main/DEPLOYMENT.md#5-self-hosting-without-cloudflare
+> https://github.com/cert0handmade/certified-handmade-provenance/blob/main/DEPLOYMENT.md#5-self-hosting-without-cloudflare
 EOF
-gh api -X PATCH "repos/cert0handmade/hand-drawing-art-DRM-Toolkit/releases/tags/v1.5.0" \
+gh api -X PATCH "repos/cert0handmade/certified-handmade-provenance/releases/tags/v1.5.0" \
   -f body="$(cat /tmp/chm-discontinued.md)"
 ```
 
@@ -132,14 +132,14 @@ Inventory every release asset (read-only):
 
 ```bash
 gh api --paginate \
-  "repos/cert0handmade/hand-drawing-art-DRM-Toolkit/releases?per_page=100" \
+  "repos/cert0handmade/certified-handmade-provenance/releases?per_page=100" \
   --jq '.[] | .tag_name as $t | .assets[] | [$t, .id, .name] | @tsv'
 ```
 
 Delete one reviewed asset at a time (requires explicit repository-owner authorization; replace the asset id from the inventory):
 
 ```bash
-gh api -X DELETE "repos/cert0handmade/hand-drawing-art-DRM-Toolkit/releases/assets/<ASSET_ID>"
+gh api -X DELETE "repos/cert0handmade/certified-handmade-provenance/releases/assets/<ASSET_ID>"
 ```
 
 Never use wildcard or bulk deletion, never delete a release or tag, and confirm each deletion with the API. Source archives and historical release notes must remain.
@@ -166,7 +166,7 @@ The `dist/` directory built by `npm run build` is portable to any static HTTPS h
 Official installation documentation — download, inspect, then run:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/cert0handmade/hand-drawing-art-DRM-Toolkit/main/scripts/selfhost.sh -o selfhost.sh
+curl -fsSL https://raw.githubusercontent.com/cert0handmade/certified-handmade-provenance/main/scripts/selfhost.sh -o selfhost.sh
 less selfhost.sh
 bash selfhost.sh --no-start
 ```

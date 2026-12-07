@@ -51,6 +51,6 @@ Verify a proof without the app or a browser:
 node tools/chm-verify.mjs --proof '<proof-url-or-token>' --json
 ```
 
-To pin the source you build, check out a tag or commit and confirm it with the GitHub API (`git ls-remote --tags origin`, `gh api repos/cert0handmade/hand-drawing-art-DRM-Toolkit/commits/<sha>`); the automatically generated repository source archives are the only official downloads.
+To pin the source you build, check out a tag or commit and confirm it with the GitHub API (`git ls-remote --tags origin`, `gh api repos/cert0handmade/certified-handmade-provenance/commits/<sha>`); the automatically generated repository source archives are the only official downloads.
 
 New QR issuance and new Nostr proof lookup require network access. Existing signed artwork, `/p/` proof URLs, `.chproof.json` bundles and legacy offline certificate verification remain fully local.

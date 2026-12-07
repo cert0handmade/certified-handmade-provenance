@@ -4,7 +4,7 @@
 # Download the repository source, build the static PWA and serve it with the
 # zero-dependency server in scripts/serve-dist.mjs.
 #
-#   curl -fsSL https://raw.githubusercontent.com/cert0handmade/hand-drawing-art-DRM-Toolkit/main/scripts/selfhost.sh -o selfhost.sh
+#   curl -fsSL https://raw.githubusercontent.com/cert0handmade/certified-handmade-provenance/main/scripts/selfhost.sh -o selfhost.sh
 #   less selfhost.sh
 #   bash selfhost.sh --no-start
 #
@@ -16,7 +16,7 @@ CHM_SELFHOST_API=2
 
 set -Eeuo pipefail
 
-REPO="${CHM_REPO:-cert0handmade/hand-drawing-art-DRM-Toolkit}"
+REPO="${CHM_REPO:-cert0handmade/certified-handmade-provenance}"
 RAW_BASE="https://raw.githubusercontent.com/${REPO}/main"
 LICENSE_NOTE="MIT licensed. Source: https://github.com/${REPO}"
 

@@ -28,7 +28,7 @@ Certified Handmade separates cryptographic trust from transport, storage, and UI
    - `src/core/sync/syncEngine.ts` depends on the transport abstraction interface (`SyncTransport` in `src/core/sync/types.ts`) rather than raw WebSocket logic. Future transports (e.g., direct LAN WebRTC or Tor/libp2p relays) can replace `NostrSyncTransport` without changing Layer 1 (`CHM1`/`CHM2`) or Layer 2 (`CHM-DEVICE-PAIRING-v1`).
 3. **Host vs. Protocol Split (`CHM-Exchange`):**
    - Authoritative protocol primitives for `#key=` public-key exchange, `CHM-DEVICE-PAIRING-v1` CBOR codecs, and confirmation code derivation reside in [`CHM-Exchange`](https://github.com/yomiplush/CHM-Exchange).
-   - Host private-key custody (Web Crypto non-extractable `CryptoKey` + IndexedDB), artwork signing, Nostr encrypted sync, Proof Vault, PWA, and the source-build/self-hosting tooling reside in `hand-drawing-art-DRM-Toolkit`.
+   - Host private-key custody (Web Crypto non-extractable `CryptoKey` + IndexedDB), artwork signing, Nostr encrypted sync, Proof Vault, PWA, and the source-build/self-hosting tooling reside in `certified-handmade-provenance`.
 
 ---
 

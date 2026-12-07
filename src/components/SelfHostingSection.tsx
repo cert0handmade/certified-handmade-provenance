@@ -4,9 +4,9 @@ import { Link } from 'react-router-dom';
 import { useI18n } from '../i18n/context';
 import { SELF_HOSTING_I18N } from '../i18n/selfhosting';
 
-const REPO_URL = 'https://github.com/cert0handmade/hand-drawing-art-DRM-Toolkit';
+const REPO_URL = 'https://github.com/cert0handmade/certified-handmade-provenance';
 const RAW_BASE =
-  'https://raw.githubusercontent.com/cert0handmade/hand-drawing-art-DRM-Toolkit/main';
+  'https://raw.githubusercontent.com/cert0handmade/certified-handmade-provenance/main';
 const INSTALL_COMMAND = [
   `curl -fsSL ${RAW_BASE}/scripts/selfhost.sh -o selfhost.sh`,
   'less selfhost.sh',

@@ -121,6 +121,6 @@ Working-project verification is local evidence only; a multilayer project file i
 ## 4. Reporting Vulnerabilities
 
 Please open a private security advisory on GitHub:
-https://github.com/cert0handmade/hand-drawing-art-DRM-Toolkit/security
+https://github.com/cert0handmade/certified-handmade-provenance/security
 
 See companion documentation: [`docs/THREAT-MODEL.md`](./docs/THREAT-MODEL.md), [`docs/KEY-MANAGEMENT.md`](./docs/KEY-MANAGEMENT.md), [`docs/GOOGLE-DRIVE-SETUP.md`](./docs/GOOGLE-DRIVE-SETUP.md), and [`docs/STORAGE-PROVIDERS.md`](./docs/STORAGE-PROVIDERS.md).

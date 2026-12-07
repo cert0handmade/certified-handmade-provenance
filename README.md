@@ -1,6 +1,6 @@
 # Certified Handmade
 
-[![CI](https://github.com/cert0handmade/hand-drawing-art-DRM-Toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/cert0handmade/hand-drawing-art-DRM-Toolkit/actions/workflows/ci.yml)
+[![CI](https://github.com/cert0handmade/certified-handmade-provenance/actions/workflows/ci.yml/badge.svg)](https://github.com/cert0handmade/certified-handmade-provenance/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
 **Your Art. Your Rights. Your Freedom.** (v1.6.0)
@@ -8,7 +8,7 @@
 Certified Handmade is a free, open-source artwork provenance toolkit. It signs artwork locally with Ed25519. **New artwork QR issuance requires an internet connection:** the app encrypts the signed proof, confirms it can be read from two distinct free Nostr relays, and embeds a short `https://www.certified-handmade.com/p/#…` link. No artwork pixels or private signing keys are sent. Anyone holding the link can verify; it is not access control. Older self-contained QR codes and portable proof files still verify offline.
 
 - **Website:** https://www.certified-handmade.com/
-- **Repository:** https://github.com/cert0handmade/hand-drawing-art-DRM-Toolkit
+- **Repository:** https://github.com/cert0handmade/certified-handmade-provenance
 - **License:** MIT (see [`LICENSE`](./LICENSE))
 
 > **Note on the repository name (`DRM-Toolkit`):** Despite `"DRM"` appearing in the repository URL, Certified Handmade is **not** a copy-protection, viewing-restriction, or encryption-based DRM system. It is an **open cryptographic signing, provenance verification, and machine-readable rights-declaration toolkit**—it never locks files, restricts viewing, or enforces technical copy blocks.
@@ -22,7 +22,7 @@ Certified Handmade is a free, open-source artwork provenance toolkit. It signs a
 This installer downloads the latest release source, builds the static PWA with your local Node toolchain, and serves it on `http://127.0.0.1:8080` using the zero-dependency server in [`scripts/serve-dist.mjs`](./scripts/serve-dist.mjs):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/cert0handmade/hand-drawing-art-DRM-Toolkit/main/scripts/selfhost.sh -o selfhost.sh
+curl -fsSL https://raw.githubusercontent.com/cert0handmade/certified-handmade-provenance/main/scripts/selfhost.sh -o selfhost.sh
 less selfhost.sh
 bash selfhost.sh --no-start
 ```
@@ -50,7 +50,7 @@ The installer downloads source into a private staging directory, validates the a
 ### Official distribution
 
 - **Web / PWA (primary):** <https://www.certified-handmade.com/>
-- **Source code:** <https://github.com/cert0handmade/hand-drawing-art-DRM-Toolkit> — MIT. There are **no official prebuilt desktop binaries or offline packages**. Private deployments build from source with `scripts/selfhost.sh` and run on your own infrastructure.
+- **Source code:** <https://github.com/cert0handmade/certified-handmade-provenance> — MIT. There are **no official prebuilt desktop binaries or offline packages**. Private deployments build from source with `scripts/selfhost.sh` and run on your own infrastructure.
 - **Independent CLI verifiers:** source only in `tools/` (`go build` / `node tools/chm-verify.mjs`); prebuilt release binaries are no longer distributed.
 - **Local development:** clone this repository and run `npm ci && npm run dev` (details in [Local Development](#local-development)).
 

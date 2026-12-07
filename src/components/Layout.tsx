@@ -46,7 +46,7 @@ interface LayoutProps {
 }
 
 const GITHUB_PROFILE_URL = 'https://github.com/cert0handmade';
-const GITHUB_REPO_URL = 'https://github.com/cert0handmade/hand-drawing-art-DRM-Toolkit';
+const GITHUB_REPO_URL = 'https://github.com/cert0handmade/certified-handmade-provenance';
 const SPONSOR_URL = 'https://www.yomiplush.dev/sponsor';
 
 export function Layout({

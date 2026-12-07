@@ -68,7 +68,7 @@ export const en = {
     sections: [
       {
         title: '1. Controller, Contact & Open-Source Scope (Art. 13(1)(a) GDPR)',
-        body: 'Certified Handmade is a static, client-side, open-source web application (MIT License) hosted at https://www.certified-handmade.com/ and maintained at https://github.com/cert0handmade/hand-drawing-art-DRM-Toolkit. For privacy inquiries or GDPR requests, please use the ✉️ contact form in the footer or open an issue in the GitHub repository (github.com/cert0handmade/hand-drawing-art-DRM-Toolkit/issues). There are no user accounts, no central authentication servers, no behavioral telemetry, and no commercial data monetization.',
+        body: 'Certified Handmade is a static, client-side, open-source web application (MIT License) hosted at https://www.certified-handmade.com/ and maintained at https://github.com/cert0handmade/certified-handmade-provenance. For privacy inquiries or GDPR requests, please use the ✉️ contact form in the footer or open an issue in the GitHub repository (github.com/cert0handmade/certified-handmade-provenance/issues). There are no user accounts, no central authentication servers, no behavioral telemetry, and no commercial data monetization.',
       },
       {
         title: '2. Data Processed Strictly Locally on Your Device (Art. 5(1)(c) & Art. 25 GDPR)',
