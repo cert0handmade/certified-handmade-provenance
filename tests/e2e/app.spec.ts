@@ -430,7 +430,7 @@ test.describe('Certified Handmade E2E suite', () => {
     expect(llmsRes.status()).toBe(200);
     expect(await llmsRes.text()).toContain('Ed25519');
 
-    const ogRes = await request.get('/og-card.png');
+    const ogRes = await request.get('/og-image.png');
     expect(ogRes.status()).toBe(200);
 
     const distDir = path.resolve(process.cwd(), 'dist');
