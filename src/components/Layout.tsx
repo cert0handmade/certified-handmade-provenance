@@ -409,81 +409,8 @@ export function Layout({
         <div className="mx-auto max-w-5xl px-4 sm:px-6">
           <div
             data-testid="footer-grid"
-            className="grid min-w-0 gap-7 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1.05fr)]"
+            className="grid min-w-0 gap-7 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)_minmax(0,1.1fr)]"
           >
-            <div className="min-w-0 space-y-3">
-              <Link
-                to="/"
-                aria-label={t.appName}
-                className="inline-flex min-h-[36px] items-center gap-2 ga-text font-semibold tracking-tight"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 64 64"
-                  fill="none"
-                  aria-hidden="true"
-                  className="h-6 w-6 shrink-0 rounded-md"
-                >
-                  <rect x="4" y="4" width="56" height="56" rx="10" fill="var(--ga-accent)" />
-                  <rect
-                    x="10"
-                    y="10"
-                    width="44"
-                    height="44"
-                    rx="6"
-                    stroke="#FAF9F6"
-                    strokeWidth="2.5"
-                    strokeOpacity="0.85"
-                  />
-                  <path
-                    d="M21 41L25.5 27.5L39 18L44.5 23.5L35 37L21 41Z"
-                    stroke="#FAF9F6"
-                    strokeWidth="2.8"
-                    strokeLinejoin="round"
-                    fill="#FAF9F6"
-                    fillOpacity="0.18"
-                  />
-                  <circle cx="34.5" cy="27.5" r="2.2" fill="#FAF9F6" />
-                </svg>
-                <span className="min-w-0 truncate text-sm">{t.appName}</span>
-              </Link>
-
-              <p className="max-w-xs leading-relaxed ga-text-secondary">{t.footer.tagline}</p>
-
-              <span className="inline-flex items-center gap-1.5 rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-1 text-[10px] font-medium ga-text-secondary">
-                <ShieldCheck className="h-3 w-3 shrink-0 ga-text-accent" aria-hidden="true" />
-                <span>{t.pwa.localOnlyPill}</span>
-              </span>
-
-              <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                <a
-                  href={SPONSOR_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-testid="footer-sponsor-link"
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-rose-400/35 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-500/20 dark:text-rose-200"
-                >
-                  <Heart className="h-3.5 w-3.5 fill-rose-400/30" aria-hidden="true" />
-                  <span>Sponsor</span>
-                </a>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setContactMounted(true);
-                    setContactOpen(true);
-                  }}
-                  data-testid="footer-contact-btn"
-                  aria-label={t.contact.navLabel}
-                  aria-haspopup="dialog"
-                  aria-expanded={contactOpen}
-                  className="ga-btn-secondary inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium transition-colors"
-                >
-                  <Mail className="h-3.5 w-3.5 text-[var(--ga-accent)]" strokeWidth={2.2} aria-hidden="true" />
-                  <span>{t.contact.navLabel}</span>
-                </button>
-              </div>
-            </div>
-
             <nav aria-label={t.footer.productAria} className="min-w-0 space-y-2.5">
               <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] ga-text">
                 {t.footer.productTitle}
@@ -558,12 +485,88 @@ export function Layout({
               </ul>
             </nav>
 
-            <div className="min-w-0 space-y-2.5 sm:col-span-2 lg:col-span-1">
+            <div className="min-w-0 space-y-2.5">
               <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] ga-text">
                 {t.footer.communityTitle}
               </h2>
               <OfficialSocialLinks />
               <p className="text-[10px] ga-text-muted">{t.footer.socialHint}</p>
+            </div>
+
+            <div
+              data-testid="footer-brand-block"
+              className="min-w-0 space-y-3 sm:col-span-2 sm:flex sm:flex-col sm:items-end sm:text-right lg:col-span-1 lg:self-end"
+            >
+              <Link
+                to="/"
+                aria-label={t.appName}
+                className="inline-flex min-h-[36px] items-center gap-2 ga-text font-semibold tracking-tight"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 64 64"
+                  fill="none"
+                  aria-hidden="true"
+                  className="h-6 w-6 shrink-0 rounded-md"
+                >
+                  <rect x="4" y="4" width="56" height="56" rx="10" fill="var(--ga-accent)" />
+                  <rect
+                    x="10"
+                    y="10"
+                    width="44"
+                    height="44"
+                    rx="6"
+                    stroke="#FAF9F6"
+                    strokeWidth="2.5"
+                    strokeOpacity="0.85"
+                  />
+                  <path
+                    d="M21 41L25.5 27.5L39 18L44.5 23.5L35 37L21 41Z"
+                    stroke="#FAF9F6"
+                    strokeWidth="2.8"
+                    strokeLinejoin="round"
+                    fill="#FAF9F6"
+                    fillOpacity="0.18"
+                  />
+                  <circle cx="34.5" cy="27.5" r="2.2" fill="#FAF9F6" />
+                </svg>
+                <span className="min-w-0 truncate text-sm">{t.appName}</span>
+              </Link>
+
+              <p className="max-w-xs leading-relaxed ga-text-secondary">{t.footer.tagline}</p>
+
+              <span className="inline-flex items-center gap-1.5 rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-1 text-[10px] font-medium ga-text-secondary">
+                <ShieldCheck className="h-3 w-3 shrink-0 ga-text-accent" aria-hidden="true" />
+                <span>{t.pwa.localOnlyPill}</span>
+              </span>
+
+              <div className="flex flex-wrap items-center gap-2 pt-0.5 sm:justify-end">
+                <a
+                  href={SPONSOR_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid="footer-sponsor-link"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-rose-400/35 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-500/20 dark:text-rose-200"
+                >
+                  <Heart className="h-3.5 w-3.5 fill-rose-400/30" aria-hidden="true" />
+                  <span>Sponsor</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setContactMounted(true);
+                    setContactOpen(true);
+                  }}
+                  data-testid="footer-contact-btn"
+                  aria-label={t.contact.navLabel}
+                  aria-haspopup="dialog"
+                  aria-expanded={contactOpen}
+                  className="ga-btn-secondary inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium transition-colors"
+                >
+                  <Mail className="h-3.5 w-3.5 text-[var(--ga-accent)]" strokeWidth={2.2} aria-hidden="true" />
+                  <span>{t.contact.navLabel}</span>
+                </button>
+              </div>
             </div>
           </div>
 
