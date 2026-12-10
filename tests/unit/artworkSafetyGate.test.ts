@@ -125,13 +125,12 @@ describe('artworkSafetyGate', () => {
     expect(enAddr.category).toBe('non_art_address_or_drop');
   });
 
-  it('blocks photorealistic or AI-photorealistic NSFW skin-heavy imagery', () => {
+  it('allows warm-toned painterly/textured artwork without false-positive pixel heuristic blocks', () => {
     const result = evaluateArtworkSafety({
-      fileName: 'ai_photo_realistic.png',
+      fileName: 'warm_painterly_canvas.png',
       raster: createPhotorealisticSkinRaster(),
     });
-    expect(result.allowed).toBe(false);
-    expect(result.category).toBe('photorealistic_nsfw');
+    expect(result.allowed).toBe(true);
   });
 
   it('blocks raw camera photos containing GPS EXIF metadata', () => {

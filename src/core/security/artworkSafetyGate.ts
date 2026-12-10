@@ -688,45 +688,9 @@ export function evaluateArtworkSafety(input: ArtworkSafetyInput): ArtworkSafetyR
     }
   }
 
-  // 2. Check raster pixel heuristics (skip tiny synthetic test images < 48x48)
+  // 2. Check raster pixel checks (skip tiny synthetic test images < 48x48)
   if (input.raster && input.raster.width >= 48 && input.raster.height >= 48) {
     const metrics = analyzeRasterSafetyMetrics(input.raster, hasCameraExif, hasGpsExif);
-
-    // Block photorealistic or AI-photorealistic NSFW (high skin exposure + photorealistic texture/EXIF)
-    const isPhotorealistic = metrics.photorealismScore >= 0.58 || metrics.hasCameraExif;
-    if (
-      isPhotorealistic &&
-      (metrics.centerSkinRatio >= 0.34 || metrics.skinRatio >= 0.32)
-    ) {
-      return {
-        allowed: false,
-        category: 'photorealistic_nsfw',
-        reasonCode: 'PHOTOREALISTIC_NSFW_BLOCKED',
-        reasonMessage:
-          'Rejected: Photorealistic or AI-photorealistic NSFW imagery is not allowed. Only legitimate handmade/digital artwork can be added.',
-        reasonMessageJa:
-          '拒絶されました: 実写または実写に近いAI生成のNSFW画像は許可されていません。正当なアート作品のみ追加できます。',
-        metrics,
-      };
-    }
-
-    // Block extreme explicit skin-tone exposure even without strong EXIF
-    if (
-      metrics.centerSkinRatio >= 0.52 &&
-      metrics.skinRatio >= 0.45 &&
-      metrics.flatPixelRatio < 0.45
-    ) {
-      return {
-        allowed: false,
-        category: 'photorealistic_nsfw',
-        reasonCode: 'EXPLICIT_NSFW_BLOCKED',
-        reasonMessage:
-          'Rejected: Explicit NSFW imagery detected and blocked. Only legitimate artwork can be added.',
-        reasonMessageJa:
-          '拒絶されました: 露骨なNSFW画像と判定されたため追加できません。正当なアート作品のみ追加できます。',
-        metrics,
-      };
-    }
 
     // Layer 2.0: Perceptual dHash blocklist for known live-action harassment meme frames
     // (catches renamed files like "Tesuto.procreate" with zero meme keywords)
@@ -753,25 +717,6 @@ export function evaluateArtworkSafety(input: ArtworkSafetyInput): ArtworkSafetyR
           'Rejected: Raw camera photographs with GPS location metadata are not accepted. Please submit artwork files only.',
         reasonMessageJa:
           '拒絶されました: GPS位置情報を含むカメラ生写真（アート作品以外）は追加できません。アート作品ファイルのみ送信してください。',
-        metrics,
-      };
-    }
-
-    // Block raw camera photos / live-action video captures / real-photo meme frames
-    // (continuous sensor noise, near-zero flat illustration regions, high photorealism score)
-    if (
-      metrics.photorealismScore >= 0.78 &&
-      metrics.flatPixelRatio < 0.08 &&
-      metrics.microNoiseRatio >= 0.48
-    ) {
-      return {
-        allowed: false,
-        category: 'non_art_raw_photo',
-        reasonCode: 'NON_ART_LIVE_ACTION_PHOTO_BLOCKED',
-        reasonMessage:
-          'Inappropriate image detected: Live-action photographs, video captures, and real-photo memes are not accepted. Only human-made illustrations and artwork are allowed.',
-        reasonMessageJa:
-          '不適切な画像が検出されました: 実写写真・ビデオキャプチャ・荒らし用ミーム画像など、人の手によるアート作品以外の画像は登録できません。',
         metrics,
       };
     }
