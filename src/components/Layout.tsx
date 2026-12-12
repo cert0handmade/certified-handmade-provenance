@@ -14,7 +14,6 @@ import {
   HelpCircle,
   KeyRound,
   Mail,
-  Menu,
   ScanSearch,
   Share2,
   ShieldCheck,
@@ -142,7 +141,6 @@ export function Layout({
 
   const primaryKey = authorKeys[0] ?? null;
   const [liteMode, setLiteMode] = useState<boolean>(() => isLowBandwidthMode());
-  const [navExpanded, setNavExpanded] = useState(false);
 
   const handleToggleLiteMode = useCallback(() => {
     const next = !liteMode;
@@ -314,82 +312,26 @@ export function Layout({
                   data-testid="cockpit-nav"
                   className="flex flex-wrap items-center gap-1 min-w-0"
                 >
-                  {/* Wide screens: every destination inline. */}
-                  <span className="hidden lg:contents">
-                    {cockpitNavItems.map((item) => {
-                      const Icon = item.icon;
-                      return (
-                        <NavLink
-                          key={item.to}
-                          to={item.to}
-                          data-testid={item.testId}
-                          className={cockpitLinkClass}
-                        >
-                          <Icon className="h-3.5 w-3.5 text-[var(--ga-accent)] shrink-0" aria-hidden="true" />
-                          <span>{item.label}</span>
-                        </NavLink>
-                      );
-                    })}
-                  </span>
-
-                  {/* Narrow screens: the four primary destinations plus an
-                      explicit expander, so nothing is hidden without a cue. */}
-                  <span className="lg:hidden contents">
-                    {cockpitNavItems.slice(0, 4).map((item) => {
-                      const Icon = item.icon;
-                      return (
-                        <NavLink
-                          key={item.to}
-                          to={item.to}
-                          data-testid={item.testId}
-                          className={cockpitLinkClass}
-                        >
-                          <Icon className="h-3.5 w-3.5 text-[var(--ga-accent)] shrink-0" aria-hidden="true" />
-                          <span>{item.label}</span>
-                        </NavLink>
-                      );
-                    })}
-                    <button
-                      type="button"
-                      onClick={() => setNavExpanded((open) => !open)}
-                      aria-expanded={navExpanded}
-                      aria-controls="cockpit-nav-more"
-                      data-testid="cockpit-nav-more-btn"
-                      className={cockpitLinkClass({ isActive: false })}
-                    >
-                      <Menu className="h-3.5 w-3.5 text-[var(--ga-accent)] shrink-0" aria-hidden="true" />
-                      <span>
-                        {navExpanded
-                          ? locale === 'ja'
-                            ? '閉じる'
-                            : 'Less'
-                          : `${locale === 'ja' ? 'もっと見る' : 'More'} (+${cockpitNavItems.length - 4})`}
-                      </span>
-                    </button>
-                    {navExpanded && (
-                      <span
-                        id="cockpit-nav-more"
-                        data-testid="cockpit-nav-more-panel"
-                        className="flex w-full flex-wrap items-center gap-1 pt-1"
+                  {/*
+                    Every destination is always rendered and wraps instead of
+                    hiding behind a scroll edge: a hidden link with no overflow
+                    cue is worse than a second row, and wrapping keeps all
+                    eleven reachable by pointer and keyboard at any width.
+                  */}
+                  {cockpitNavItems.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <NavLink
+                        key={item.to}
+                        to={item.to}
+                        data-testid={item.testId}
+                        className={cockpitLinkClass({ isActive: false })}
                       >
-                        {cockpitNavItems.slice(4).map((item) => {
-                          const Icon = item.icon;
-                          return (
-                            <NavLink
-                              key={item.to}
-                              to={item.to}
-                              data-testid={item.testId}
-                              className={cockpitLinkClass}
-                              onClick={() => setNavExpanded(false)}
-                            >
-                              <Icon className="h-3.5 w-3.5 text-[var(--ga-accent)] shrink-0" aria-hidden="true" />
-                              <span>{item.label}</span>
-                            </NavLink>
-                          );
-                        })}
-                      </span>
-                    )}
-                  </span>
+                        <Icon className="h-3.5 w-3.5 text-[var(--ga-accent)] shrink-0" aria-hidden="true" />
+                        <span>{item.label}</span>
+                      </NavLink>
+                    );
+                  })}
                 </nav>
 
                 <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -700,7 +642,7 @@ export function Layout({
             className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t ga-border pt-3"
           >
             <p className="font-medium ga-text-secondary" data-testid="footer-version-text">
-              {t.footer.copyright} · v1.19.0
+              {t.footer.copyright} · v1.19.1
             </p>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="text-[10px]">{t.footer.localFirst}</span>
