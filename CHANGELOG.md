@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.7] - 2026-12-12
+
+### Fixed
+- **CI E2E green**: updated outdated pre-v1.6.4 text assertions and removed stale assertions in `tests/e2e/app.spec.ts` so all 132 Playwright E2E checks pass.
+- **Mobile step readability**: stacked `ThreeStepIndicator` vertically on small screens and removed label truncation so `/create` and `/verify` step labels never clip on mobile.
+- **Copy consistency**: replaced remaining `"Works completely offline once loaded"` wording in `/tutorial` and `i18n/en.ts` with `"100% local processing"` and explicit opt-in online exceptions.
+
+### Added
+- **Static Proof Strength legend (Lv1 / Lv2 / Lv3)** on `/docs` so visitors can understand the three levels without uploading an image first.
+
 ## [1.6.6] - 2026-12-12
 
 ### Changed

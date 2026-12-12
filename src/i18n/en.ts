@@ -154,7 +154,7 @@ export const en = {
     badge: 'Open Source · No NFT · No Blockchain · 100% Free',
     heroTitle: 'Cryptographic Provenance & QR Certificates for Human-Made Art',
     heroSubtitle:
-      'Sign your artwork locally with Ed25519, embed a self-contained verification QR code into a lossless PNG margin, and let anyone verify rights and pixel integrity completely offline.',
+      'Sign your artwork locally with Ed25519, embed a tamper-evident verification QR code into a lossless PNG margin, and let anyone verify rights and pixel integrity locally in the browser.',
     manifesto: 'Your artwork should outlive the platform that certifies it.',
     ctaCreate: 'Create Signed PNG',
     ctaVerify: 'Verify Artwork / QR',

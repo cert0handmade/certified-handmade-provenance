@@ -29,11 +29,32 @@ export function ChangelogPage() {
       <div className="space-y-4">
         <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-semibold ga-text">v1.6.6 — 2026-12-12</h2>
+            <h2 className="text-base font-semibold ga-text">v1.6.7 — 2026-12-12</h2>
             <span className="rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-0.5 text-[11px] font-mono ga-text-accent">
               Current
             </span>
           </div>
+          <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
+            <li>
+              {isJa
+                ? 'Playwright E2E テストの旧文言アサーションを最新仕様へ更新し、CI 全チェックをグリーン化。'
+                : 'Updated Playwright E2E assertions to match v1.6.4+ copy and verification UI so CI passes green.'}
+            </li>
+            <li>
+              {isJa
+                ? 'モバイル画面で /create・/verify の 3 ステップ表示が途中で切れないよう縦並び・折り返し表示に改善。'
+                : 'Fixed mobile step label truncation in /create and /verify by stacking cleanly on small screens.'}
+            </li>
+            <li>
+              {isJa
+                ? '/tutorial の「Works completely offline」表記を「100% ローカル処理」へ統一し、/docs に Lv1〜Lv3 の静的定義表を追加。'
+                : 'Unified remaining offline wording in /tutorial and added a static Lv1/Lv2/Lv3 Proof Strength table to /docs.'}
+            </li>
+          </ul>
+        </section>
+
+        <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
+          <h2 className="text-base font-semibold ga-text">v1.6.6 — 2026-12-12</h2>
           <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
             <li>
               {isJa

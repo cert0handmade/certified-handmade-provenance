@@ -8,7 +8,7 @@ export const EN: TutorialTranslations = {
   reassuranceItems: [
     '100% free with zero accounts or sign-ups',
     'Your images and keys never leave your device',
-    'Works completely offline once loaded',
+    '100% local processing (artwork & private keys never leave your device; optional online QR/Drive features are opt-in)',
   ],
   stepsTitle: 'Follow These Steps in Order',
   steps: [

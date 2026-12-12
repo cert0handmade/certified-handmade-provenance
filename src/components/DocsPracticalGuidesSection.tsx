@@ -66,6 +66,50 @@ export function DocsPracticalGuidesSection() {
         </ul>
       </section>
 
+      {/* v4 2.4: Static Proof Strength Levels (Lv1 / Lv2 / Lv3) Table */}
+      <section className="ga-card rounded-2xl p-5 space-y-3" id="proof-levels">
+        <h2 className="text-base sm:text-lg font-semibold ga-text">
+          {isJa ? '証明の強さ（Lv1 / Lv2 / Lv3）の定義' : 'Proof Strength Levels (Lv1 / Lv2 / Lv3)'}
+        </h2>
+        <p className="text-xs sm:text-sm ga-text-secondary">
+          {isJa
+            ? '検証画面では、証明の内容に応じて以下の 3 段階のレベルバッジが表示されます。'
+            : 'The verification screen displays one of three strength badges depending on what evidence is attached:'}
+        </p>
+        <div className="grid gap-2.5 sm:grid-cols-3 text-xs">
+          <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 space-y-1">
+            <p className="font-semibold text-amber-800 dark:text-amber-300">
+              {isJa ? 'Lv1 — 署名のみ（自己申告）' : 'Lv1 — Signature Only (Self-Declared)'}
+            </p>
+            <p className="ga-text-secondary">
+              {isJa
+                ? 'Ed25519 署名と SHA-256 ハッシュのみ。改ざん検出と鍵の持ち主確認は可能ですが、制作過程の証拠は未添付です。'
+                : 'Ed25519 signature + SHA-256 hash only. Detects tampering and identifies the key holder, without process provenance.'}
+            </p>
+          </div>
+          <div className="rounded-xl border border-sky-500/30 bg-sky-500/5 p-3 space-y-1">
+            <p className="font-semibold text-sky-700 dark:text-sky-300">
+              {isJa ? 'Lv2 — 来歴付き' : 'Lv2 — With Provenance'}
+            </p>
+            <p className="ga-text-secondary">
+              {isJa
+                ? '署名に加え、作業ファイル（.psd / .clip 等）の構造・ハッシュや制作証拠メタデータが紐付けられています。'
+                : 'Signature plus working-file (.psd / .clip, etc.) structure/hash or process provenance metadata.'}
+            </p>
+          </div>
+          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3 space-y-1">
+            <p className="font-semibold text-emerald-700 dark:text-emerald-300">
+              {isJa ? 'Lv3 — 第三者時刻付き' : 'Lv3 — Third-Party Timestamped'}
+            </p>
+            <p className="ga-text-secondary">
+              {isJa
+                ? '署名・来歴に加え、RFC 3161 TSA による第三者時刻証明が確認された最高水準の証明です。'
+                : 'Signature, provenance, and verified third-party RFC 3161 TSA timestamp.'}
+            </p>
+          </div>
+        </div>
+      </section>
+
       {/* P1-4: C2PA Comparison & Co-use Guide */}
       <section className="ga-card rounded-2xl p-5 space-y-4" id="c2pa-comparison">
         <div className="space-y-1">

@@ -16,7 +16,7 @@ export function ThreeStepIndicator({
 }) {
   return (
     <nav aria-label="Progress" className="w-full" data-testid={`${testIdPrefix}-bar`}>
-      <ol className="grid grid-cols-3 gap-2 sm:gap-3">
+      <ol className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
         {steps.map((s) => {
           const isCompleted = s.number < activeStep;
           const isCurrent = s.number === activeStep;
@@ -45,7 +45,7 @@ export function ThreeStepIndicator({
                 {isCompleted ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : s.number}
               </span>
               <span
-                className={`text-xs sm:text-sm font-medium truncate ${
+                className={`text-xs sm:text-sm font-medium leading-snug break-words ${
                   isCurrent ? 'ga-text' : isCompleted ? 'ga-text' : 'ga-text-muted'
                 }`}
               >

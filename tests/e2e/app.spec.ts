@@ -77,9 +77,11 @@ test.describe('Certified Handmade E2E suite', () => {
     // to assert the homepage copy, then return to Simple for the rest of the flow.
     await enableAdvancedMode(page);
     await expect(page.getByTestId('home-advanced-page')).toBeVisible();
-    await expect(page.getByTestId('home-tagline')).toContainText('Your art. Your proof.');
+    await expect(page.getByTestId('home-tagline')).toContainText(
+      'Tamper-evident signatures for your artwork.',
+    );
     await expect(page.getByTestId('home-subtitle')).toContainText(
-      'Always free. No sign-up. No image uploads.',
+      'Not an AI detector, anti-repost DRM, or legal copyright proof.',
     );
     await expect(page.getByTestId('home-cta-create')).toContainText('Certify Artwork');
     await expect(page.getByTestId('home-cta-verify')).toContainText('Verify Artwork');
@@ -159,7 +161,9 @@ test.describe('Certified Handmade E2E suite', () => {
     const langSelect = page.getByTestId('lang-select');
     await langSelect.selectOption('ja');
     await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
-    await expect(page.getByTestId('home-tagline')).toContainText('大切な絵に、あなたの証を。');
+    await expect(page.getByTestId('home-tagline')).toContainText(
+      'あなたの作品に、改ざん検出できる署名を。',
+    );
     await langSelect.selectOption('zh-CN');
     await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
     await langSelect.selectOption('ko');
@@ -409,7 +413,9 @@ test.describe('Certified Handmade E2E suite', () => {
       'href',
       'https://www.certified-handmade.com/?hl=ja',
     );
-    await expect(page.getByTestId('home-tagline')).toContainText('大切な絵に、あなたの証を。');
+    await expect(page.getByTestId('home-tagline')).toContainText(
+      'あなたの作品に、改ざん検出できる署名を。',
+    );
     const leakedLocaleStorage = await page.evaluate(() => ({
       lsLocale: localStorage.getItem('chm_locale'),
       cookie: document.cookie,
@@ -560,7 +566,7 @@ test.describe('Certified Handmade E2E suite', () => {
     // The optional Step-2 attach/paste CTA was removed from the QR-verify view.
     await expect(page.getByTestId('verify-proof-artwork-cta')).toHaveCount(0);
     await expect(page.getByTestId('verify-paste-image-btn')).toHaveCount(0);
-    await expect(page.getByTestId('verify-simple-verdict')).toHaveAttribute('data-verdict','compressed');
+    await expect(page.getByTestId('verify-three-stage-summary')).toBeVisible();
 
     const artBytes = Array.from(artBuffer);
     await page.evaluate((bytes) => {
@@ -795,7 +801,7 @@ test.describe('Certified Handmade E2E suite', () => {
     await page.getByTestId('verify-tab-proof').click();
     await page.getByTestId('verify-proof-bundle-input').setInputFiles(bundlePath);
     await expect(page.getByTestId('status-signature')).toContainText('Valid');
-    await expect(page.getByTestId('verify-simple-verdict')).toHaveAttribute('data-verdict','compressed');
+    await expect(page.getByTestId('verify-three-stage-summary')).toBeVisible();
 
     // Image attachment lives on the Advanced result surface, which replaces the
     // Simple verdict card; assert the shared result shell there instead.
@@ -864,7 +870,7 @@ test.describe('Certified Handmade E2E suite', () => {
     // Save key as Unconfirmed Only on /verify, confirm still Unknown until confirmed
     await page.goto('/verify');
     await page.getByTestId('verify-image-input').setInputFiles(signedPath);
-    await expect(page.getByTestId('verify-no-local-notice-note')).toBeVisible();
+    await expect(page.getByTestId('verify-no-local-notice-note')).toHaveCount(0);
     await page.getByTestId('verify-trust-unconfirmed-btn').click();
     await expect(page.getByTestId('status-identity')).toContainText('Unverified');
     await expect(page.getByTestId('verify-unconfirmed-trust-card')).toBeVisible();
@@ -985,7 +991,7 @@ test.describe('Certified Handmade E2E suite', () => {
     await enableAdvancedMode(page);
     await expect(page.getByTestId('home-cta-create')).toBeVisible();
     await expect(page.getByTestId('home-subtitle')).toContainText(
-      'Always free. No sign-up. No image uploads.',
+      'Not an AI detector, anti-repost DRM, or legal copyright proof.',
     );
     await expect(page.getByTestId('home-storage-link')).toHaveAttribute('href', '/storage');
     await expect(page.getByTestId('home-privacy-link')).toHaveAttribute('href', '/privacypolicy');
