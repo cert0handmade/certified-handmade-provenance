@@ -1,1 +1,18 @@
+# Serve the generated per-route shell (route-specific title, description, and
+# pre-JS skeleton) for known pages. First match wins, so these come before the
+# SPA fallback. Any unknown path still falls through to the app, which renders
+# its own 404 page.
+/create /create.html 200
+/verify /verify.html 200
+/keys /keys.html 200
+/devices /devices.html 200
+/exchange /exchange.html 200
+/docs /docs.html 200
+/storage /storage.html 200
+/scanner /scanner.html 200
+/gallerydeck /gallerydeck.html 200
+/tutorial /tutorial.html 200
+/privacypolicy /privacypolicy.html 200
+
+# SPA fallback for everything else (client-side routes and the 404 view).
 /* /index.html 200

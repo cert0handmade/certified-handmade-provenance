@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.18.0] - 2026-12-13
+
+### Added
+- **Static first paint (no more blank app shell).** `index.html` now ships a visible pre-JS block inside `#root` — heading, one-paragraph summary, and the four main links — which `createRoot` replaces on mount. A cold load therefore reads as a real page instead of an empty container or a lone spinner.
+- **Per-route shells are actually served.** `public/_redirects` previously rewrote *everything* to `index.html`, so the generated `create.html` / `verify.html` / … shells (each with its own title, description and skeleton) were never used. Known routes now map to their own shell; unknown paths still fall through to the SPA, which renders the 404 page.
+
+### Changed
+- `scripts/generate-seo-pages.mjs` also personalises the prerender heading/summary per route, not just the `<noscript>` copy.
+
 ## [1.17.0] - 2026-12-13
 
 ### Added

@@ -29,10 +29,28 @@ export function ChangelogPage() {
       <div className="space-y-4">
         <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-semibold ga-text">v1.17.0 — 2026-12-13</h2>
+            <h2 className="text-base font-semibold ga-text">v1.18.0 — 2026-12-13</h2>
             <span className="rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-0.5 text-[11px] font-mono ga-text-accent">
               Current
             </span>
+          </div>
+          <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
+            <li>
+              {isJa
+                ? 'JS 実行前の静的表示を追加。見出し・要約・主要リンクが最初の描画から読めるので、空の画面やスピナーだけにならず、スクリーンリーダーでも内容が伝わります。'
+                : 'Added a static first paint: heading, summary, and main links are readable before JS runs, so a cold load is never an empty shell or a lone spinner.'}
+            </li>
+            <li>
+              {isJa
+                ? 'ルート別シェルを実際に配信するよう修正（/create・/verify などが専用の title・説明・骨組みを持つ HTML を返します）。未知のパスは従来どおりアプリの 404 ページへ。'
+                : 'Known routes now serve their own generated shell (route-specific title, description, and skeleton); unknown paths still fall through to the in-app 404 page.'}
+            </li>
+          </ul>
+        </section>
+
+        <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold ga-text">v1.17.0 — 2026-12-13</h2>
           </div>
           <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
             <li>
