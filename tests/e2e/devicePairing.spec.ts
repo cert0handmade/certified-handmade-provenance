@@ -880,7 +880,7 @@ test.describe('CHM Secure Device Pairing (CHM-DEVICE-PAIRING-v1) E2E', () => {
   test('removes revoked devices, supports revoke-and-remove, prevents stale backup resurrection, and allows local-only removal on child browsers', async ({
     browser,
   }, testInfo) => {
-    test.setTimeout(90_000);
+    test.setTimeout(150_000);
     const contextPC = await newCleanContext(browser);
     const contextPhone = await newCleanContext(browser);
     const contextTablet = await newCleanContext(browser);

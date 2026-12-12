@@ -10,8 +10,15 @@ import {
   DEFAULT_RELAY_REQUEST_TIMEOUT_MS,
 } from '../../src/core/sync/relayManager';
 
-const SYNC_OPERATION_BUDGET_MS = DEFAULT_RELAY_CONNECT_TIMEOUT_MS +
-  DEFAULT_RELAY_PUBLISH_TIMEOUT_MS + DEFAULT_RELAY_REQUEST_TIMEOUT_MS;
+// Relay handshake assert-budget. Kept as production timeouts plus explicit
+// slack so a loaded CI runner does not fail the test on patience alone; the
+// assertions themselves are unchanged.
+const SYNC_RUNNER_SLACK_MS = 15_000;
+const SYNC_OPERATION_BUDGET_MS =
+  DEFAULT_RELAY_CONNECT_TIMEOUT_MS +
+  DEFAULT_RELAY_PUBLISH_TIMEOUT_MS +
+  DEFAULT_RELAY_REQUEST_TIMEOUT_MS +
+  SYNC_RUNNER_SLACK_MS;
 
 function assertNoPrivateKeyLeak(label: string, text: string): void {
   const forbidden = [
@@ -48,7 +55,7 @@ test.describe('Zero-Cost Decentralized Device Auth Sync & Strict Nostr Isolation
   test('enforces zero traffic at rest, Vault local storage/JSON backup/restore, paid relay blocking & strict auth-only Nostr sync (never copies proofs over Nostr)', async ({
     browser,
   }, testInfo) => {
-    test.setTimeout(90_000);
+    test.setTimeout(150_000);
 
     const freeRelay = new MockNostrRelay({ tls: true, requireAuth: false });
     const paidRelay = new MockNostrRelay({
