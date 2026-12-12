@@ -279,7 +279,7 @@ test.describe('Certified Handmade E2E suite', () => {
     await expect(page.getByTestId('verify-history-panel')).toHaveCount(0);
 
     // Trust this key locally from /verify (requires explicit out-of-band confirmation checkbox)
-    await expect(page.getByTestId('verify-no-local-notice-note')).toBeVisible();
+    await expect(page.getByTestId('verify-trust-fingerprint-hex')).toBeVisible();
     await expect(page.getByTestId('verify-trust-btn')).toBeDisabled();
     await page.getByTestId('verify-trust-label-input').fill('YomiPlush Official');
     await page.getByTestId('verify-trust-confirm-checkbox').check();
@@ -870,7 +870,6 @@ test.describe('Certified Handmade E2E suite', () => {
     // Save key as Unconfirmed Only on /verify, confirm still Unknown until confirmed
     await page.goto('/verify');
     await page.getByTestId('verify-image-input').setInputFiles(signedPath);
-    await expect(page.getByTestId('verify-no-local-notice-note')).toHaveCount(0);
     await page.getByTestId('verify-trust-unconfirmed-btn').click();
     await expect(page.getByTestId('status-identity')).toContainText('Unverified');
     await expect(page.getByTestId('verify-unconfirmed-trust-card')).toBeVisible();
