@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.19.0] - 2026-12-13
+
+### Added
+- **Version-consistency gate in CI.** `npm run check:version` compares `package.json`, the footer constant, the top `/changelog` entry, and the newest `CHANGELOG.md` section, and the Lint job fails on any mismatch. This is the v8 finding (the site changelog once lagged one release behind) turned into a check instead of a promise.
+- **Weekly TSA health workflow** (`.github/workflows/tsa-health.yml`, Mondays 03:17 UTC + manual dispatch) probing Sectigo / Open TSA / ai.moda.
+- **Narrow-screen nav expander.** Below `lg`, the cockpit bar shows the four primary destinations plus an explicit “More (+7)” button; expanding reveals all eleven links with `aria-expanded`/`aria-controls`.
+
+### Fixed
+- **`/changelog` was missing v1.18.1** (the 308-loop hosting fix). Added, and the guard above prevents a repeat.
+- **No more mid-word heading breaks** on `/vault` (“Storag / e”): `overflow-wrap: normal`, `word-break: normal`, `hyphens: none`, plus a short `shortTitle` (“Proof Vault” / “証明保管庫”) below `sm` and the same treatment on the storage section heading.
+- **“Offline Ready” vs. QR network requirement.** The local-processing pill now names its exception in the text itself (“…QR 発行のみ通信” / “QR issuance needs network”) with a tooltip and screen-reader suffix, so the claim and the caveat appear together.
+
+### Verified
+- TSA endpoints re-checked 2026-12-13: Sectigo 200 (853 ms), Open TSA 200 (1245 ms), ai.moda 200 (915 ms).
+
+### Recorded (CI failures from the previous series)
+- The red runs #169 (main) and #170–#173 (Dependabot) all share one cause: after the CI job split, the `Playwright E2E` job had no `dist/`, so `vite preview` never started. Fixed in v1.15.1 by building before the tests; the five-job layout itself is unchanged.
+
 ## [1.18.1] - 2026-12-13
 
 ### Fixed (production regression)

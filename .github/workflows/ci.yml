@@ -48,6 +48,10 @@ jobs:
         run: npm ci --legacy-peer-deps
       - name: Lint
         run: npm run lint
+      # Guards the v8 finding: the site /changelog once lagged a release behind
+      # the footer. Fail fast instead of relying on a manual checklist.
+      - name: Version consistency (package.json / footer / /changelog / CHANGELOG.md)
+        run: npm run check:version
 
   unit:
     name: Unit & Integration Tests

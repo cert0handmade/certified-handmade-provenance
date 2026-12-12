@@ -14,6 +14,7 @@ import {
   HelpCircle,
   KeyRound,
   Mail,
+  Menu,
   ScanSearch,
   Share2,
   ShieldCheck,
@@ -141,6 +142,7 @@ export function Layout({
 
   const primaryKey = authorKeys[0] ?? null;
   const [liteMode, setLiteMode] = useState<boolean>(() => isLowBandwidthMode());
+  const [navExpanded, setNavExpanded] = useState(false);
 
   const handleToggleLiteMode = useCallback(() => {
     const next = !liteMode;
@@ -306,25 +308,88 @@ export function Layout({
             className="border-t ga-border bg-[var(--ga-surface-subtle)]"
           >
             <div className="mx-auto max-w-5xl px-3 sm:px-6 py-1.5 sm:py-2 space-y-1.5">
-              <div className="flex items-center justify-between gap-2 overflow-x-auto chm-no-scrollbar min-w-0 py-0.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 min-w-0 py-0.5">
                 <nav
                   aria-label={t.a11y.advancedNavAria}
-                  className="flex flex-nowrap xl:flex-wrap items-center gap-1 min-w-0 shrink-0 xl:shrink"
+                  data-testid="cockpit-nav"
+                  className="flex flex-wrap items-center gap-1 min-w-0"
                 >
-                  {cockpitNavItems.map((item) => {
-                    const Icon = item.icon;
-                    return (
-                      <NavLink
-                        key={item.to}
-                        to={item.to}
-                        data-testid={item.testId}
-                        className={cockpitLinkClass}
+                  {/* Wide screens: every destination inline. */}
+                  <span className="hidden lg:contents">
+                    {cockpitNavItems.map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <NavLink
+                          key={item.to}
+                          to={item.to}
+                          data-testid={item.testId}
+                          className={cockpitLinkClass}
+                        >
+                          <Icon className="h-3.5 w-3.5 text-[var(--ga-accent)] shrink-0" aria-hidden="true" />
+                          <span>{item.label}</span>
+                        </NavLink>
+                      );
+                    })}
+                  </span>
+
+                  {/* Narrow screens: the four primary destinations plus an
+                      explicit expander, so nothing is hidden without a cue. */}
+                  <span className="lg:hidden contents">
+                    {cockpitNavItems.slice(0, 4).map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <NavLink
+                          key={item.to}
+                          to={item.to}
+                          data-testid={item.testId}
+                          className={cockpitLinkClass}
+                        >
+                          <Icon className="h-3.5 w-3.5 text-[var(--ga-accent)] shrink-0" aria-hidden="true" />
+                          <span>{item.label}</span>
+                        </NavLink>
+                      );
+                    })}
+                    <button
+                      type="button"
+                      onClick={() => setNavExpanded((open) => !open)}
+                      aria-expanded={navExpanded}
+                      aria-controls="cockpit-nav-more"
+                      data-testid="cockpit-nav-more-btn"
+                      className={cockpitLinkClass({ isActive: false })}
+                    >
+                      <Menu className="h-3.5 w-3.5 text-[var(--ga-accent)] shrink-0" aria-hidden="true" />
+                      <span>
+                        {navExpanded
+                          ? locale === 'ja'
+                            ? '閉じる'
+                            : 'Less'
+                          : `${locale === 'ja' ? 'もっと見る' : 'More'} (+${cockpitNavItems.length - 4})`}
+                      </span>
+                    </button>
+                    {navExpanded && (
+                      <span
+                        id="cockpit-nav-more"
+                        data-testid="cockpit-nav-more-panel"
+                        className="flex w-full flex-wrap items-center gap-1 pt-1"
                       >
-                        <Icon className="h-3.5 w-3.5 text-[var(--ga-accent)] shrink-0" aria-hidden="true" />
-                        <span>{item.label}</span>
-                      </NavLink>
-                    );
-                  })}
+                        {cockpitNavItems.slice(4).map((item) => {
+                          const Icon = item.icon;
+                          return (
+                            <NavLink
+                              key={item.to}
+                              to={item.to}
+                              data-testid={item.testId}
+                              className={cockpitLinkClass}
+                              onClick={() => setNavExpanded(false)}
+                            >
+                              <Icon className="h-3.5 w-3.5 text-[var(--ga-accent)] shrink-0" aria-hidden="true" />
+                              <span>{item.label}</span>
+                            </NavLink>
+                          );
+                        })}
+                      </span>
+                    )}
+                  </span>
                 </nav>
 
                 <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -583,9 +648,21 @@ export function Layout({
 
               <p className="max-w-xs leading-relaxed ga-text-secondary">{t.footer.tagline}</p>
 
-              <span className="inline-flex items-center gap-1.5 rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-1 text-[10px] font-medium ga-text-secondary">
+              <span
+                className="inline-flex items-center gap-1.5 rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-1 text-[10px] font-medium ga-text-secondary"
+                title={
+                  locale === 'ja'
+                    ? '署名と検証はオフラインで完結します。新しい QR の発行・開封のみネットが必要です。'
+                    : 'Signing and verification run offline. Only issuing or opening a new QR needs the network.'
+                }
+              >
                 <ShieldCheck className="h-3 w-3 shrink-0 ga-text-accent" aria-hidden="true" />
                 <span>{t.pwa.localOnlyPill}</span>
+                <span className="sr-only">
+                  {locale === 'ja'
+                    ? '（QR の発行・開封のみネットが必要）'
+                    : ' (QR issuance and opening need the network)'}
+                </span>
               </span>
 
               <div className="flex flex-wrap items-center gap-2 pt-0.5 sm:justify-end">
@@ -623,7 +700,7 @@ export function Layout({
             className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t ga-border pt-3"
           >
             <p className="font-medium ga-text-secondary" data-testid="footer-version-text">
-              {t.footer.copyright} · v1.18.1
+              {t.footer.copyright} · v1.19.0
             </p>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="text-[10px]">{t.footer.localFirst}</span>

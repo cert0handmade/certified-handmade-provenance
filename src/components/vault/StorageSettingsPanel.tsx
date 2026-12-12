@@ -469,7 +469,12 @@ export function StorageSettingsPanel({ onVaultChanged }: StorageSettingsPanelPro
     >
       <div className="flex flex-wrap items-start justify-between gap-2 border-b ga-border pb-4 min-w-0">
         <div className="space-y-1 min-w-0 flex-1">
-          <h2 className="text-lg sm:text-xl font-semibold ga-text break-words">{s.pageTitle}</h2>
+          <h2
+            className="text-lg sm:text-xl font-semibold ga-text min-w-0"
+            style={{ overflowWrap: 'normal', wordBreak: 'normal', hyphens: 'none' }}
+          >
+            {s.pageTitle}
+          </h2>
           <p className="text-xs sm:text-sm ga-text-secondary leading-relaxed break-words">{s.pageSubtitle}</p>
         </div>
         <span className="ga-status-info rounded-full border px-3 py-1 text-xs font-medium shrink-0">

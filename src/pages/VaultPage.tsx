@@ -235,10 +235,22 @@ export function VaultPage({ focusStorage = false }: { focusStorage?: boolean }) 
     <div data-testid="vault-page" className="space-y-6 max-w-4xl mx-auto w-full min-w-0">
       <header className="space-y-2 border-b ga-border pb-4 min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
-          <h1 className="text-xl sm:text-2xl lg:text-3xl font-semibold ga-text flex items-center gap-2.5 min-w-0">
+          <h1 className="text-lg sm:text-2xl lg:text-3xl font-semibold ga-text flex items-center gap-2.5 min-w-0">
             <Archive className="h-5 w-5 sm:h-6 sm:w-6 ga-text-accent shrink-0" aria-hidden="true" />
-            {/* break-normal: never split a word mid-way ("Storag/e") on narrow screens */}
-            <span className="min-w-0 break-normal">{focusStorage ? t.nextGen.storage.pageTitle : v.title}</span>
+            {/*
+              Never split a word mid-way ("Storag / e"): normal wrapping plus
+              hyphens disabled. A short label takes over below `sm`, where the
+              full phrase cannot fit on two lines inside the flex row.
+            */}
+            <span
+              className="min-w-0"
+              style={{ overflowWrap: 'normal', wordBreak: 'normal', hyphens: 'none' }}
+            >
+              <span className="sm:hidden">{v.shortTitle}</span>
+              <span className="hidden sm:inline">
+                {focusStorage ? t.nextGen.storage.pageTitle : v.title}
+              </span>
+            </span>
           </h1>
           <span className="ga-status-success self-start sm:self-center rounded-full border px-3 py-1 text-xs font-medium shrink-0">
             {v.zeroCostNote}

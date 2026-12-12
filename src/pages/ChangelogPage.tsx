@@ -29,6 +29,53 @@ export function ChangelogPage() {
       <div className="space-y-4">
         <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold ga-text">v1.19.0 — 2026-12-13</h2>
+            <span className="rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-0.5 text-[11px] font-mono ga-text-accent">
+              Current
+            </span>
+          </div>
+          <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
+            <li>
+              {isJa
+                ? 'バージョン一致を CI で検査。package.json・フッター・/changelog・CHANGELOG.md が食い違うと Lint ジョブが落ちます（今回の「/changelog が1リリース遅れ」を再発させない仕組み）。'
+                : 'CI now fails when package.json, the footer, /changelog, and CHANGELOG.md disagree on the version — the “changelog one release behind” issue cannot silently recur.'}
+            </li>
+            <li>
+              {isJa
+                ? '780px のナビに「もっと見る（+7）」を追加。主要4件＋展開で全11リンクに到達でき、はみ出しが分かるようになりました。'
+                : 'Added a “More (+7)” expander to the narrow-screen nav: four primary links inline, all eleven reachable, with no hidden overflow.'}
+            </li>
+            <li>
+              {isJa
+                ? '/vault の見出しが単語の途中で折れる問題を修正（狭い画面では「証明保管庫」の短縮見出し）。TSA ヘルスチェックを 2026-12-13 に更新し、毎週の自動確認を追加。'
+                : 'Fixed the /vault heading splitting mid-word (short label below sm), refreshed the TSA health date to 2026-12-13, and added a weekly automated check.'}
+            </li>
+          </ul>
+        </section>
+
+        <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold ga-text">v1.18.1 — 2026-12-13</h2>
+            <span className="rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-0.5 text-[11px] font-mono ga-text-accent">
+              {isJa ? 'ホスティング修正' : 'Hosting fix'}
+            </span>
+          </div>
+          <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
+            <li>
+              {isJa
+                ? '/create・/verify・/docs・/keys が 308 の自己ループで開けなくなった問題を修正。ルート別 HTML への _redirects マッピングを撤回し、SPA フォールバックに戻しました（v1.18.0 で発生、約3分で復旧）。'
+                : 'Fixed a self-referential 308 loop on /create, /verify, /docs, and /keys by reverting the per-route _redirects mapping (introduced in v1.18.0, resolved in ~3 minutes).'}
+            </li>
+            <li>
+              {isJa
+                ? '静的ファーストペイント（JS 実行前の見出し・要約・主要リンク）はそのまま維持されています。'
+                : 'The static first paint (heading, summary, main links before JS runs) is unaffected.'}
+            </li>
+          </ul>
+        </section>
+
+        <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-semibold ga-text">v1.18.0 — 2026-12-13</h2>
             <span className="rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-0.5 text-[11px] font-mono ga-text-accent">
               Current

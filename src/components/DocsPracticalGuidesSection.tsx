@@ -261,8 +261,8 @@ export function DocsPracticalGuidesSection() {
           </p>
           <p className="ga-text-muted leading-relaxed">
             {isJa
-              ? '可用性の確認: npm run tsa:health で Sectigo / Open TSA / ai.moda の応答を確認できます（最終確認 2026-12-12: 3 社すべて 200）。'
-              : 'Availability check: `npm run tsa:health` probes Sectigo, Open TSA, and ai.moda (last checked 2026-12-12: all three returned 200).'}
+              ? '可用性の確認: npm run tsa:health で Sectigo / Open TSA / ai.moda の応答を確認できます（最終確認 2026-12-13: 3 社すべて 200、853–1245ms）。毎週 GitHub Actions でも自動確認しています。'
+              : 'Availability check: `npm run tsa:health` probes Sectigo, Open TSA, and ai.moda (last checked 2026-12-13: all three returned 200, 853–1245 ms). A weekly GitHub Actions job re-checks this automatically.'}
           </p>
         </div>
 
