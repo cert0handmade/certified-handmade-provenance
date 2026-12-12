@@ -37,13 +37,13 @@ export function ChangelogPage() {
           <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
             <li>
               {isJa
-                ? '780px のナビで各リンクが二重に描画されていた問題を修正（スクリーンリーダーのリンク数と E2E の strict mode に影響）。1リンク1ノードに統一し、JS のブレークポイント判定で出し分けます。'
-                : 'Fixed duplicated nav links at narrow widths (each destination rendered twice, affecting screen-reader counts and Playwright strict mode). One node per link, gated by a JS breakpoint flag.'}
+                ? '780px でナビの行き先が隠れていた問題を修正。全11リンクを常に描画して折り返す方式にし、スクロールしないと見えない／クリックできないリンクを無くしました（横スクロールも発生しません）。'
+                : 'Fixed destinations hidden at 780px: all eleven links are now always rendered and wrap, so nothing sits behind a scroll edge (and no horizontal overflow).'}
             </li>
             <li>
               {isJa
-                ? '780px の回帰テストを追加（「+7」表示・キーボード操作・全7リンクの展開を検証）。'
-                : 'Added a 780px regression test covering the “+7” label, keyboard operation, and all seven hidden destinations.'}
+                ? '780px の回帰テストを追加（全11リンクが表示され、横スクロールが出ないことを検証）。'
+                : 'Added a 780px regression test asserting all eleven links are visible with no horizontal overflow.'}
             </li>
             <li>
               {isJa
