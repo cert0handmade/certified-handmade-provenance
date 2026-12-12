@@ -489,11 +489,11 @@ export function Layout({
                 </li>
                 <li>
                   <Link
-                    to="/changelog"
-                    data-testid="footer-changelog-link"
+                    to="/devices"
+                    data-testid="footer-devices-link"
                     className="inline-flex min-h-[38px] items-center py-0.5 transition-colors hover:text-[var(--ga-text)]"
                   >
-                    {locale === 'ja' ? '更新履歴ページ' : 'Changelog Page'}
+                    {locale === 'ja' ? 'デバイス同期' : 'Devices'}
                   </Link>
                 </li>
                 <li className="col-span-2 sm:col-span-1">
@@ -601,7 +601,9 @@ export function Layout({
             data-testid="footer-legal-row"
             className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t ga-border pt-3"
           >
-            <p className="font-medium ga-text-secondary">{t.footer.copyright}</p>
+            <p className="font-medium ga-text-secondary" data-testid="footer-version-text">
+              {t.footer.copyright} · v1.6.6
+            </p>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="text-[10px]">{t.footer.localFirst}</span>
               <ThemeToggle compact />
@@ -662,9 +664,18 @@ export function Layout({
             className="relative z-10 w-full max-w-lg max-h-[82vh] overflow-y-auto rounded-2xl border border-sky-400/35 bg-gradient-to-b from-[#071c38]/95 to-[#041328]/98 text-sky-50 shadow-[0_24px_80px_rgba(3,18,42,0.75)] p-5 sm:p-6 space-y-4 focus:outline-none"
           >
             <div className="flex items-center justify-between gap-3">
-              <h2 id="changelog-modal-title" className="text-base font-bold text-white">
-                {t.a11y.changelogLabel}
-              </h2>
+              <div className="flex items-center gap-3">
+                <h2 id="changelog-modal-title" className="text-base font-bold text-white">
+                  {t.a11y.changelogLabel}
+                </h2>
+                <Link
+                  to="/changelog"
+                  onClick={() => setChangelogOpen(false)}
+                  className="text-xs text-sky-300 underline underline-offset-4 hover:text-white"
+                >
+                  {locale === 'ja' ? '専用ページで開く' : 'Open /changelog'}
+                </Link>
+              </div>
               <button
                 type="button"
                 onClick={() => setChangelogOpen(false)}

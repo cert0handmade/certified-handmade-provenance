@@ -7,7 +7,7 @@ export const EN: GoogleComplianceTranslations = {
       'Certified Handmade is a free, MIT open-source toolkit that signs digital artwork locally in your browser using Ed25519 keys and SHA-256 pixel hashing, embedding a self-contained verification QR code into lossless PNGs—no login, no servers, and no artwork uploads.',
     drivePurposeTitle: 'Optional Google Drive App-Private Vault (drive.appdata)',
     drivePurposeBody:
-      'Signing and verification work 100% offline without any account. Only if you choose to connect Google Drive in Storage, Certified Handmade requests the minimal drive.appdata scope strictly to store client-side AES-256-GCM encrypted proofs, identities, device records, and opt-in encrypted backups inside your hidden appDataFolder—never touching visible Drive files or uploading artwork images.',
+      'Core signing and verification run 100% locally without any account. Only if you choose to connect Google Drive in Vault/Storage, Certified Handmade requests the minimal drive.appdata scope strictly to store client-side AES-256-GCM encrypted proofs, identities, device records, and opt-in encrypted backups inside your hidden appDataFolder—never touching visible Drive files or uploading artwork images.',
     privacyLinkLabel: 'Privacy Policy & Google Data Notice',
     storageLinkLabel: 'Storage & Sync',
     docsLinkLabel: 'Technical Docs',

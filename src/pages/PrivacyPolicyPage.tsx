@@ -53,6 +53,11 @@ export function PrivacyPolicyPage({
           <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>{t.privacyPolicy.lastUpdated}</span>
         </p>
+        <p className="text-[11px] ga-text-muted">
+          {isJa
+            ? '変更履歴 (2026-12-12): 送信されないもの／任意送信されるもの一覧を追加し、QR ローカル生成と任意通信の例外を明確化しました。'
+            : 'Change log (2026-12-12): Added unified "Never Sent vs. Optional Outbound Data" inventory and clarified local QR generation.'}
+        </p>
         <h1 className="text-2xl sm:text-3xl font-semibold ga-text break-words">{t.privacyPolicy.title}</h1>
         <p className="text-sm sm:text-base ga-text-secondary leading-relaxed max-w-3xl break-words">
           {t.privacyPolicy.subtitle}

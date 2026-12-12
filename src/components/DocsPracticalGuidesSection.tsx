@@ -7,7 +7,29 @@ export function DocsPracticalGuidesSection() {
   const isJa = locale === 'ja';
 
   return (
-    <div className="space-y-6" data-testid="docs-practical-guides">
+    <div className="space-y-6" data-testid="docs-practical-guides" id="docs-top">
+      {/* v3 #16: Compact Table of Contents */}
+      <nav
+        aria-label={isJa ? 'ドキュメント目次' : 'Documentation Table of Contents'}
+        className="ga-card rounded-2xl p-4 flex flex-wrap items-center gap-2 text-xs"
+      >
+        <span className="font-semibold ga-text mr-1">{isJa ? '目次:' : 'Contents:'}</span>
+        <a href="#can-cannot" className="rounded-lg border ga-border ga-surface-subtle px-2.5 py-1 ga-text-secondary hover:ga-text">
+          {isJa ? 'できること／できないこと' : 'Can / Cannot'}
+        </a>
+        <a href="#c2pa-comparison" className="rounded-lg border ga-border ga-surface-subtle px-2.5 py-1 ga-text-secondary hover:ga-text">
+          {isJa ? 'C2PA 比較・併用' : 'C2PA Comparison'}
+        </a>
+        <a href="#sns-recompression-guide" className="rounded-lg border ga-border ga-surface-subtle px-2.5 py-1 ga-text-secondary hover:ga-text">
+          {isJa ? 'SNS・QR 配置ガイド' : 'SNS & QR Guide'}
+        </a>
+        <a href="#docs-glossary" className="rounded-lg border ga-border ga-surface-subtle px-2.5 py-1 ga-text-secondary hover:ga-text">
+          {isJa ? '用語集' : 'Glossary'}
+        </a>
+        <a href="#self-hosting" className="rounded-lg border ga-border ga-surface-subtle px-2.5 py-1 ga-text-secondary hover:ga-text">
+          {isJa ? '自己ホスト' : 'Self-Hosting'}
+        </a>
+      </nav>
       {/* P0-1: 3-line Can / Cannot fixed summary */}
       <section className="ga-card rounded-2xl p-5 space-y-3" id="can-cannot">
         <h2 className="text-base sm:text-lg font-semibold ga-text">
@@ -170,6 +192,36 @@ export function DocsPracticalGuidesSection() {
             {isJa ? '運営者情報・未監査ステータス・資金透明性を見る →' : 'View Operator Info, Audit Status & Transparency →'}
           </Link>
         </div>
+      </section>
+
+      {/* v3 #16: Concise Glossary */}
+      <section className="ga-card rounded-2xl p-5 space-y-3" id="docs-glossary">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-base sm:text-lg font-semibold ga-text">
+            {isJa ? '用語集（Glossary）' : 'Glossary'}
+          </h2>
+          <a href="#docs-top" className="text-xs ga-text-accent underline underline-offset-4">
+            {isJa ? '↑ トップへ戻る' : '↑ Back to top'}
+          </a>
+        </div>
+        <dl className="grid gap-2.5 sm:grid-cols-2 text-xs ga-text-secondary">
+          <div className="rounded-xl border ga-border ga-surface-subtle p-3">
+            <dt className="font-semibold ga-text">Ed25519</dt>
+            <dd>{isJa ? '署名作成と検証に使う公開鍵暗号方式。秘密鍵で署名し、公開鍵で誰でも検証できます。' : 'Public-key signature algorithm used to sign and verify proofs.'}</dd>
+          </div>
+          <div className="rounded-xl border ga-border ga-surface-subtle p-3">
+            <dt className="font-semibold ga-text">SHA-256</dt>
+            <dd>{isJa ? '画像のピクセルから計算する一意の指紋（ハッシュ）。1 ピクセルでも変わると一致しなくなります。' : 'Cryptographic hash of image pixels; any 1-pixel edit breaks the match.'}</dd>
+          </div>
+          <div className="rounded-xl border ga-border ga-surface-subtle p-3">
+            <dt className="font-semibold ga-text">C2PA / Content Credentials</dt>
+            <dd>{isJa ? 'Adobe 等が推進するコンテンツ来歴の業界標準。本ツールとの併用を推奨しています。' : 'Industry standard for content provenance; recommended alongside Certified Handmade.'}</dd>
+          </div>
+          <div className="rounded-xl border ga-border ga-surface-subtle p-3">
+            <dt className="font-semibold ga-text">TSA（RFC 3161）</dt>
+            <dd>{isJa ? '第三者機関による時刻証明。未適用の署名は「ローカル時刻（自己申告）」として区別されます。' : 'Third-party timestamp authority; signatures without TSA are marked as self-declared local clock.'}</dd>
+          </div>
+        </dl>
       </section>
     </div>
   );

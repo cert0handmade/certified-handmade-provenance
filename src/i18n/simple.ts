@@ -361,7 +361,7 @@ const enSimple: SimpleTranslations = {
     styleOuterDesc: 'Adds a clean frame outside your art with 0% pixel change.',
     styleInsideTitle: 'In-Image QR (For Social Media)',
     styleInsideDesc: 'Blends a soft translucent seal inside the corner.',
-    localTrustNote: '100% offline in your browser — your art stays on your device.',
+    localTrustNote: '100% local processing in your browser — artwork & private keys stay on your device.',
     step3Cta: 'Sign My Drawing',
     stampingBusy: 'Stamping your seal…',
     celebrationTitle: 'Your signed artwork is ready!',
@@ -543,7 +543,7 @@ const enSimple: SimpleTranslations = {
   },
   firstRun: {
     badge: '30-second tour',
-    title: 'Turn your drawing into something only you can prove.',
+    title: 'Attach a tamper-evident signature that anyone can verify against your public key.',
     subtitle:
       'Certified Handmade signs the artwork inside this browser. Fans and clients can check it offline — no account, no upload, no server.',
     boundaryNote:

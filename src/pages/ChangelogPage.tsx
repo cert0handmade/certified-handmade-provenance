@@ -29,11 +29,32 @@ export function ChangelogPage() {
       <div className="space-y-4">
         <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-semibold ga-text">v1.6.5 — 2026-12-12</h2>
+            <h2 className="text-base font-semibold ga-text">v1.6.6 — 2026-12-12</h2>
             <span className="rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-0.5 text-[11px] font-mono ga-text-accent">
               Current
             </span>
           </div>
+          <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
+            <li>
+              {isJa
+                ? '「100% offline」「only you can prove」等の残存表現を「100% ローカル処理」「公開鍵による改ざん検出」へ統一。'
+                : 'Unified remaining "100% offline" and "only you can prove" copy to "100% local processing" and tamper-evident public-key wording.'}
+            </li>
+            <li>
+              {isJa
+                ? 'フッターの Changelog 重複を解消し、バージョン表記（v1.6.6）と /devices リンクを追加。/storage を /vault へ統合リダイレクト。'
+                : 'Deduplicated footer Changelog links, added v1.6.6 version display and /devices link, and consolidated /storage → /vault.'}
+            </li>
+            <li>
+              {isJa
+                ? '/docs に目次・用語集・トップへ戻るリンクを追加し、/terms に準拠法・利用年齢、/privacypolicy に変更履歴を追加。README.md とバージョンを同期。'
+                : 'Added Docs TOC & Glossary, Terms governing law & age requirement, Privacy Policy change log, and synced README.md to v1.6.6.'}
+            </li>
+          </ul>
+        </section>
+
+        <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
+          <h2 className="text-base font-semibold ga-text">v1.6.5 — 2026-12-12</h2>
           <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
             <li>
               {isJa

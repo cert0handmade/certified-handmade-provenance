@@ -78,7 +78,7 @@ export const EN: NextGenTranslations = {
     pageSubtitle: 'Your browser IndexedDB is always the local source of truth. Optional external sync stores client-side AES-256-GCM encrypted records only.',
     sectionBadge: 'Zero-Backend · Client-Side Encrypted',
     localTitle: '1. Local Browser Vault (IndexedDB)',
-    localDesc: 'Always active and works 100% offline. Stores compact proofs, author profiles, policy presets, and settings locally without any account.',
+    localDesc: 'Always active and runs 100% locally. Stores compact proofs, author profiles, policy presets, and settings on this device without any account.',
     portableTitle: '2. Portable Encrypted File (.chmvault.json)',
     portableDesc: 'Export or restore an AES-256-GCM encrypted vault file to USB, NAS, Syncthing, or any OS without cloud accounts.',
     portablePassPlaceholder: 'Vault file passphrase (8+ characters)',

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.6] - 2026-12-12
+
+### Changed
+- **Copy & terminology precision**: replaced remaining "100% offline" and "only you can prove" copy with "100% local processing" and key-holder-scoped tamper-evident wording.
+- **Navigation & information architecture**: deduplicated footer Changelog links (keeping modal trigger + in-modal link to `/changelog`), added `/devices` to footer navigation, displayed `v1.6.6` in the footer, and consolidated `/storage` → `/vault` via redirect.
+- **Documentation & legal completeness**: added a Table of Contents, Glossary, and Back-to-top anchor to `/docs`, added Governing Law & Age Requirement to `/terms`, added a change log note to `/privacypolicy`, and synced `README.md` / `package.json` / `CHANGELOG.md` / `/changelog` to `v1.6.6`.
+
 ## [1.6.5] - 2026-12-12
 
 ### Added

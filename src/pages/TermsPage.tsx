@@ -115,6 +115,17 @@ export function TermsPage() {
             <ExternalLink className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
           </a>
         </section>
+
+        <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2.5">
+          <h2 className="text-base sm:text-lg font-semibold ga-text">
+            {isJa ? '6. 利用年齢・準拠法' : '6. Age Requirement & Governing Law'}
+          </h2>
+          <p className="text-xs sm:text-sm ga-text-secondary leading-relaxed">
+            {isJa
+              ? '未成年者が本ツールを利用する場合は、保護者の同意を得た上でご利用ください。本規約の解釈および適用は、日本法に準拠します。'
+              : 'Minors should use this tool with the consent of a parent or legal guardian. These Terms are governed by and construed in accordance with the laws of Japan.'}
+          </p>
+        </section>
       </div>
 
       <div className="flex flex-wrap gap-3 text-xs sm:text-sm">
