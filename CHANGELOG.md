@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-12
+
+### Added
+- **Failure example on `/verify`.** New “See a tampered example” button generates the demo artwork with a few pixels changed *inside the hashed artwork region* (the burned QR margin is left intact, so the proof is still recoverable) and runs the real verifier against it. Visitors can now compare a passing and a failing result instead of only reading about one.
+- **`.af` (Affinity) glossary entry** in `/docs`, so the project-file formats accepted before signing are explained where the format list appears.
+
+### Fixed
+- A modified image no longer displays as “Lv1 — self-declared”. Integrity mismatch is now its own state, **“Modified After Signing (No Proof Level)”**, because a changed image is not a weaker proof but an invalid one.
+
 ## [1.10.0] - 2026-12-12
 
 ### Added

@@ -64,7 +64,10 @@ import { VerificationThreeStageCard } from '../components/VerificationThreeStage
 import { TsaTokenPanel } from '../components/TsaTokenPanel';
 import { base64UrlEncode, bytesToHex } from '../core/crypto/sha256';
 import { getStoredDiscordBinding } from '../core/discord/identityLink';
-import { getSampleSignedArtworkFile } from '../core/demo/sampleArtwork';
+import {
+  getSampleSignedArtworkFile,
+  getTamperedSampleArtworkFile,
+} from '../core/demo/sampleArtwork';
 import { comparePerceptualHashes } from '../core/image/perceptualHash';
 import type { PerceptualComparisonResult } from '../core/image/perceptualHash';
 import { readImageBytes, type CanonicalRaster } from '../core/image/pngCodec';
@@ -609,6 +612,15 @@ export function VerifyCertificatePage() {
       await handleSignedImageUpload(sampleFile);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to load sample artwork');
+    }
+  }, [handleSignedImageUpload, locale]);
+
+  const handleLoadTamperedSample = useCallback(async () => {
+    try {
+      const tampered = await getTamperedSampleArtworkFile(locale === 'ja' ? 'ja' : 'en');
+      await handleSignedImageUpload(tampered);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to load tampered sample');
     }
   }, [handleSignedImageUpload, locale]);
 
@@ -1388,6 +1400,19 @@ export function VerifyCertificatePage() {
             >
               <Sparkles className="h-4 w-4 shrink-0 ga-text-accent" aria-hidden="true" />
               <span>{t.simple.verify.sampleTryBtn}</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={verifyingProof}
+              onClick={() => void handleLoadTamperedSample()}
+              data-testid="verify-tampered-sample-btn"
+              className="chm-spring-btn ga-btn-secondary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium disabled:opacity-50 min-h-[44px] cursor-pointer"
+            >
+              <ShieldAlert className="h-4 w-4 shrink-0 ga-text-accent" aria-hidden="true" />
+              <span>
+                {locale === 'ja' ? '改ざん例を見る' : 'See a tampered example'}
+              </span>
             </button>
 
             <span className="text-xs ga-text-muted">{t.verifyMobile.pasteHint}</span>

@@ -29,10 +29,33 @@ export function ChangelogPage() {
       <div className="space-y-4">
         <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-semibold ga-text">v1.10.0 — 2026-12-12</h2>
+            <h2 className="text-base font-semibold ga-text">v1.11.0 — 2026-12-12</h2>
             <span className="rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-0.5 text-[11px] font-mono ga-text-accent">
               Current
             </span>
+          </div>
+          <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
+            <li>
+              {isJa
+                ? '/verify に「改ざん例を見る」を追加。署名済みサンプルの作品領域だけを数ピクセル変更し、実際の検証器で「署名後に変更あり」となる様子を確認できます。'
+                : 'Added “See a tampered example” on /verify: a few pixels inside the artwork region are changed so the real verifier reports “modified after signing”.'}
+            </li>
+            <li>
+              {isJa
+                ? '改ざんされた画像が「Lv1 自己申告」と表示されないよう修正し、「署名後に変更あり（証明レベル対象外）」という独立状態にしました。'
+                : 'A modified image no longer reads as “Lv1 self-declared”; it now has its own state, “Modified After Signing (No Proof Level)”.'}
+            </li>
+            <li>
+              {isJa
+                ? '/docs の用語集に .af（Affinity の作業ファイル）を追加。署名前のローカル構造検証に使う形式だと分かります。'
+                : 'Added .af (Affinity project file) to the /docs glossary, explaining the pre-signing structure check.'}
+            </li>
+          </ul>
+        </section>
+
+        <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold ga-text">v1.10.0 — 2026-12-12</h2>
           </div>
           <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
             <li>

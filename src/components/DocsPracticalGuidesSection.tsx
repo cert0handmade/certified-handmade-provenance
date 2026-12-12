@@ -363,6 +363,14 @@ export function DocsPracticalGuidesSection() {
             <dd>{isJa ? 'Adobe 等が推進するコンテンツ来歴の業界標準。本ツールとの併用を推奨しています。' : 'Industry standard for content provenance; recommended alongside Certified Handmade.'}</dd>
           </div>
           <div className="rounded-xl border ga-border ga-surface-subtle p-3">
+            <dt className="font-semibold ga-text">.af（Affinity）</dt>
+            <dd>
+              {isJa
+                ? 'Affinity Designer / Photo のネイティブ作業ファイル。署名前にレイヤー構造をローカル検証するために使います（本体は保存・送信しません）。'
+                : 'Affinity Designer / Photo native project file. Used for local layer-structure verification before signing (never saved or uploaded).'}
+            </dd>
+          </div>
+          <div className="rounded-xl border ga-border ga-surface-subtle p-3">
             <dt className="font-semibold ga-text">TSA（RFC 3161）</dt>
             <dd>{isJa ? '第三者機関による時刻証明。未適用の署名は「ローカル時刻（自己申告）」として区別されます。' : 'Third-party timestamp authority; signatures without TSA are marked as self-declared local clock.'}</dd>
           </div>

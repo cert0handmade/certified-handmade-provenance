@@ -6,6 +6,7 @@ import {
 } from '../crypto/ed25519';
 import { encryptKeyBackup } from '../crypto/keyBackup';
 import { base64UrlEncode } from '../crypto/sha256';
+import { decodePngToCanonicalRgba8, encodeCanonicalRgba8ToPng } from '../image/pngCodec';
 import type { CanonicalRaster } from '../image/pngCodec';
 import { createSignedArtworkPng } from '../manifest/signArtwork';
 import type { AuthorKeyRecord } from '../storage/keyStore';
@@ -165,4 +166,33 @@ export async function getSampleSignedArtworkFile(locale?: string): Promise<File>
 
   cachedSamplePromises.set(key, promise);
   return promise;
+}
+
+/**
+ * Same demo artwork with a single pixel changed *outside* the burned QR area.
+ *
+ * The QR still decodes (so the verifier can recover the proof), but the pixel
+ * hash no longer matches the signed manifest. This is the honest "tampered"
+ * case — it shows what a real failure looks like instead of only describing it.
+ */
+export async function getTamperedSampleArtworkFile(locale?: string): Promise<File> {
+  const signed = await getSampleSignedArtworkFile(locale);
+  const bytes = new Uint8Array(await signed.arrayBuffer());
+  const raster = decodePngToCanonicalRgba8(bytes);
+
+  // Tamper *inside the artwork region*, not the QR margin: the manifest digest
+  // covers the artwork rect only, so a border pixel would verify as intact.
+  const x = Math.min(30, raster.width - 1);
+  const y = Math.min(30, raster.height - 1);
+  const offset = (y * raster.width + x) * 4;
+  for (let channel = 0; channel < 3; channel += 1) {
+    const at = offset + channel;
+    const original = raster.data[at] ?? 0;
+    raster.data[at] = original > 127 ? original - 96 : original + 96;
+  }
+
+  const tampered = encodeCanonicalRgba8ToPng(raster);
+  const copy = new Uint8Array(tampered.byteLength);
+  copy.set(tampered);
+  return new File([copy.buffer], 'sample-artwork.tampered.png', { type: 'image/png' });
 }

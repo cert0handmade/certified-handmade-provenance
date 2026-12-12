@@ -47,9 +47,12 @@ export function VerificationThreeStageCard({
     Boolean(result.manifest?.evidenceHashes && result.manifest.evidenceHashes.length > 0);
 
   // Proof Strength Level (v2 Section 3.1): Lv1 / Lv2 / Lv3
+  // A modified image is not a weaker proof level — it is not a proof at all.
   const proofLevel: 0 | 1 | 2 | 3 = !sigValid
     ? 0
-    : hasThirdPartyTimestamp && hasProvenance
+    : integrityMismatch
+      ? 0
+      : hasThirdPartyTimestamp && hasProvenance
       ? 3
       : hasProvenance
         ? 2
@@ -73,7 +76,13 @@ export function VerificationThreeStageCard({
               className: 'border-amber-500/40 bg-amber-500/15 text-amber-800 dark:text-amber-300',
             }
           : {
-              label: isJa ? '検証不可（署名無効）' : 'Unverified (Invalid Signature)',
+              label: !sigValid
+                ? isJa
+                  ? '検証不可（署名が無効）'
+                  : 'Unverified (Invalid Signature)'
+                : isJa
+                  ? '署名後に変更あり（証明レベル対象外）'
+                  : 'Modified After Signing (No Proof Level)',
               className: 'border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-300',
             };
 
