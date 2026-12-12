@@ -35,6 +35,41 @@ jobs:
         uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: '1.22'
+          # tools/chm-verify has no external modules (no go.sum), so there is
+          # nothing to cache; disabling avoids the "Dependencies file is not
+          # found ... go.sum" warning on every run.
+          cache: false
+
+      # v10 release gate: a tag must not publish while CI for that commit is red.
+      # (v1.19.0 shipped on a red CI run; this makes that impossible.)
+      - name: Verify CI is green for this commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          sha="${GITHUB_SHA}"
+          echo "Checking CI conclusions for ${sha}"
+          summary=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${sha}/check-runs?per_page=100" \
+            --jq '[.check_runs[] | select(.name | test("^(CI|Typecheck|Lint|Unit|Production Build|Playwright E2E)"; "i")) | {name, status, conclusion}]')
+          echo "$summary"
+          bad=$(echo "$summary" | node -e '
+            let raw = "";
+            process.stdin.on("data", (d) => (raw += d));
+            process.stdin.on("end", () => {
+              const runs = JSON.parse(raw || "[]");
+              const failures = runs.filter((r) => r.conclusion && !["success", "skipped", "neutral"].includes(r.conclusion));
+              const pending = runs.filter((r) => r.status !== "completed");
+              if (pending.length) {
+                console.error("CI still running for this commit: " + pending.map((r) => r.name).join(", "));
+              }
+              if (failures.length) console.error("Red checks: " + failures.map((r) => `${r.name}=${r.conclusion}`).join(", "));
+              process.stdout.write(failures.length ? "fail" : pending.length ? "pending" : "ok");
+            });
+          ')
+          if [ "$bad" != "ok" ]; then
+            echo "::error::Refusing to publish: CI is not green for ${sha} (${bad}). Re-run CI, then re-tag."
+            exit 1
+          fi
 
       - name: Guard against standalone distribution
         run: |

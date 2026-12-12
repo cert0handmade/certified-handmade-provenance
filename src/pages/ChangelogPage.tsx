@@ -29,10 +29,33 @@ export function ChangelogPage() {
       <div className="space-y-4">
         <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-semibold ga-text">v1.19.1 — 2026-12-13</h2>
+            <h2 className="text-base font-semibold ga-text">v1.20.0 — 2026-12-13</h2>
             <span className="rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-0.5 text-[11px] font-mono ga-text-accent">
               Current
             </span>
+          </div>
+          <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
+            <li>
+              {isJa
+                ? '赤い CI ではリリースを出さないゲートを追加。タグ先コミットのチェック結果を確認し、失敗または実行中なら公開を中止します。'
+                : 'Added a release gate: publishing aborts when the tagged commit has any failed or still-running CI job.'}
+            </li>
+            <li>
+              {isJa
+                ? 'ヒーロー直下に限定文を1行追加（署名が示すのは「どの鍵で署名され、以後バイトが変わっていないか」であり、誰が描いたか・AI 不使用ではない）。'
+                : 'Added a one-line qualifier under the hero: a signature proves which key signed the file and that its bytes are unchanged — not who drew it or that AI was not used.'}
+            </li>
+            <li>
+              {isJa
+                ? '/changelog の最新ラベル重複を解消し、バージョン一致ゲートで一意性も検査。Go キャッシュ警告を解消し、actions/checkout を v7 に更新しました。'
+                : 'Removed the duplicate “latest” badge (the gate now asserts uniqueness), silenced the Go cache warning, and updated actions/checkout to v7.'}
+            </li>
+          </ul>
+        </section>
+
+        <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold ga-text">v1.19.1 — 2026-12-13</h2>
           </div>
           <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
             <li>
@@ -100,9 +123,6 @@ export function ChangelogPage() {
         <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-semibold ga-text">v1.18.0 — 2026-12-13</h2>
-            <span className="rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-0.5 text-[11px] font-mono ga-text-accent">
-              Current
-            </span>
           </div>
           <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
             <li>

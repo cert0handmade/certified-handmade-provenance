@@ -21,6 +21,7 @@ export interface SimpleTranslations {
   };
   home: {
     headline: string;
+    heroQualifier: string;
     subline: string;
     localOnlyBadge: string;
     localOnlyTipLabel: string;
@@ -327,6 +328,8 @@ const enSimple: SimpleTranslations = {
   },
   home: {
     headline: 'Tamper-evident signatures for your artwork. Keep handmade provenance verifiable.',
+    heroQualifier:
+      'A signature proves which key signed the file and that the bytes have not changed since — not who held the pen, and not that no AI was involved.',
     subline:
       'Not an AI detector, anti-repost DRM, or legal copyright proof. Verifies that a signed file has not been altered and confirms the signing key holder.',
     localOnlyBadge: '100% Local on Your Device',
@@ -675,6 +678,8 @@ const jaSimple: SimpleTranslations = {
   },
   home: {
     headline: 'あなたの作品に、改ざん検出できる署名を。手描きの来歴を、検証できる形で残す。',
+    heroQualifier:
+      '署名が示すのは「どの鍵で署名され、以後バイトが変わっていないか」です。誰が描いたか、AI を使っていないかは示しません。',
     subline:
       'このツールは描いた工程そのものを証明するものではなく、AI判定・転載防止DRM・著作権の法的証明ではありません。署名したファイルが改ざんされていないことと、署名鍵の持ち主を確認できます。',
     localOnlyBadge: '完全にあなたの端末内だけで動きます',

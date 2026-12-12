@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.20.0] - 2026-12-13
+
+### Added
+- **Release gate: no publishing on red CI.** `release-source.yml` now queries the check-runs for the tagged commit and aborts when any CI job failed or is still running. This is the v10 finding (v1.19.0 shipped while #180 was red) turned into a hard stop.
+- **Hero qualifier line** under the homepage headline: a signature proves *which key* signed the file and that its bytes are unchanged since — not who held the pen and not that no AI was involved.
+- **`/verify` Lv2 now names its evidence**: “a signed `.chmevidence` record (artwork hash, provenance, time) or working-file metadata”, so Lv1 and Lv2 are distinguishable at a glance.
+
+### Fixed
+- **Duplicate “Current” badge** on `/changelog` (v1.18.0 kept one). `npm run check:version` now also asserts exactly one badge, and CI fails on a mismatch.
+- **Go cache warning** (“Dependencies file is not found … go.sum”): `tools/chm-verify` has no external modules, so `setup-go` caching is disabled instead of pointing at a file that does not exist.
+- **Dependabot PR #41 merged** (`actions/checkout` 4 → 7), which also clears the Node.js 20 deprecation annotation for that action.
+
+### Recorded
+- CI postmortem issue [#45](https://github.com/cert0handmade/certified-handmade-provenance/issues/45) lists, with log evidence, why #180 and #183 were red (duplicated nav `data-testid`s; `window.matchMedia` during render plus removed links that mobile flows click) and why #181/#182 were red (stale base branch, not the action upgrades).
+
 ## [1.19.1] - 2026-12-13
 
 ### Fixed

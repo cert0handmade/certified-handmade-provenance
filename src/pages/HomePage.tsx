@@ -91,6 +91,12 @@ export function HomePage() {
             <p data-testid="home-tagline" className="text-base sm:text-lg font-medium ga-text-accent break-words">
               {t.simple.home.headline}
             </p>
+            <p
+              data-testid="home-hero-qualifier"
+              className="text-xs sm:text-sm font-medium ga-text break-words"
+            >
+              {t.simple.home.heroQualifier}
+            </p>
             <p data-testid="home-subtitle" className="text-xs sm:text-sm ga-text-secondary break-words">
               {t.simple.home.subline}
             </p>

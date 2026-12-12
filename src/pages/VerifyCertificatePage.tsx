@@ -1710,8 +1710,8 @@ export function VerifyCertificatePage() {
         <li>
           <strong className="ga-text">Lv2</strong>{' '}
           {locale === 'ja'
-            ? '来歴付き — 作業ファイルや制作証拠のメタデータが紐付いています（時刻は自己申告）。'
-            : 'with provenance — working-file or process metadata is attached (time still self-declared).'}
+            ? '来歴付き — 署名に加えて公開証拠（.chmevidence: 作品ハッシュ・来歴・時刻）や作業ファイルのメタデータが紐付いています。時刻は自己申告です。'
+            : 'with provenance — a signed .chmevidence record (artwork hash, provenance, time) or working-file metadata is attached. The time is still self-declared.'}
         </li>
         <li>
           <strong className="ga-text">Lv3</strong>{' '}

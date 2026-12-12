@@ -44,6 +44,16 @@ for (const [label, value] of checks) {
   process.stdout.write(`${ok ? 'OK  ' : 'FAIL'} ${label.padEnd(24)} ${value ?? '(not found)'}\n`);
 }
 
+// Exactly one "Current" badge: the v10 review found two entries claiming it.
+// Count badge spans only (the label immediately before </span>); prose may
+// legitimately mention the word.
+const currentBadges = (changelogPage.match(/Current\s*<\/span>/g) ?? []).length;
+const badgeOk = currentBadges === 1;
+if (!badgeOk) failed = true;
+process.stdout.write(
+  `${badgeOk ? 'OK  ' : 'FAIL'} ${'/changelog "Current" count'.padEnd(24)} ${currentBadges}\n`,
+);
+
 if (failed) {
   process.stderr.write(
     `\nVersion mismatch: package.json is ${version}. Update the footer, /changelog, and CHANGELOG.md in the same commit.\n`,
