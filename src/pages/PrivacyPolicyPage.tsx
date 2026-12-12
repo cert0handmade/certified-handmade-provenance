@@ -118,6 +118,11 @@ export function PrivacyPolicyPage({
               </li>
               <li>
                 {isJa
+                  ? 'Nostr への公開（任意）: 「Nostr に公開」を押した場合のみ、作品の SHA-256・TSA 時刻・トークンの SHA-256・発行元ホストを公開リレーへ送信します（原画・秘密鍵・トークン本体は送信しません。署名は NIP-07 拡張が行い、当方に秘密鍵は渡りません）'
+                  : 'Nostr publication (optional): only when you press “Publish to Nostr”, the artwork SHA-256, TSA time, token SHA-256, and issuer host are sent to public relays (no artwork, keys, or token bytes; signing happens in your NIP-07 extension)'}
+              </li>
+              <li>
+                {isJa
                   ? '第三者タイムスタンプ（任意）: 「TSA を取得」を押した場合のみ、作品の SHA-256 ハッシュだけを、同一オリジンの /api/tsa（当方の Cloudflare Pages Function。本文は記録しません）を経由して無料 TSA（Sectigo、失敗時は Open TSA）へ送信します。関数が未配置の環境では rfc3161.ai.moda を直接利用します。原画・秘密鍵・ファイル名は送信しません（送信先にはハッシュと接続元 IP が見えます）'
                   : 'Third-party timestamp (optional): only when you press “Get TSA stamp”, the artwork SHA-256 alone is sent through our same-origin /api/tsa (a Cloudflare Pages Function that never logs the body) to a free TSA (Sectigo, falling back to Open TSA). Where the function is not deployed, rfc3161.ai.moda is used directly. No artwork, keys, or file names are sent (the endpoint sees your hash and IP)'}
               </li>

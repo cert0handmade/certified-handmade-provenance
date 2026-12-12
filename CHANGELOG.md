@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-12
+
+### Added
+- **Nostr publication layer for Lv3 proofs (optional, free, no server).** A verified TSA token can now be published as a NIP-78 (`kind: 30078`) record:
+  - `src/core/tsa/attestation.ts` builds a compact attestation (`hash`, `tokenSha256`, `genTime`, `policyOid`, `tsaHost`) with addressable tags so anyone can query `#d = chm-tsa:<hash>` and compare it against the SHA-256 of their own `.tsr`.
+  - `src/core/tsa/nostrPublish.ts` signs through a **NIP-07** extension (Alby / nos2x) and publishes to free public relays (`relay.damus.io`, `nos.lol`). Private keys never reach this app; without an extension the UI offers the attestation JSON for external signing.
+  - `/verify` gets “Publish to Nostr” plus “Save attestation JSON” once a token verifies.
+
+### Privacy
+- Publishing sends only the artwork hash, TSA time, token digest, and issuer host — never the artwork, keys, or token bytes. Disclosed in the privacy policy alongside the TSA path.
+
 ## [1.9.0] - 2026-12-12
 
 ### Added

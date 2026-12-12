@@ -234,6 +234,22 @@ export function DocsPracticalGuidesSection() {
           </ul>
         </div>
 
+        <div className="rounded-xl border ga-border ga-surface-subtle p-3.5 space-y-1.5 text-xs">
+          <p className="font-semibold ga-text">
+            {isJa ? 'Nostr への公開（任意・無料）' : 'Publishing to Nostr (optional, free)'}
+          </p>
+          <p className="ga-text-secondary leading-relaxed">
+            {isJa
+              ? 'Lv3 の証明は、NIP-78（kind 30078）の記録として公開リレーへ出せます。公開するのは「作品ハッシュ・TSA 時刻・トークンの SHA-256・発行元ホスト」だけで、トークン本体や原画は含みません。署名は NIP-07 拡張（Alby / nos2x 等）が行うため、当方に秘密鍵は渡りません。'
+              : 'An Lv3 proof can be published as a NIP-78 (kind 30078) record. Only the artwork hash, TSA time, the token SHA-256, and the issuer host are published — never the token itself or the artwork. Signing is done by a NIP-07 extension (Alby / nos2x); we never receive the key.'}
+          </p>
+          <p className="ga-text-muted leading-relaxed">
+            {isJa
+              ? '第三者は `#d = chm-tsa:<hash>` で検索し、手元の .tsr の SHA-256 と照合できます。拡張がない場合は公開用 JSON を保存し、任意のクライアントで署名・投稿できます。'
+              : 'A third party can query `#d = chm-tsa:<hash>` and compare it against the SHA-256 of their .tsr. Without an extension, save the attestation JSON and sign it in any Nostr client.'}
+          </p>
+        </div>
+
         <div className="flex flex-wrap gap-3 text-xs">
           <Link to="/about" className="ga-text-accent underline underline-offset-4">
             {isJa ? '運営者情報・未監査ステータス・資金透明性を見る →' : 'View Operator Info, Audit Status & Transparency →'}

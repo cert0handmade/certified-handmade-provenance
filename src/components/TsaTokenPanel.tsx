@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BadgeCheck, Clock, FileWarning, Globe, Loader2, Upload, Zap } from 'lucide-react';
+import { BadgeCheck, Clock, FileWarning, Globe, Loader2, Radio, Upload, Zap } from 'lucide-react';
 import { verifyTsaToken } from '../core/tsa/rfc3161';
 import { requestTimestamp } from '../core/tsa/requestTimestamp';
 import { hexToBytes } from '../core/crypto/sha256';
+import { buildTsaAttestation, buildTsaAttestationTags } from '../core/tsa/attestation';
+import { publishTsaAttestation } from '../core/tsa/nostrPublish';
 import { useI18n } from '../i18n/context';
 
 interface TsaTokenPanelProps {
@@ -26,7 +28,15 @@ export function TsaTokenPanel({ artworkSha256Hex, onVerifiedChange }: TsaTokenPa
   const [readError, setReadError] = useState<string | null>(null);
   const [fetching, setFetching] = useState(false);
   const [fetchedFrom, setFetchedFrom] = useState<string | null>(null);
+  const [endpointUrl, setEndpointUrl] = useState<string | null>(null);
   const [fetchError, setFetchError] = useState<string | null>(null);
+  const [publishing, setPublishing] = useState(false);
+  const [publishState, setPublishState] = useState<
+    | { kind: 'ok'; eventId: string; relays: string[] }
+    | { kind: 'needs-signer'; json: string }
+    | { kind: 'error'; message: string }
+    | null
+  >(null);
 
   const verification = useMemo(() => {
     if (!token || !artworkSha256Hex) return null;
@@ -80,10 +90,92 @@ export function TsaTokenPanel({ artworkSha256Hex, onVerifiedChange }: TsaTokenPa
         bytes: result.tokenBytes,
       });
       setFetchedFrom(new URL(result.endpoint).host);
+      setEndpointUrl(result.endpoint);
     } catch (error) {
       setFetchError((error as Error).message);
     } finally {
       setFetching(false);
+    }
+  };
+
+  const handlePublish = async () => {
+    if (!token || !endpointUrl || !artworkSha256Hex || publishing) return;
+    setPublishing(true);
+    setPublishState(null);
+    try {
+      const attestation = buildTsaAttestation({
+        artworkSha256Hex: artworkSha256Hex,
+        tokenBytes: token.bytes,
+        info: verification?.info ?? {
+          status: 'granted',
+          statusCode: 0,
+          genTime: null,
+          messageImprintHex: null,
+          imprintAlgorithmOid: null,
+          policyOid: null,
+          nonceMatches: null,
+          signatureVerified: false,
+          hasToken: false,
+        },
+        endpoint: endpointUrl,
+      });
+      const result = await publishTsaAttestation({
+        tags: buildTsaAttestationTags(attestation),
+        content: JSON.stringify(attestation),
+      });
+
+      if (result.needsSigner) {
+        setPublishState({
+          kind: 'needs-signer',
+          json: JSON.stringify(
+            { kind: 30078, tags: buildTsaAttestationTags(attestation), content: JSON.stringify(attestation) },
+            null,
+            2,
+          ),
+        });
+      } else if (result.ok && result.eventId) {
+        setPublishState({ kind: 'ok', eventId: result.eventId, relays: result.acceptedBy });
+      } else {
+        setPublishState({
+          kind: 'error',
+          message: result.failures.map((f) => `${f.relay}: ${f.error}`).join(' / ') || 'publish failed',
+        });
+      }
+    } catch (error) {
+      setPublishState({ kind: 'error', message: (error as Error).message });
+    } finally {
+      setPublishing(false);
+    }
+  };
+
+  const handleDownloadAttestation = () => {
+    if (!token || !endpointUrl || !artworkSha256Hex) return;
+    try {
+      const attestation = buildTsaAttestation({
+        artworkSha256Hex,
+        tokenBytes: token.bytes,
+        info: {
+          status: 'granted',
+          statusCode: 0,
+          genTime: verification?.info?.genTime ?? null,
+          messageImprintHex: verification?.info?.messageImprintHex ?? null,
+          imprintAlgorithmOid: verification?.info?.imprintAlgorithmOid ?? null,
+          policyOid: verification?.info?.policyOid ?? null,
+          nonceMatches: null,
+          signatureVerified: false,
+          hasToken: true,
+        },
+        endpoint: endpointUrl,
+      });
+      const blob = new Blob([JSON.stringify(attestation, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `chm-tsa-attestation-${attestation.hash.slice(0, 8)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      // Building failed (e.g. missing genTime); the UI already blocks this path.
     }
   };
 
@@ -251,6 +343,88 @@ export function TsaTokenPanel({ artworkSha256Hex, onVerifiedChange }: TsaTokenPa
               ? '※ ブラウザ内では CMS 署名チェーンまでは検証しません。完全な検証は openssl ts -verify で行えます（/docs 参照）。'
               : 'Note: the CMS certificate chain is not verified in-browser. Use openssl ts -verify for full verification (see /docs).'}
           </p>
+
+          {verified && (
+            <div className="space-y-2 pt-1.5 border-t ga-border">
+              <p className="leading-relaxed opacity-90">
+                {isJa
+                  ? 'Nostr に公開すると、この時刻の記録を第三者が取得・照合できます（鍵は拡張機能が署名。当方には秘密鍵が渡りません）。'
+                  : 'Publishing to Nostr lets third parties fetch and compare this record (your extension signs; we never see the key).'}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handlePublish()}
+                  disabled={publishing || !endpointUrl}
+                  data-testid="verify-tsa-publish-btn"
+                  className="ga-btn-primary inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold cursor-pointer min-h-[36px] disabled:opacity-50"
+                >
+                  {publishing ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Radio className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  <span>
+                    {publishing
+                      ? isJa
+                        ? '公開中…'
+                        : 'Publishing…'
+                      : isJa
+                        ? 'Nostr に公開'
+                        : 'Publish to Nostr'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDownloadAttestation}
+                  disabled={!endpointUrl}
+                  className="ga-btn-secondary inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium cursor-pointer min-h-[36px] disabled:opacity-50"
+                >
+                  {isJa ? '公開用 JSON を保存' : 'Save attestation JSON'}
+                </button>
+              </div>
+
+              {!endpointUrl && (
+                <p className="opacity-75">
+                  {isJa
+                    ? '※ 添付した .tsr は発行元が不明なため公開できません。「TSA を取得」で取得したトークンはそのまま公開できます。'
+                    : 'Attached .tsr files have no known issuer, so publishing is limited to tokens fetched with “Get TSA stamp”.'}
+                </p>
+              )}
+
+              {publishState?.kind === 'ok' && (
+                <p className="font-mono break-all">
+                  {isJa ? '公開済み: ' : 'Published: '}
+                  <a
+                    href={`https://njump.me/${publishState.eventId}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline"
+                  >
+                    {publishState.eventId}
+                  </a>
+                  {' · '}
+                  {publishState.relays.length}
+                  {isJa ? ' リレー' : ' relays'}
+                </p>
+              )}
+              {publishState?.kind === 'needs-signer' && (
+                <div className="space-y-1">
+                  <p>
+                    {isJa
+                      ? 'NIP-07 署名拡張（Alby / nos2x など）が見つかりません。下の JSON を拡張やクライアントで署名・投稿してください。'
+                      : 'No NIP-07 signer (Alby / nos2x) found. Sign and publish the JSON below with any Nostr client.'}
+                  </p>
+                  <pre className="max-h-40 overflow-auto rounded-lg border ga-border p-2 text-[10px] leading-relaxed">
+                    {publishState.json}
+                  </pre>
+                </div>
+              )}
+              {publishState?.kind === 'error' && (
+                <p className="break-words">{publishState.message}</p>
+              )}
+            </div>
+          )}
         </div>
       )}
     </section>

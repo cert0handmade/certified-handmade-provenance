@@ -29,10 +29,33 @@ export function ChangelogPage() {
       <div className="space-y-4">
         <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-semibold ga-text">v1.9.0 — 2026-12-12</h2>
+            <h2 className="text-base font-semibold ga-text">v1.10.0 — 2026-12-12</h2>
             <span className="rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-0.5 text-[11px] font-mono ga-text-accent">
               Current
             </span>
+          </div>
+          <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
+            <li>
+              {isJa
+                ? 'Lv3 の証明を NIP-78（kind 30078）として Nostr に公開できるように。`#d = chm-tsa:<hash>` で第三者が取得・照合できます。'
+                : 'Lv3 proofs can be published to Nostr as NIP-78 (kind 30078); third parties can fetch them via `#d = chm-tsa:<hash>`.'}
+            </li>
+            <li>
+              {isJa
+                ? '署名は NIP-07 拡張（Alby / nos2x）が実施。当方に秘密鍵は渡らず、拡張が無い場合は公開用 JSON を保存できます。'
+                : 'Signing is delegated to a NIP-07 extension (Alby / nos2x); no key reaches this app, and without one you can save the JSON for external signing.'}
+            </li>
+            <li>
+              {isJa
+                ? '公開されるのは作品ハッシュ・TSA 時刻・トークンの SHA-256・発行元ホストのみ（原画・鍵・トークン本体は含みません）。'
+                : 'Only the artwork hash, TSA time, token digest, and issuer host are published — not the artwork, keys, or token bytes.'}
+            </li>
+          </ul>
+        </section>
+
+        <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold ga-text">v1.9.0 — 2026-12-12</h2>
           </div>
           <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
             <li>
