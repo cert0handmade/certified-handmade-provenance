@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.15.1] - 2026-12-13
+
+### Fixed (CI)
+- The split `Playwright E2E` job had no `dist/` to serve, so `vite preview` never started and the job timed out. It now runs `npm run build` before the tests, which the old single-job workflow had done implicitly.
+- All five jobs are green on `main`.
+
 ## [1.15.0] - 2026-12-12
 
 ### Fixed (accuracy: copy now matches behaviour)
