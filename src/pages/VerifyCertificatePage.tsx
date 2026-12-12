@@ -1550,6 +1550,19 @@ export function VerifyCertificatePage() {
     </section>
   ) : null;
 
+  // Static proof-strength legend so visitors understand the Lv1–Lv3 scale
+  // before uploading anything (see /docs#proof-levels for the full table).
+  const proofLevelLegend = !result ? (
+    <p
+      data-testid="verify-proof-level-legend"
+      className="text-[11px] sm:text-xs ga-text-muted leading-relaxed"
+    >
+      {locale === 'ja'
+        ? '検証結果は証明の強さで表示されます: Lv1 署名のみ（自己申告）／ Lv2 来歴付き／ Lv3 第三者時刻付き。定義は /docs の「証明の強さ」を参照してください。'
+        : 'Results are graded by proof strength: Lv1 signature only (self-declared) / Lv2 with provenance / Lv3 third-party timestamped. See “Proof Strength Levels” in /docs.'}
+    </p>
+  ) : null;
+
   const verifyingSpinnerCard = workerProgress ? (
     <WorkerProgressBar
       percent={workerProgress.percent}
@@ -3129,6 +3142,7 @@ export function VerifyCertificatePage() {
 
       {prioritizeResultsTop ? (
         <>
+          {proofLevelLegend}
           {verifyingSpinnerCard}
           {resultsSection}
           {optionalExtensionSection}
@@ -3138,6 +3152,7 @@ export function VerifyCertificatePage() {
         </>
       ) : (
         <>
+          {proofLevelLegend}
           {verifyingSpinnerCard}
           {inputTabsSection}
           {optionalExtensionSection}
