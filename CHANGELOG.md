@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.10] - 2026-12-12
+
+### Fixed
+- **`/keys` desktop layout.** The v1.6.9 checklist wrapper constrained the whole Simple-mode onboarding to `max-w-2xl`, squeezing the 30-second-tour hero and cramming the preview panel. The hero now keeps its own `max-w-5xl` width and only the checklist is narrowed to the key-form column.
+- **Trusted-key form truncation on desktop.** The public key / label / note row used three equal columns, cutting placeholders mid-word at 1280–1920px. The public key input now spans the full row and the label/note pair sits beneath it.
+- **Dead space in the keypair cards.** The generate/restore grid now uses `items-start`, so the shorter card no longer stretches to the taller card's height.
+- **Duplicate `§8` in the privacy policy.** The optional Google OAuth / Drive `drive.appdata` disclosure was also numbered `8`; it is now `9` across all 13 locales, so section numbers run through without a duplicate.
+
 ## [1.6.9] - 2026-12-12
 
 ### Added

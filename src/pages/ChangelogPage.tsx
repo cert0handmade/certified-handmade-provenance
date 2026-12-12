@@ -29,11 +29,37 @@ export function ChangelogPage() {
       <div className="space-y-4">
         <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-semibold ga-text">v1.6.9 — 2026-12-12</h2>
+            <h2 className="text-base font-semibold ga-text">v1.6.10 — 2026-12-12</h2>
             <span className="rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-0.5 text-[11px] font-mono ga-text-accent">
               Current
             </span>
           </div>
+          <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
+            <li>
+              {isJa
+                ? '/keys の PC レイアウトを修正。チェックリストのラッパーがヒーロー全体を狭めていた問題を解消し、ヒーローは本来の幅、チェックリストは鍵フォームと同じ幅に揃えました。'
+                : 'Fixed the /keys desktop layout: the checklist wrapper no longer squeezes the onboarding hero, and the checklist aligns with the key-form column.'}
+            </li>
+            <li>
+              {isJa
+                ? '「信頼済み公開鍵」フォームの 3 列表記をやめ、公開鍵は全幅・ラベルとメモは 2 列に再配置して、プレースホルダーの文字切れを解消。'
+                : 'Reworked the trusted-key form so the public key spans the full row and the label/note pair sits below it, eliminating truncated placeholders.'}
+            </li>
+            <li>
+              {isJa
+                ? '鍵生成／復元カードの高さを揃える伸長をやめ、余白の間延びを解消。'
+                : 'Stopped the generate/restore cards from stretching to equal height, removing the dead space.'}
+            </li>
+            <li>
+              {isJa
+                ? 'プライバシーポリシーの §8 重複を修正。Google OAuth／Drive 開示を §9 に振り直し、全 13 言語で通し番号に統一。'
+                : 'Fixed the duplicated §8 in the privacy policy; the Google OAuth/Drive disclosure is now §9 across all 13 locales.'}
+            </li>
+          </ul>
+        </section>
+
+        <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
+          <h2 className="text-base font-semibold ga-text">v1.6.9 — 2026-12-12</h2>
           <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
             <li>
               {isJa

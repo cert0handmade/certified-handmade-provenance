@@ -85,10 +85,15 @@ import { downloadJsonFile } from '../features/keys/utils/downloadJsonFile';
 export function KeysPage() {
   const { isAdvanced } = useAppPreferences();
   if (!isAdvanced) {
+    // Keep SimpleKeysCard's own max-w-5xl hero width intact; only the
+    // checklist is narrowed to the key-form column so the width rhythm
+    // reads hero → form/checklist → done.
     return (
-      <div className="py-6 sm:py-10 space-y-6 max-w-2xl mx-auto">
+      <div className="py-6 sm:py-10">
         <SimpleKeysCard showContinueToDeck />
-        <KeyBackupChecklistCard />
+        <div className="mx-auto mt-5 w-full max-w-md sm:mt-6">
+          <KeyBackupChecklistCard />
+        </div>
       </div>
     );
   }
@@ -695,7 +700,7 @@ function AdvancedKeysPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 min-w-0">
+      <div className="grid grid-cols-1 items-start lg:grid-cols-2 gap-4 sm:gap-6 min-w-0">
         <section className="ga-card rounded-2xl p-4 sm:p-5 space-y-4 min-w-0">
           <h2 className="text-base sm:text-lg font-semibold ga-text flex items-center gap-2 min-w-0">
             <KeyRound className="h-5 w-5 text-[var(--ga-accent)] shrink-0" aria-hidden="true" />
@@ -1411,7 +1416,7 @@ function AdvancedKeysPage() {
           }}
           className="space-y-3 min-w-0"
         >
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 min-w-0">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 min-w-0">
             <input
               type="text"
               required
@@ -1419,7 +1424,7 @@ function AdvancedKeysPage() {
               onChange={(e) => setTrustPubInput(e.target.value)}
               placeholder={t.keys.addTrustedPubInput}
               data-testid="trusted-pub-input"
-              className="ga-input w-full min-w-0 rounded-xl px-3 py-2.5 text-sm min-h-[44px]"
+              className="ga-input w-full min-w-0 rounded-xl px-3 py-2.5 text-sm min-h-[44px] md:col-span-2"
             />
             <input
               type="text"

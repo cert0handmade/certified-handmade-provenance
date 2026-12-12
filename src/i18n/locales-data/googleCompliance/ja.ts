@@ -13,7 +13,7 @@ export const JA: GoogleComplianceTranslations = {
     docsLinkLabel: '技術ドキュメント',
   },
   privacyPolicyGoogle: {
-    sectionTitle: '8. 任意の Google OAuth 2.0・Google Drive API（drive.appdata）に関する開示',
+    sectionTitle: '9. 任意の Google OAuth 2.0・Google Drive API（drive.appdata）に関する開示',
     sectionBody:
       '• 完全任意・利用者操作による接続: Certified HandmadeはGoogleアカウントなしですべての基本機能を利用できます。/storage 画面で「Googleアカウントで接続」を明示的に押した場合に限り、Google Identity Services（accounts.google.com/gsi/client）を読み込み、最小権限スコープ https://www.googleapis.com/auth/drive.appdata のみを要求します。\n• アクセストークンのメモリ限定保持: 取得したOAuthアクセストークンはメモリ（RAM）内のみで保持され、localStorage・IndexedDB・URL・ログには一切保存しません。接続解除や権限取り消しを行ってもローカルの作品証明や署名鍵は削除されません。\n• アプリ専用隠しフォルダ（appDataFolder）のクライアント側暗号化データのみ保存: アクセス対象は利用者本人のGoogleドライブ内にある本アプリ専用の非表示領域（appDataFolder）内のAES-256-GCM暗号化ファイル（keyring.chmk、manifest.chme、同期済み公開ID・端末承認/失効・証明/設定スナップショット、任意で有効化した場合の暗号化済み復旧バックアップ等）に限られます。作品画像本体、PSD/KRA/CLIP等の制作ファイル、生の署名秘密鍵、平文の個人情報はGoogleドライブへ一切保存・送信しません。\n• Google API Services User Data Policy（Limited Use）準拠: Google APIから取得した情報の利用および他アプリへの移転は、Google API Services User Data Policy（Limited Use要件を含む）に厳格に準拠します。データは利用者自身の端末間暗号化同期のためだけに使用され、第三者への提供・販売、広告配信、AI/MLモデルの学習には一切使用しません。',
     tableRowName: 'Google OAuth アクセストークン（RAMのみ）',

@@ -13,7 +13,7 @@ export const ZH_CN: GoogleComplianceTranslations = {
     docsLinkLabel: '技术文档',
   },
   privacyPolicyGoogle: {
-    sectionTitle: '8. 可选 Google OAuth 2.0 与 Google Drive API (drive.appdata) 披露',
+    sectionTitle: '9. 可选 Google OAuth 2.0 与 Google Drive API (drive.appdata) 披露',
     sectionBody:
       '• 完全可选且由用户主动触发：无需 Google 账号即可使用所有核心功能。仅当您在 /storage 点击连接 Google 账号时，才会加载 Google Identity Services 并仅请求 https://www.googleapis.com/auth/drive.appdata 最小权限。\n• 仅内存保存令牌：OAuth 访问令牌仅保留在内存 (RAM) 中，绝不写入 localStorage、IndexedDB、URL 或日志。断开连接或撤销授权不会删除本地数据。\n• 仅访问隐藏 appDataFolder 加密数据：仅访问本应用专属隐藏空间 appDataFolder 中经客户端 AES-256-GCM 加密的文件，绝不上传作品原图、工程文件、未加密私钥或明文个人数据。\n• 遵循 Google API Services User Data Policy (Limited Use)：严格遵守限制使用要求，数据仅用于您个人的跨设备加密同步，绝不出售、共享或用于广告及 AI/ML 训练。',
     tableRowName: 'Google OAuth 访问令牌（仅内存）',
@@ -36,7 +36,7 @@ export const ZH_TW: GoogleComplianceTranslations = {
     docsLinkLabel: '技術文件',
   },
   privacyPolicyGoogle: {
-    sectionTitle: '8. 可選 Google OAuth 2.0 與 Google Drive API (drive.appdata) 揭露聲明',
+    sectionTitle: '9. 可選 Google OAuth 2.0 與 Google Drive API (drive.appdata) 揭露聲明',
     sectionBody:
       '• 完全可選且由使用者主動觸發：無需 Google 帳號即可使用全部核心功能。僅在 /storage 點擊連接時載入 Google Identity Services，並僅請求 https://www.googleapis.com/auth/drive.appdata 最小權限。\n• 權杖僅存於記憶體：OAuth 存取權杖僅存於 RAM 中，絕不寫入 localStorage、IndexedDB、URL 或紀錄。中斷連線或撤銷授權不會刪除本地資料。\n• 僅儲存於隱藏的 appDataFolder：僅存取專屬隱藏空間 appDataFolder 中的用戶端 AES-256-GCM 加密檔案，絕不上傳作品原圖、工程檔、未加密私鑰或明文個資。\n• 遵循 Google API Services User Data Policy (Limited Use)：嚴格符合有限使用規定，資料僅用於跨裝置加密同步，絕不販售、廣告利用或用於 AI/ML 訓練。',
     tableRowName: 'Google OAuth 存取權杖（僅 RAM）',
@@ -59,7 +59,7 @@ export const KO: GoogleComplianceTranslations = {
     docsLinkLabel: '기술 문서',
   },
   privacyPolicyGoogle: {
-    sectionTitle: '8. 선택적 Google OAuth 2.0 및 Google Drive API (drive.appdata) 공개',
+    sectionTitle: '9. 선택적 Google OAuth 2.0 및 Google Drive API (drive.appdata) 공개',
     sectionBody:
       '• 완전 선택형 사용자 주도 연결: Google 계정 없이도 모든 핵심 기능을 사용할 수 있습니다. /storage에서 Google 계정 연결을 누른 경우에만 Google Identity Services를 로드하고 https://www.googleapis.com/auth/drive.appdata 범위만 요청합니다.\n• RAM 전용 토큰 보관: OAuth 액세스 토큰은 휘발성 메모리(RAM)에만 유지되며 localStorage, IndexedDB, URL, 로그에 저장되지 않습니다.\n• 숨겨진 appDataFolder 암호화 보관함 전용: 앱 전용 숨김 공간(appDataFolder)의 클라이언트 측 AES-256-GCM 암호화 파일만 접근하며, 원본 작품, 작업 파일, 암호화되지 않은 개인키 및 평문 개인정보는 절대 업로드되지 않습니다.\n• Google API Services User Data Policy(Limited Use) 준수: 데이터는 기기 간 암호화 동기화 제공 목적으로만 사용되며 판매, 광고, 제3자 공유 또는 AI/ML 학습에 사용되지 않습니다.',
     tableRowName: 'Google OAuth 액세스 토큰 (RAM 전용)',
@@ -82,7 +82,7 @@ export const RU: GoogleComplianceTranslations = {
     docsLinkLabel: 'Документация',
   },
   privacyPolicyGoogle: {
-    sectionTitle: '8. Раскрытие сведений о Google OAuth 2.0 и Google Drive API (drive.appdata)',
+    sectionTitle: '9. Раскрытие сведений о Google OAuth 2.0 и Google Drive API (drive.appdata)',
     sectionBody:
       '• Полностью опционально: все основные функции работают без аккаунта Google. Только при нажатии кнопки подключения на /storage загружается Google Identity Services и запрашивается минимальная область https://www.googleapis.com/auth/drive.appdata.\n• Токены только в ОЗУ: токен доступа хранится исключительно в оперативной памяти (RAM) и никогда не записывается в localStorage, IndexedDB, URL или журналы.\n• Только скрытая область appDataFolder: доступ ограничен зашифрованными AES-256-GCM файлами приложения в скрытой области appDataFolder. Оригиналы работ и незашифрованные приватные ключи никогда не отправляются на Google Диск.\n• Соответствие Google API Services User Data Policy (Limited Use): данные используются только для синхронизации вашего личного зашифрованного хранилища и никогда не продаются, не передаются для рекламы и не используются для обучения ИИ.',
     tableRowName: 'Токен доступа Google OAuth (только RAM)',
@@ -105,7 +105,7 @@ export const UK: GoogleComplianceTranslations = {
     docsLinkLabel: 'Технічна документація',
   },
   privacyPolicyGoogle: {
-    sectionTitle: '8. Розкриття інформації про Google OAuth 2.0 та Google Drive API (drive.appdata)',
+    sectionTitle: '9. Розкриття інформації про Google OAuth 2.0 та Google Drive API (drive.appdata)',
     sectionBody:
       '• Повністю опціонально: усі основні функції працюють без облікового запису Google. Лише після натискання кнопки підключення на /storage завантажується Google Identity Services із запитом мінімальної області https://www.googleapis.com/auth/drive.appdata.\n• Токени лише в ОЗП: токен доступу зберігається тільки в оперативній пам’яті (RAM) і ніколи не записується в localStorage, IndexedDB, URL чи журнали.\n• Лише прихована область appDataFolder: доступ обмежений зашифрованими AES-256-GCM файлами в appDataFolder. Оригінали творів і незашифровані приватні ключі ніколи не завантажуються на Google Диск.\n• Відповідність Google API Services User Data Policy (Limited Use): дані використовуються виключно для вашої особистої зашифрованої синхронізації та ніколи не продаються, не використовуються для реклами чи навчання ШІ.',
     tableRowName: 'Токен доступу Google OAuth (лише RAM)',
@@ -128,7 +128,7 @@ export const ES: GoogleComplianceTranslations = {
     docsLinkLabel: 'Documentación',
   },
   privacyPolicyGoogle: {
-    sectionTitle: '8. Divulgación Opcional de Google OAuth 2.0 y Google Drive API (drive.appdata)',
+    sectionTitle: '9. Divulgación Opcional de Google OAuth 2.0 y Google Drive API (drive.appdata)',
     sectionBody:
       '• Totalmente opcional e iniciado por el usuario: todas las funciones principales operan sin cuenta de Google. Solo cuando pulsas Conectar en /storage se carga Google Identity Services con el alcance mínimo https://www.googleapis.com/auth/drive.appdata.\n• Tokens solo en RAM: el token OAuth permanece exclusivamente en memoria volátil y nunca se guarda en localStorage, IndexedDB, URL ni registros.\n• Solo datos cifrados en el espacio oculto appDataFolder: solo accede al espacio privado appDataFolder cifrado con AES-256-GCM. Nunca se suben obras originales ni claves privadas sin cifrar.\n• Cumplimiento de Google API Services User Data Policy (Limited Use): los datos se usan únicamente para ofrecer sincronización cifrada personal en tu propio Drive; nunca se venden ni se usan para publicidad o entrenamiento de IA.',
     tableRowName: 'Token de acceso Google OAuth (solo RAM)',
@@ -151,7 +151,7 @@ export const FR: GoogleComplianceTranslations = {
     docsLinkLabel: 'Documentation',
   },
   privacyPolicyGoogle: {
-    sectionTitle: '8. Divulgation Google OAuth 2.0 & Google Drive API (drive.appdata)',
+    sectionTitle: '9. Divulgation Google OAuth 2.0 & Google Drive API (drive.appdata)',
     sectionBody:
       '• Strictement optionnel : toutes les fonctions essentielles fonctionnent sans compte Google. Google Identity Services n’est chargé que lorsque vous cliquez sur Connecter dans /storage avec la portée minimale https://www.googleapis.com/auth/drive.appdata.\n• Jetons uniquement en RAM : le jeton d’accès reste en mémoire vive et n’est jamais écrit dans localStorage, IndexedDB, les URL ou les journaux.\n• Coffre chiffré dans l’espace caché appDataFolder uniquement : l’accès est limité aux fichiers AES-256-GCM de l’espace privé appDataFolder. Aucune œuvre originale ni clé privée non chiffrée n’est envoyée.\n• Conformité Google API Services User Data Policy (Limited Use) : les données servent uniquement à synchroniser votre coffre personnel chiffré et ne sont jamais vendues ni utilisées pour la publicité ou l’entraînement d’IA.',
     tableRowName: 'Jeton d’accès Google OAuth (RAM uniquement)',
@@ -174,7 +174,7 @@ export const DE: GoogleComplianceTranslations = {
     docsLinkLabel: 'Dokumentation',
   },
   privacyPolicyGoogle: {
-    sectionTitle: '8. Hinweise zu optionalem Google OAuth 2.0 & Google Drive API (drive.appdata)',
+    sectionTitle: '9. Hinweise zu optionalem Google OAuth 2.0 & Google Drive API (drive.appdata)',
     sectionBody:
       '• Freiwillig & nutzerinitiiert: Alle Kernfunktionen arbeiten ohne Google-Konto. Erst beim Klick auf Verbinden unter /storage wird Google Identity Services mit dem minimalen Scope https://www.googleapis.com/auth/drive.appdata geladen.\n• Token nur im RAM: OAuth-Zugriffstoken werden ausschließlich im Arbeitsspeicher gehalten und nie in localStorage, IndexedDB, URLs oder Logs gespeichert.\n• Nur versteckter appDataFolder: Der Zugriff beschränkt sich auf clientseitig mit AES-256-GCM verschlüsselte Dateien im versteckten appDataFolder. Originalwerke und unverschlüsselte private Schlüssel werden niemals hochgeladen.\n• Google API Services User Data Policy (Limited Use): Daten werden ausschließlich für Ihre persönliche verschlüsselte Synchronisation genutzt und niemals verkauft, für Werbung verwendet oder zum Training von KI-Modellen genutzt.',
     tableRowName: 'Google OAuth Access Token (nur RAM)',
@@ -197,7 +197,7 @@ export const PT: GoogleComplianceTranslations = {
     docsLinkLabel: 'Documentação',
   },
   privacyPolicyGoogle: {
-    sectionTitle: '8. Divulgação Opcional do Google OAuth 2.0 e Google Drive API (drive.appdata)',
+    sectionTitle: '9. Divulgação Opcional do Google OAuth 2.0 e Google Drive API (drive.appdata)',
     sectionBody:
       '• Totalmente opcional: todos os recursos principais funcionam sem conta Google. O Google Identity Services só é carregado quando você clica em Conectar em /storage com o escopo mínimo https://www.googleapis.com/auth/drive.appdata.\n• Tokens apenas na RAM: o token de acesso permanece somente na memória volátil e nunca é gravado em localStorage, IndexedDB, URLs ou logs.\n• Somente dados criptografados no appDataFolder oculto: acessa apenas o espaço privado appDataFolder criptografado com AES-256-GCM. Obras originais e chaves privadas sem criptografia nunca são enviadas.\n• Conformidade com Google API Services User Data Policy (Limited Use): os dados são usados exclusivamente para sincronização pessoal criptografada e nunca são vendidos ou usados para anúncios ou treinamento de IA.',
     tableRowName: 'Token de acesso Google OAuth (somente RAM)',
@@ -220,7 +220,7 @@ export const IT: GoogleComplianceTranslations = {
     docsLinkLabel: 'Documentazione',
   },
   privacyPolicyGoogle: {
-    sectionTitle: '8. Informativa Opzionale su Google OAuth 2.0 e Google Drive API (drive.appdata)',
+    sectionTitle: '9. Informativa Opzionale su Google OAuth 2.0 e Google Drive API (drive.appdata)',
     sectionBody:
       '• Totalmente opzionale: tutte le funzioni principali funzionano senza account Google. Google Identity Services viene caricato solo quando selezioni Connetti in /storage con lo scope minimo https://www.googleapis.com/auth/drive.appdata.\n• Token solo in RAM: il token di accesso resta in memoria volatile e non viene mai salvato in localStorage, IndexedDB, URL o log.\n• Solo dati crittografati nello spazio nascosto appDataFolder: l’accesso riguarda solo i file AES-256-GCM nello spazio privato appDataFolder. Opere originali e chiavi private non crittografate non vengono mai caricate.\n• Conformità Google API Services User Data Policy (Limited Use): i dati servono esclusivamente per la sincronizzazione personale crittografata e non vengono mai venduti né usati per pubblicità o addestramento AI.',
     tableRowName: 'Token di accesso Google OAuth (solo RAM)',
@@ -243,7 +243,7 @@ export const AR: GoogleComplianceTranslations = {
     docsLinkLabel: 'الوثائق التقنية',
   },
   privacyPolicyGoogle: {
-    sectionTitle: '8. إفصاح Google OAuth 2.0 وواجهة Google Drive API (drive.appdata) الاختياري',
+    sectionTitle: '9. إفصاح Google OAuth 2.0 وواجهة Google Drive API (drive.appdata) الاختياري',
     sectionBody:
       '• اختياري تمامًا وبمبادرة المستخدم: تعمل جميع الميزات الأساسية دون حساب Google. يتم تحميل Google Identity Services فقط عند النقر على ربط الحساب في /storage مع طلب النطاق الأدنى https://www.googleapis.com/auth/drive.appdata فقط.\n• رموز الوصول في الذاكرة المؤقتة (RAM) فقط: لا تُحفظ رموز OAuth أبدًا في localStorage أو IndexedDB أو الروابط أو السجلات.\n• مساحة appDataFolder المخفية والمشفّرة فقط: يقتصر الوصول على الملفات المشفّرة بـ AES-256-GCM داخل مساحة appDataFolder المخفية. لا يتم رفع الأعمال الأصلية أو المفاتيح الخاصة غير المشفّرة أبدًا.\n• الالتزام بسياسة Google API Services User Data Policy (Limited Use): تُستخدم البيانات حصريًا لتوفير المزامنة المشفّرة الشخصية ولا تُباع أو تُستخدم للإعلانات أو تدريب نماذج الذكاء الاصطناعي.',
     tableRowName: 'رمز وصول Google OAuth (في RAM فقط)',
