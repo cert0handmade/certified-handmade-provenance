@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-12
+
+### Added
+- **`/accessibility` statement page.** States the WCAG 2.2 AA target, what is actually verified (axe-core per CI run on the primary routes, skip link, modal focus trap/restore, route-change announcements, 44px targets, reduced-motion support), what is **not** verified (no manual screen-reader or switch-device testing, automated audits are not proof of conformance), and how to report a barrier. Linked from the footer and covered by the axe E2E suite.
+- **Three-step device pairing guide on `/devices`.** The flows existed in tabs but the order and the confirmation code were never explained up front. The guide states: open “Add” → hand over the QR/code → approve on the key-holding device, and points to `/keys` for key management.
+
+### Fixed
+- **Light-theme contrast in CHM Exchange buttons.** `@yomiplush/chm-exchange` ships accent/trust/danger buttons with near-white text meant for a dark surface; on the light “Gentle Azure” theme that measured **1.1:1**. They now use theme tokens (`.chmx-btn.chmx-btn-accent` etc.), so `/devices` passes axe with zero critical/serious violations.
+
 ## [1.13.0] - 2026-12-12
 
 ### Added

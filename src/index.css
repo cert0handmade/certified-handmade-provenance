@@ -683,6 +683,29 @@
   background: var(--ga-accent-soft);
 }
 
+/*
+ * Accent / trust / danger buttons in @yomiplush/chm-exchange ship with
+ * near-white text intended for a dark surface. On the light "Gentle Azure"
+ * theme that lands at ~1.1:1 contrast, so map them onto theme tokens instead.
+ */
+.chmx-btn.chmx-btn-accent,
+.chmx-btn.chmx-btn-trust,
+.chmx-btn.chmx-btn-danger,
+.chmx-root .chmx-btn.chmx-btn-accent,
+.chmx-root .chmx-btn.chmx-btn-trust,
+.chmx-root .chmx-btn.chmx-btn-danger {
+  background: var(--ga-surface-subtle);
+  color: var(--ga-text);
+  border-color: var(--ga-border-strong);
+}
+
+.chmx-btn.chmx-btn-accent:hover:not(:disabled),
+.chmx-btn.chmx-btn-trust:hover:not(:disabled),
+.chmx-btn.chmx-btn-danger:hover:not(:disabled) {
+  background: var(--ga-accent-soft);
+  color: var(--ga-text);
+}
+
 .chmx-root .chmx-tab {
   color: var(--ga-text-muted);
   border-color: var(--ga-border);

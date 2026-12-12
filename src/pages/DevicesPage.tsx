@@ -36,6 +36,7 @@ import {
 import { FriendlyErrorAlert } from '../components/ui/FriendlyErrorAlert';
 import { HelpIconButton } from '../components/ui/HelpIconButton';
 import { SimpleModeBanner } from '../components/ui/SimpleModeBanner';
+import { DevicePairingGuide } from '../components/devices/DevicePairingGuide';
 import { supportsWebCryptoEd25519 } from '../core/crypto/ed25519';
 import {
   approvePairingRequestAsOwner,
@@ -1353,6 +1354,8 @@ export function DevicesPage() {
       </header>
 
       <SimpleModeBanner testId="devices-simple-mode-banner" />
+
+      <DevicePairingGuide />
 
       {corruptionWarnings.length > 0 && (
         <div

@@ -9,6 +9,7 @@ const PRIMARY_ROUTES = [
   { path: '/exchange', name: 'Exchange' },
   { path: '/storage', name: 'Storage' },
   { path: '/tutorial', name: 'Tutorial' },
+  { path: '/accessibility', name: 'Accessibility' },
 ] as const;
 
 test.describe('WCAG 2.1 AA Accessibility Audits', () => {

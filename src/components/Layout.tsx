@@ -496,6 +496,15 @@ export function Layout({
                     {locale === 'ja' ? 'デバイス同期' : 'Devices'}
                   </Link>
                 </li>
+                <li>
+                  <Link
+                    to="/accessibility"
+                    data-testid="footer-accessibility-link"
+                    className="inline-flex min-h-[38px] items-center py-0.5 transition-colors hover:text-[var(--ga-text)]"
+                  >
+                    {locale === 'ja' ? 'アクセシビリティ' : 'Accessibility'}
+                  </Link>
+                </li>
                 <li className="col-span-2 sm:col-span-1">
                   <a
                     href={GITHUB_PROFILE_URL}
@@ -602,7 +611,7 @@ export function Layout({
             className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t ga-border pt-3"
           >
             <p className="font-medium ga-text-secondary" data-testid="footer-version-text">
-              {t.footer.copyright} · v1.13.0
+              {t.footer.copyright} · v1.14.0
             </p>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="text-[10px]">{t.footer.localFirst}</span>

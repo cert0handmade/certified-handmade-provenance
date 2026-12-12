@@ -53,6 +53,9 @@ const TermsPage = lazy(() =>
 const ChangelogPage = lazy(() =>
   import('./pages/ChangelogPage').then((m) => ({ default: m.ChangelogPage })),
 );
+const AccessibilityPage = lazy(() =>
+  import('./pages/AccessibilityPage').then((m) => ({ default: m.AccessibilityPage })),
+);
 const GalleryDeckPage = lazy(() =>
   import('./pages/GalleryDeck').then((m) => ({ default: m.GalleryDeckPage })),
 );
@@ -426,6 +429,7 @@ function AppRoutes() {
               <Route path="/about" element={<AboutPage />} />
               <Route path="/terms" element={<TermsPage />} />
               <Route path="/changelog" element={<ChangelogPage />} />
+              <Route path="/accessibility" element={<AccessibilityPage />} />
               <Route path="/privacy" element={<Navigate to="/privacypolicy" replace />} />
               <Route path="/offline" element={<OfflinePage />} />
               <Route path="*" element={<Navigate to="/" replace />} />

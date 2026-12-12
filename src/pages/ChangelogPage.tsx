@@ -29,10 +29,33 @@ export function ChangelogPage() {
       <div className="space-y-4">
         <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-semibold ga-text">v1.13.0 — 2026-12-12</h2>
+            <h2 className="text-base font-semibold ga-text">v1.14.0 — 2026-12-12</h2>
             <span className="rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-0.5 text-[11px] font-mono ga-text-accent">
               Current
             </span>
+          </div>
+          <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
+            <li>
+              {isJa
+                ? 'アクセシビリティ宣言（/accessibility）を追加。目標基準・自動監査で確認できていること・未確認のこと（スクリーンリーダー手動テスト未実施）・不具合の報告先を明記。'
+                : 'Added an accessibility statement (/accessibility): target standard, what automated checks cover, what is not verified (no manual screen-reader testing), and how to report barriers.'}
+            </li>
+            <li>
+              {isJa
+                ? '/devices に3ステップのペアリング手順を追加（追加 → QR/コード受け渡し → 承認）。タブの順番が初見で分かるようになりました。'
+                : 'Added a three-step pairing guide to /devices (Add → hand over QR/code → approve) so the tab order is clear on first visit.'}
+            </li>
+            <li>
+              {isJa
+                ? 'ライトテーマで CHM Exchange の accent / trust / danger ボタンが 1.1:1 のコントラストだった問題を修正し、/devices が axe の critical/serious 違反ゼロになりました。'
+                : 'Fixed CHM Exchange accent/trust/danger buttons measuring 1.1:1 contrast in the light theme; /devices now has zero axe critical/serious violations.'}
+            </li>
+          </ul>
+        </section>
+
+        <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold ga-text">v1.13.0 — 2026-12-12</h2>
           </div>
           <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
             <li>
