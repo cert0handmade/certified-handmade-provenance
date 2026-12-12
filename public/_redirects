@@ -1,1 +1,6 @@
+# Single SPA fallback. Do NOT map route paths to their generated .html shells:
+# Cloudflare Pages normalises those paths and the rewrite becomes a self-308
+# loop (verified in production on v1.18.0: /create → 308 /create).
+# The generated <route>.html files remain available for direct /x.html requests,
+# and index.html carries the static pre-JS skeleton for every route.
 /* /index.html 200

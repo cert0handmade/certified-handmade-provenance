@@ -979,6 +979,43 @@ export function GalleryDeckPage() {
                 </p>
               </div>
 
+              {/* What this deck is, and what a .af file is: both were
+                  unexplained on first visit. */}
+              <details
+                data-testid="gallerydeck-empty-help"
+                className="rounded-2xl border ga-border ga-surface-subtle px-3.5 py-2.5 text-[11px] sm:text-xs"
+              >
+                <summary className="cursor-pointer font-semibold ga-text">
+                  {isJa ? 'GalleryDeck とは？ .af ファイルとは？' : 'What is GalleryDeck? What is a .af file?'}
+                </summary>
+                <dl className="mt-2 space-y-1.5 ga-text-secondary leading-relaxed">
+                  <div>
+                    <dt className="inline font-semibold ga-text">GalleryDeck: </dt>
+                    <dd className="inline">
+                      {isJa
+                        ? '作品と証明をまとめて手元に置いておく一覧です。外部サービスに預けず、この端末の中だけに保存されます。'
+                        : 'A local list that keeps your artworks and their proofs together on this device, with no external service.'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="inline font-semibold ga-text">.af: </dt>
+                    <dd className="inline">
+                      {isJa
+                        ? 'Affinity Designer / Photo の作業ファイルです。署名前にレイヤー構造をローカル検証するために使い、ファイル本体は保存・送信しません。'
+                        : 'An Affinity Designer / Photo project file. It is only used to check the layer structure locally before signing — it is never stored or uploaded.'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="inline font-semibold ga-text">{isJa ? 'まず何を入れるか: ' : 'What to add first: '}</dt>
+                    <dd className="inline">
+                      {isJa
+                        ? 'PNG を1枚ドロップするのが最短です。証明（.cert / .json / .chproof.json）は後から追加できます。'
+                        : 'Dropping one PNG is the fastest start; proofs (.cert / .json / .chproof.json) can be added afterwards.'}
+                    </dd>
+                  </div>
+                </dl>
+              </details>
+
               {/* Ultra-clear 3-step visual flow for illustrators */}
               <div className="grid grid-cols-3 gap-2 text-[11px] sm:text-xs">
                 <div className="ga-surface-subtle rounded-2xl px-2 py-2.5 font-semibold ga-text">

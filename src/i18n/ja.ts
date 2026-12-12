@@ -40,7 +40,7 @@ export const ja: Translations = {
     siteUpdatedLater: 'あとで',
     siteUpdatedBusy: '更新中…',
     siteUpdatedError: '更新できませんでした。再読み込みしてもう一度お試しください。',
-    localOnlyPill: '100% ローカル処理（原画・秘密鍵は送信しない）',
+    localOnlyPill: '100% ローカル処理（原画・秘密鍵は送信しない／QR 発行のみ通信）',
   },
   consent: {
     title: '🍪 プライバシーとCookieの設定（GDPR準拠）',

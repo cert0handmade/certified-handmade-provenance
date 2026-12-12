@@ -1,0 +1,29 @@
+name: TSA health
+
+# Free RFC 3161 authorities have no SLA, so Lv3 is only trustworthy if someone
+# checks that they still answer. Weekly (and on demand) probe; fails when every
+# endpoint is down so the badge turns red before users notice.
+on:
+  schedule:
+    - cron: '17 3 * * 1' # Mondays 03:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: Probe free TSA endpoints
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Setup Node.js from .node-version
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: '.node-version'
+      - name: Probe endpoints
+        run: node scripts/chm-tsa-health.mjs
+      - name: Note refresh requirement
+        if: success()
+        run: echo "Endpoints healthy. Update the 'last checked' date in /docs on the next release."

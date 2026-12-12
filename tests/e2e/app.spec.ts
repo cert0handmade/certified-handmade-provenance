@@ -1009,6 +1009,43 @@ test.describe('Certified Handmade E2E suite', () => {
     await expect(page.getByTestId('privacy-google-drive-section')).toContainText('Limited Use');
   });
 
+  test('780px cockpit nav exposes every destination without hidden overflow', async ({ page }) => {
+    await page.setViewportSize({ width: 780, height: 900 });
+    await page.addInitScript(() => {
+      window.localStorage.setItem('chm_interactive_tutorial_seen_v1', 'skipped');
+      window.localStorage.setItem(
+        'chm_gdpr_consent_v1',
+        JSON.stringify({ status: 'rejected', updatedAt: new Date().toISOString(), version: 1 }),
+      );
+    });
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await enableAdvancedMode(page);
+    await expect(page.getByTestId('advanced-cockpit-bar')).toBeVisible();
+
+    // All eleven destinations are rendered and reachable — no scroll-only or
+    // expand-only links that a pointer user cannot see.
+    for (const id of [
+      'cockpit-gallerydeck-link',
+      'cockpit-keys-link',
+      'cockpit-create-link',
+      'cockpit-verify-link',
+      'cockpit-scanner-link',
+      'cockpit-exchange-link',
+      'cockpit-storage-link',
+      'cockpit-vault-link',
+      'cockpit-devices-link',
+      'cockpit-spec-link',
+      'cockpit-offline-link',
+    ]) {
+      await expect(page.getByTestId(id)).toBeVisible();
+    }
+    // The bar must not push the page sideways.
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(1);
+  });
+
   test('mobile 390x844 has zero horizontal overflow across all primary routes in Simple and Advanced mode', async ({
     page,
   }) => {

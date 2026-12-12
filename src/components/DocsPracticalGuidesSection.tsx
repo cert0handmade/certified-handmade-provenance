@@ -259,6 +259,11 @@ export function DocsPracticalGuidesSection() {
               ? '第三者は `#d = chm-tsa:<hash>` で検索し、手元の .tsr の SHA-256 と照合できます。拡張がない場合は公開用 JSON を保存し、任意のクライアントで署名・投稿できます。'
               : 'A third party can query `#d = chm-tsa:<hash>` and compare it against the SHA-256 of their .tsr. Without an extension, save the attestation JSON and sign it in any Nostr client.'}
           </p>
+          <p className="ga-text-muted leading-relaxed">
+            {isJa
+              ? '可用性の確認: npm run tsa:health で Sectigo / Open TSA / ai.moda の応答を確認できます（最終確認 2026-12-13: 3 社すべて 200、853–1245ms）。毎週 GitHub Actions でも自動確認しています。'
+              : 'Availability check: `npm run tsa:health` probes Sectigo, Open TSA, and ai.moda (last checked 2026-12-13: all three returned 200, 853–1245 ms). A weekly GitHub Actions job re-checks this automatically.'}
+          </p>
         </div>
 
         <div className="flex flex-wrap gap-3 text-xs">
@@ -314,8 +319,8 @@ export function DocsPracticalGuidesSection() {
             <ul className="list-disc pl-4 space-y-1">
               <li>
                 {isJa
-                  ? '第1候補: 同一オリジンの /api/tsa（Cloudflare Pages Functions）→ Sectigo、失敗時は Open TSA。CORS 不要で第三者に依存しません。'
-                  : 'First: same-origin /api/tsa (Cloudflare Pages Function) → Sectigo, then Open TSA. No CORS, no third-party gateway.'}
+                  ? '第1候補: 同一オリジンの /api/tsa（Cloudflare Pages Functions）。上流は Sectigo → Open TSA の順に切り替えます。CORS 不要で第三者ゲートウェイに依存しません。'
+                  : 'First: same-origin /api/tsa (Cloudflare Pages Function), trying Sectigo then Open TSA upstream. No CORS, no third-party gateway.'}
               </li>
               <li>
                 {isJa

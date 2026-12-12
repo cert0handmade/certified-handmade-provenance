@@ -306,11 +306,18 @@ export function Layout({
             className="border-t ga-border bg-[var(--ga-surface-subtle)]"
           >
             <div className="mx-auto max-w-5xl px-3 sm:px-6 py-1.5 sm:py-2 space-y-1.5">
-              <div className="flex items-center justify-between gap-2 overflow-x-auto chm-no-scrollbar min-w-0 py-0.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 min-w-0 py-0.5">
                 <nav
                   aria-label={t.a11y.advancedNavAria}
-                  className="flex flex-nowrap md:flex-wrap items-center gap-1 min-w-0 shrink-0 md:shrink"
+                  data-testid="cockpit-nav"
+                  className="flex flex-wrap items-center gap-1 min-w-0"
                 >
+                  {/*
+                    Every destination is always rendered and wraps instead of
+                    hiding behind a scroll edge: a hidden link with no overflow
+                    cue is worse than a second row, and wrapping keeps all
+                    eleven reachable by pointer and keyboard at any width.
+                  */}
                   {cockpitNavItems.map((item) => {
                     const Icon = item.icon;
                     return (
@@ -318,7 +325,7 @@ export function Layout({
                         key={item.to}
                         to={item.to}
                         data-testid={item.testId}
-                        className={cockpitLinkClass}
+                        className={cockpitLinkClass({ isActive: false })}
                       >
                         <Icon className="h-3.5 w-3.5 text-[var(--ga-accent)] shrink-0" aria-hidden="true" />
                         <span>{item.label}</span>
@@ -583,9 +590,21 @@ export function Layout({
 
               <p className="max-w-xs leading-relaxed ga-text-secondary">{t.footer.tagline}</p>
 
-              <span className="inline-flex items-center gap-1.5 rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-1 text-[10px] font-medium ga-text-secondary">
+              <span
+                className="inline-flex items-center gap-1.5 rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-1 text-[10px] font-medium ga-text-secondary"
+                title={
+                  locale === 'ja'
+                    ? '署名と検証はオフラインで完結します。新しい QR の発行・開封のみネットが必要です。'
+                    : 'Signing and verification run offline. Only issuing or opening a new QR needs the network.'
+                }
+              >
                 <ShieldCheck className="h-3 w-3 shrink-0 ga-text-accent" aria-hidden="true" />
                 <span>{t.pwa.localOnlyPill}</span>
+                <span className="sr-only">
+                  {locale === 'ja'
+                    ? '（QR の発行・開封のみネットが必要）'
+                    : ' (QR issuance and opening need the network)'}
+                </span>
               </span>
 
               <div className="flex flex-wrap items-center gap-2 pt-0.5 sm:justify-end">
@@ -623,7 +642,7 @@ export function Layout({
             className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t ga-border pt-3"
           >
             <p className="font-medium ga-text-secondary" data-testid="footer-version-text">
-              {t.footer.copyright} · v1.15.0
+              {t.footer.copyright} · v1.19.1
             </p>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="text-[10px]">{t.footer.localFirst}</span>

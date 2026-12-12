@@ -38,7 +38,7 @@ export const en = {
     siteUpdatedLater: 'Later',
     siteUpdatedBusy: 'Updating…',
     siteUpdatedError: 'Could not update. Please reload and try again.',
-    localOnlyPill: '100% Local Processing (Artwork & Private Keys Never Uploaded)',
+    localOnlyPill: '100% Local Processing (artwork & keys never uploaded; QR issuance needs network)',
   },
   consent: {
     title: '🍪 Privacy & Cookie Preferences (GDPR)',
