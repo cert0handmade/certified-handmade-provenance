@@ -56,6 +56,9 @@ const ChangelogPage = lazy(() =>
 const AccessibilityPage = lazy(() =>
   import('./pages/AccessibilityPage').then((m) => ({ default: m.AccessibilityPage })),
 );
+const NotFoundPage = lazy(() =>
+  import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
+);
 const GalleryDeckPage = lazy(() =>
   import('./pages/GalleryDeck').then((m) => ({ default: m.GalleryDeckPage })),
 );
@@ -432,7 +435,9 @@ function AppRoutes() {
               <Route path="/accessibility" element={<AccessibilityPage />} />
               <Route path="/privacy" element={<Navigate to="/privacypolicy" replace />} />
               <Route path="/offline" element={<OfflinePage />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
+              {/* Unknown paths keep a real "not found" page instead of silently
+                  redirecting home, so typos stay visible. */}
+              <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Routes>
         </Suspense>

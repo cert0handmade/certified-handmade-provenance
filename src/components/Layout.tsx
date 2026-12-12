@@ -367,7 +367,14 @@ export function Layout({
                     {authorKeys.length} {t.simple.header.storedKeysCount}
                   </span>
                 </div>
-                <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                <span
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap"
+                  title={
+                    locale === 'ja'
+                      ? '署名と検証はオフラインでできます。新しい QR の発行・開封だけネットが必要です。'
+                      : 'Signing and verification work offline. Only issuing or opening a new QR needs the network.'
+                  }
+                >
                   <span
                     className={`h-1.5 w-1.5 rounded-full ${
                       isOnline ? 'bg-emerald-500' : 'bg-amber-500'
@@ -378,6 +385,11 @@ export function Layout({
                     {offlineReady || !isOnline
                       ? t.simple.header.offlineReadyLabel
                       : t.pwa.onlineReadyBadge}
+                    <span className="sr-only">
+                      {locale === 'ja'
+                        ? '（署名と検証のみ。QR の発行にはネットが必要）'
+                        : ' (signing and verification only; QR issuance needs the network)'}
+                    </span>
                   </span>
                 </span>
               </div>
@@ -611,7 +623,7 @@ export function Layout({
             className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t ga-border pt-3"
           >
             <p className="font-medium ga-text-secondary" data-testid="footer-version-text">
-              {t.footer.copyright} · v1.14.0
+              {t.footer.copyright} · v1.15.0
             </p>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="text-[10px]">{t.footer.localFirst}</span>

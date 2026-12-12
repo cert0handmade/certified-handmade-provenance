@@ -60,6 +60,17 @@ export function DocsPracticalGuidesSection() {
           <li className="flex items-start gap-2">
             <ShieldAlert className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" aria-hidden="true" />
             <span>
+              <strong className="ga-text">
+                {isJa ? 'オフラインの範囲:' : 'Offline scope:'}
+              </strong>{' '}
+              {isJa
+                ? '署名と検証はオフラインで完結します。新しい QR の発行・開封だけがネットを必要とします（送るのは署名済みの暗号化証明のみ）。'
+                : 'Signing and verification complete offline. Only issuing or opening a new QR needs the network (only the signed, encrypted proof is sent).'}
+            </span>
+          </li>
+          <li className="flex items-start gap-2">
+            <ShieldAlert className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>
               <strong className="ga-text">{isJa ? '前提:' : 'Premise:'}</strong>{' '}
               {isJa
                 ? '自己申告ベースかつ現在未監査のオープンソース（MIT）ツールです。公開鍵を自分の SNS 等に掲示することで信頼性が高まります。'

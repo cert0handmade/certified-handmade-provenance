@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-12
+
+### Fixed (accuracy: copy now matches behaviour)
+- **“TSA なし” contradiction removed.** `/docs` §3, `/verify`’s timestamp note, and the README limitation now say that **Lv1/Lv2 timestamps are self-declared and only Lv3 carries an RFC 3161 third-party TSA timestamp**, instead of claiming there is no TSA at all while the same page documents one.
+- **“Offline Ready” now states its scope.** The header badge reads “Offline: sign & verify” with a tooltip and screen-reader suffix saying that issuing/opening a new QR needs the network. `/docs` gains an explicit “Offline scope” line in the can/cannot summary.
+
+### Added
+- **404 page.** Unknown paths render a real “This page does not exist” page with links to Home, Verify, Sign, and Docs, replacing the silent `*` → `/` redirect. (Static hosting cannot return an HTTP 404 body for SPA routes; the page carries the signal.)
+
+### Changed (CI)
+- **CI split into five independent jobs** — `Typecheck`, `Lint`, `Unit & Integration Tests`, `Production Build`, `Playwright E2E` — so a red run names the failing stage and that stage can be re-run alone. `CONTRIBUTING.md` now documents these gates, the release order, and the copy-grep rule.
+- Root cause of the one red run in this series (v1.12.0, E2E “key lifecycle”): the spec still accepted a native `confirm()` that the guarded delete dialog replaced. Fixed in v1.12.1; the flake-hardening commit `18376b8` (relay timing budgets) is unrelated to it.
+
 ## [1.14.0] - 2026-12-12
 
 ### Added

@@ -53,11 +53,35 @@ npm run test:e2e
 
 ---
 
+## Quality Gates (what "green" means)
+
+CI runs five independent jobs, and **all five must pass** before a PR merges or a
+release tag is cut:
+
+| Job | Command | Why it is separate |
+| --- | --- | --- |
+| `Typecheck` | `npm run typecheck` | Type regressions fail fast without waiting for tests |
+| `Lint` | `npm run lint` | Style/rule regressions are unrelated to build failures |
+| `Unit & Integration Tests` | `npm test` + `go test ./...` in `tools/chm-verify` | Core behaviour and independent CLI parity |
+| `Production Build` | `npm run build` | Catches bundling/PWA/SEO-shell breakage |
+| `Playwright E2E` | `npm run test:e2e` | Real browser flows, axe audits, keyboard paths |
+
+Because the jobs are separate, a red run names the failing stage in the checks
+list and that stage can be re-run alone.
+
+**Never tag a release while any job is red.** Release order is:
+`tag → GitHub Release → README version → site /changelog → footer version check`.
+
+If CI fails intermittently, widen the timing budget in the spec (do not weaken
+the assertion) and note it in the PR. Relay-dependent E2E specs carry explicit
+runner slack for this reason.
+
 ## Pull Request Guidelines
 
 - Keep pull requests **small and focused** on a single bug fix, feature, or documentation/translation improvement.
 - Run `npm run typecheck`, `npm run lint`, `npm test`, and `npm run build` before opening a PR.
 - Add or update unit tests (Vitest) and/or E2E tests (Playwright) for any behavioral changes.
+- When you change user-facing copy, grep for the old wording (`rg "old phrase" src README.md`) and update **every** surface — docs, verify, create, README, changelog — in the same PR.
 - Write commit messages, PR descriptions, code comments, and documentation in clear, concise **English**.
 
 ---

@@ -29,10 +29,38 @@ export function ChangelogPage() {
       <div className="space-y-4">
         <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-semibold ga-text">v1.14.0 — 2026-12-12</h2>
+            <h2 className="text-base font-semibold ga-text">v1.15.0 — 2026-12-12</h2>
             <span className="rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-0.5 text-[11px] font-mono ga-text-accent">
               Current
             </span>
+          </div>
+          <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
+            <li>
+              {isJa
+                ? '「TSA なし」という記述の矛盾を解消。/docs と README と /verify を「Lv1/Lv2 は自己申告、Lv3 のみ RFC 3161 TSA 時刻」に統一しました。'
+                : 'Removed the “no TSA” contradiction: /docs, /verify, and the README now say Lv1/Lv2 timestamps are self-declared and only Lv3 carries an RFC 3161 TSA timestamp.'}
+            </li>
+            <li>
+              {isJa
+                ? '「Offline Ready」の範囲を明示。ヘッダーは「オフライン可（署名・検証）」となり、QR の発行・開封にはネットが必要だと同じ場所で分かります。'
+                : '“Offline Ready” now states its scope: the badge reads “Offline: sign & verify” and says issuing/opening a QR needs the network.'}
+            </li>
+            <li>
+              {isJa
+                ? '404 ページを追加。存在しない URL はホームへ黙って飛ばさず、「このページは存在しません」と主要4導線を表示します。'
+                : 'Added a 404 page: unknown URLs now show “This page does not exist” with four main destinations instead of silently redirecting home.'}
+            </li>
+            <li>
+              {isJa
+                ? 'CI を 5 ジョブ（Typecheck / Lint / Unit / Build / E2E）に分割し、どの工程で落ちたか一覧で分かるようにしました。'
+                : 'CI split into five jobs (Typecheck / Lint / Unit / Build / E2E) so a red run names the failing stage.'}
+            </li>
+          </ul>
+        </section>
+
+        <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold ga-text">v1.14.0 — 2026-12-12</h2>
           </div>
           <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
             <li>

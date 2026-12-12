@@ -256,7 +256,8 @@ export const en = {
     artworkRegionLabel: 'Signed Artwork Region [x, y, w, h]',
     proofSizeLabel: 'CBOR Proof Size',
     qrVersionLabel: 'QR Matrix',
-    timestampNote: 'Issued timestamp is self-declared by the local device clock without an external TSA.',
+    timestampNote:
+      'Lv1/Lv2 timestamps are self-declared by the local device clock. Lv3 adds an RFC 3161 third-party TSA timestamp.',
   },
   verify: {
     title: 'Verify Certificate',
@@ -425,7 +426,7 @@ export const en = {
       },
       {
         title: '3. Security Model & Honest Limits',
-        body: 'Certified Handmade provides Cryptographic Artwork Provenance—not copy-prevention DRM. 1) Signature validity does not equal real-world identity or legal copyright ownership unless verified out-of-band. 2) Issued timestamps are self-declared without an external TSA. 3) Cryptography alone cannot prove an artwork was hand-drawn or free of AI; AI-training opt-out flags are declarative signals, not technical blocks.',
+        body: 'Certified Handmade provides Cryptographic Artwork Provenance—not copy-prevention DRM. 1) Signature validity does not equal real-world identity or legal copyright ownership unless verified out-of-band. 2) Lv1/Lv2 timestamps are self-declared by the device clock; only Lv3 carries an RFC 3161 third-party TSA timestamp. 3) Cryptography alone cannot prove an artwork was hand-drawn or free of AI; AI-training opt-out flags are declarative signals, not technical blocks.',
       },
       {
         title: '4. Offline PWA & Self-Hosting',

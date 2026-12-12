@@ -258,7 +258,8 @@ export const ja: Translations = {
     artworkRegionLabel: '署名対象の作品領域 [x, y, w, h]',
     proofSizeLabel: 'CBOR証明データサイズ',
     qrVersionLabel: 'QRマトリクス',
-    timestampNote: '発行日時は外部時刻認証局を使わない端末時計による自己申告値です。',
+    timestampNote:
+      'Lv1/Lv2 の発行日時は端末時計による自己申告値です。Lv3 では RFC 3161 の第三者TSA時刻が付きます。',
   },
   verify: {
     title: '証明書の検証',
@@ -427,7 +428,7 @@ export const ja: Translations = {
       },
       {
         title: '3. セキュリティモデルと証明の限界',
-        body: 'Certified Handmadeはコピー防止型DRMではなく暗号学的来歴表明（Cryptographic Artwork Provenance）ツールです。1) 署名が有効でも、公開鍵を別経路で確認しない限り現実の本人性や法的な著作権帰属は証明されません。2) 発行日時は外部TSAを使わない自己申告です。3) 暗号技術だけで手描き制作・AI不使用を確定証明することはできず、AI学習拒否宣言も技術的な学習ブロック機構ではありません。',
+        body: 'Certified Handmadeはコピー防止型DRMではなく暗号学的来歴表明（Cryptographic Artwork Provenance）ツールです。1) 署名が有効でも、公開鍵を別経路で確認しない限り現実の本人性や法的な著作権帰属は証明されません。2) Lv1/Lv2 の発行日時は端末時計による自己申告で、Lv3 のみ RFC 3161 の第三者TSA時刻が付きます。3) 暗号技術だけで手描き制作・AI不使用を確定証明することはできず、AI学習拒否宣言も技術的な学習ブロック機構ではありません。',
       },
       {
         title: '4. PWAのオフライン性とセルフホスト',
