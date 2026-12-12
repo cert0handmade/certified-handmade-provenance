@@ -73,15 +73,34 @@ const InteractiveTutorialModal = lazy(() =>
   })),
 );
 
+/**
+ * Skeleton fallback. A bare spinner gave screen-reader users and slow
+ * connections nothing to read, so this renders the page shape (title, subtitle,
+ * card) with a status line instead.
+ */
 function RouteLoadingFallback() {
   return (
     <div
       role="status"
       aria-live="polite"
-      className="mx-auto max-w-xl py-16 text-center ga-text-muted text-sm"
+      aria-busy="true"
+      data-testid="route-loading-skeleton"
+      className="mx-auto w-full max-w-3xl space-y-4 py-8 sm:py-12"
     >
-      <div className="mx-auto mb-3 h-7 w-7 animate-spin rounded-full border-2 border-[var(--ga-border-strong)] border-t-[var(--ga-accent)]" />
-      <span>Loading…</span>
+      <span className="sr-only">Loading…</span>
+      <div className="space-y-2.5">
+        <div className="h-7 w-2/3 max-w-sm animate-pulse rounded-lg bg-[var(--ga-surface-subtle)]" />
+        <div className="h-4 w-full max-w-md animate-pulse rounded bg-[var(--ga-surface-subtle)]" />
+      </div>
+      <div className="ga-card rounded-2xl p-4 sm:p-5 space-y-3">
+        <div className="h-4 w-1/3 animate-pulse rounded bg-[var(--ga-surface-subtle)]" />
+        <div className="h-24 w-full animate-pulse rounded-xl bg-[var(--ga-surface-subtle)]" />
+        <div className="flex gap-2">
+          <div className="h-10 w-32 animate-pulse rounded-xl bg-[var(--ga-surface-subtle)]" />
+          <div className="h-10 w-24 animate-pulse rounded-xl bg-[var(--ga-surface-subtle)]" />
+        </div>
+      </div>
+      <div className="h-3 w-40 animate-pulse rounded bg-[var(--ga-surface-subtle)]" />
     </div>
   );
 }

@@ -1693,14 +1693,39 @@ export function VerifyCertificatePage() {
   // Static proof-strength legend so visitors understand the Lv1–Lv3 scale
   // before uploading anything (see /docs#proof-levels for the full table).
   const proofLevelLegend = !result ? (
-    <p
+    <section
       data-testid="verify-proof-level-legend"
-      className="text-[11px] sm:text-xs ga-text-muted leading-relaxed"
+      className="ga-card rounded-2xl p-4 sm:p-5 space-y-2.5 text-xs"
     >
-      {locale === 'ja'
-        ? '検証結果は証明の強さで表示されます: Lv1 署名のみ（自己申告）／ Lv2 来歴付き／ Lv3 第三者時刻付き。定義は /docs の「証明の強さ」を参照してください。'
-        : 'Results are graded by proof strength: Lv1 signature only (self-declared) / Lv2 with provenance / Lv3 third-party timestamped. See “Proof Strength Levels” in /docs.'}
-    </p>
+      <h2 className="text-sm font-semibold ga-text">
+        {locale === 'ja' ? 'この検証は 3 段階で表示されます' : 'Verification is graded in three levels'}
+      </h2>
+      <ul className="space-y-1.5 ga-text-secondary leading-relaxed">
+        <li>
+          <strong className="ga-text">Lv1</strong>{' '}
+          {locale === 'ja'
+            ? '署名のみ — 改ざん検出と鍵の持ち主確認。時刻は自己申告です。'
+            : 'signature only — tamper detection plus key holder. The time is self-declared.'}
+        </li>
+        <li>
+          <strong className="ga-text">Lv2</strong>{' '}
+          {locale === 'ja'
+            ? '来歴付き — 作業ファイルや制作証拠のメタデータが紐付いています（時刻は自己申告）。'
+            : 'with provenance — working-file or process metadata is attached (time still self-declared).'}
+        </li>
+        <li>
+          <strong className="ga-text">Lv3</strong>{' '}
+          {locale === 'ja'
+            ? '第三者時刻付き — RFC 3161 の TSA トークン（.tsr）により、時刻が第三者に裏付けられています。'
+            : 'third-party timestamped — an RFC 3161 TSA token (.tsr) has the time corroborated by a third party.'}
+        </li>
+      </ul>
+      <p className="ga-text-muted leading-relaxed">
+        {locale === 'ja'
+          ? 'TSA トークンは「TSA を取得」でブラウザから取得でき（送信は作品の SHA-256 のみ）、手元の .tsr を添付して検証することもできます。'
+          : 'Get a TSA token with “Get TSA stamp” (only the artwork SHA-256 is sent), or attach an existing .tsr to verify it.'}
+      </p>
+    </section>
   ) : null;
 
   const verifyingSpinnerCard = workerProgress ? (

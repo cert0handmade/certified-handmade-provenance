@@ -7,6 +7,76 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.19.1] - 2026-12-13
+
+### Fixed
+- **Narrow-screen nav no longer hides destinations.** Two earlier attempts failed differently: a CSS `hidden` utility lost the cascade (links stayed visible), and a JS breakpoint gate removed links that other flows click directly. The bar now always renders all eleven destinations and wraps them, so nothing is hidden behind a scroll edge and keyboard/pointer users reach everything.
+- Added a 780px regression test asserting all eleven links are visible and the page has no horizontal overflow.
+
+## [1.19.0] - 2026-12-13
+
+### Added
+- **Version-consistency gate in CI.** `npm run check:version` compares `package.json`, the footer constant, the top `/changelog` entry, and the newest `CHANGELOG.md` section, and the Lint job fails on any mismatch. This is the v8 finding (the site changelog once lagged one release behind) turned into a check instead of a promise.
+- **Weekly TSA health workflow** (`.github/workflows/tsa-health.yml`, Mondays 03:17 UTC + manual dispatch) probing Sectigo / Open TSA / ai.moda.
+- **Narrow-screen nav expander.** Below `lg`, the cockpit bar shows the four primary destinations plus an explicit “More (+7)” button; expanding reveals all eleven links with `aria-expanded`/`aria-controls`.
+
+### Fixed
+- **`/changelog` was missing v1.18.1** (the 308-loop hosting fix). Added, and the guard above prevents a repeat.
+- **No more mid-word heading breaks** on `/vault` (“Storag / e”): `overflow-wrap: normal`, `word-break: normal`, `hyphens: none`, plus a short `shortTitle` (“Proof Vault” / “証明保管庫”) below `sm` and the same treatment on the storage section heading.
+- **“Offline Ready” vs. QR network requirement.** The local-processing pill now names its exception in the text itself (“…QR 発行のみ通信” / “QR issuance needs network”) with a tooltip and screen-reader suffix, so the claim and the caveat appear together.
+
+### Verified
+- TSA endpoints re-checked 2026-12-13: Sectigo 200 (853 ms), Open TSA 200 (1245 ms), ai.moda 200 (915 ms).
+
+### Recorded (CI failures from the previous series)
+- The red runs #169 (main) and #170–#173 (Dependabot) all share one cause: after the CI job split, the `Playwright E2E` job had no `dist/`, so `vite preview` never started. Fixed in v1.15.1 by building before the tests; the five-job layout itself is unchanged.
+
+## [1.18.1] - 2026-12-13
+
+### Fixed (production regression)
+- **`/create`, `/verify`, `/docs`, `/keys` returned a self-referential `308` loop.** Mapping each route to its generated shell in `_redirects` interacts badly with Cloudflare Pages' path normalisation, so requests bounced back to the same URL. `_redirects` is back to the single `/* /index.html 200` SPA fallback; the static pre-JS skeleton in `index.html` (the actual win) is unaffected.
+
+## [1.18.0] - 2026-12-13
+
+### Added
+- **Static first paint (no more blank app shell).** `index.html` now ships a visible pre-JS block inside `#root` — heading, one-paragraph summary, and the four main links — which `createRoot` replaces on mount. A cold load therefore reads as a real page instead of an empty container or a lone spinner.
+- **Per-route shells are actually served.** `public/_redirects` previously rewrote *everything* to `index.html`, so the generated `create.html` / `verify.html` / … shells (each with its own title, description and skeleton) were never used. Known routes now map to their own shell; unknown paths still fall through to the SPA, which renders the 404 page.
+
+### Changed
+- `scripts/generate-seo-pages.mjs` also personalises the prerender heading/summary per route, not just the `<noscript>` copy.
+
+## [1.17.0] - 2026-12-13
+
+### Added
+- **GalleryDeck empty-state help.** First-time visitors now get an inline disclosure explaining what GalleryDeck is, **what a `.af` file is** (Affinity Designer / Photo project used only for local layer checks), and what to add first.
+- **Self-hosting without a blind pipe.** The docs command now downloads the script, extracts the repository copy, and `diff`s the two before offering `less` and execution; a separate disclosure shows the manual `git clone → npm ci → npm run build → serve-dist` path.
+
+### Changed (GitHub release notes)
+- `v1.3.0`, `v1.4.0`, `v1.5.0` notes now mark every retired binary name and checksum as a **historical record only**, and the “Verify the download” heading is retitled “Historical checksums (these assets are no longer distributed)”, so nobody tries to download something that no longer exists.
+
+### Verified, no change needed
+- The language selector is already present on every route (`/about`, `/terms`, `/privacypolicy`, `/docs`, `/tutorial`, `/gallerydeck` all expose `data-testid="lang-select"`), so the v7 §3.11 concern did not reproduce.
+
+## [1.16.0] - 2026-12-13
+
+### Added
+- **`npm run tsa:health`** (`scripts/chm-tsa-health.mjs`) probes the free RFC 3161 endpoints and prints status/latency. Run before a release so “TSA works” is a checked claim. Last run 2026-12-12: Sectigo 200 (867 ms), Open TSA 200 (1.2 s), ai.moda 200 (734 ms).
+- **TSA is visible on `/verify` before any upload.** The pre-verification panel now explains Lv1/Lv2/Lv3 including “RFC 3161 TSA token (.tsr)”, and the result badge reads “Lv3 — Third-Party Timestamped (TSA / RFC 3161)”.
+
+### Changed
+- **`/docs` states the upstream order** — `/api/tsa` tries Sectigo, then Open TSA — so the single-provider concern is documented rather than implied.
+- **Route loading uses a skeleton**, not a bare spinner: title/subtitle/card placeholders plus `aria-busy` and a screen-reader status.
+
+### Fixed
+- **`/vault` heading no longer splits mid-word** (“Storag/e”): `break-normal` with a responsive type scale.
+- **Advanced cockpit nav stays on one row below 1280px** (horizontally scrollable) instead of wrapping to two rows at 780px.
+
+## [1.15.1] - 2026-12-13
+
+### Fixed (CI)
+- The split `Playwright E2E` job had no `dist/` to serve, so `vite preview` never started and the job timed out. It now runs `npm run build` before the tests, which the old single-job workflow had done implicitly.
+- All five jobs are green on `main`.
+
 ## [1.15.0] - 2026-12-12
 
 ### Fixed (accuracy: copy now matches behaviour)

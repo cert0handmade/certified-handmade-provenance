@@ -61,7 +61,9 @@ export function VerificationThreeStageCard({
   const levelBadgeConfig =
     proofLevel === 3
       ? {
-          label: isJa ? 'Lv3 — 第三者時刻付き（来歴＋TSA）' : 'Lv3 — Third-Party Timestamped',
+          label: isJa
+            ? 'Lv3 — 第三者時刻付き（TSA / RFC 3161）'
+            : 'Lv3 — Third-Party Timestamped (TSA / RFC 3161)',
           className:
             'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
         }

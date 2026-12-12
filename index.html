@@ -255,7 +255,33 @@
     </script>
   </head>
   <body class="antialiased">
-    <div id="root"></div>
+    <!--
+      Static first paint. React's createRoot replaces this subtree on mount, so
+      it is a skeleton, not duplicated content: without it, a cold load shows an
+      empty container until the bundle evaluates (bad for slow connections and
+      for anyone reading the page before JS runs).
+    -->
+    <div id="root">
+      <div data-chm-prerender="1" style="max-width:56rem;margin:0 auto;padding:2.5rem 1.25rem;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.6;color:#0f172a;">
+        <p style="margin:0 0 .5rem;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:#0369a1;">Certified Handmade</p>
+        <h1 style="margin:0 0 .75rem;font-size:1.75rem;line-height:1.25;">Cryptographic artwork provenance that anyone can verify</h1>
+        <p style="margin:0 0 1rem;max-width:42rem;">
+          Sign lossless PNG artwork locally with Ed25519 and SHA-256, then let anyone check
+          tamper-evidence and the signing key — offline. Your artwork and private keys never
+          leave your device.
+        </p>
+        <p style="margin:0 0 1.25rem;font-size:.8125rem;color:#475569;">
+          Loading the interactive app… If it does not start, enable JavaScript or
+          <a href="/docs" style="color:#0369a1;">read the technical docs</a>.
+        </p>
+        <nav aria-label="Primary pages" style="font-size:.875rem;">
+          <a href="/create" style="color:#0369a1;margin-right:.75rem;">Sign artwork</a>
+          <a href="/verify" style="color:#0369a1;margin-right:.75rem;">Verify a proof</a>
+          <a href="/gallerydeck" style="color:#0369a1;margin-right:.75rem;">GalleryDeck</a>
+          <a href="/docs" style="color:#0369a1;">Docs</a>
+        </nav>
+      </div>
+    </div>
     <noscript>
       <main style="max-width:56rem;margin:0 auto;padding:2rem 1.25rem;font-family:system-ui,-apple-system,sans-serif;line-height:1.6;">
         <h1>Certified Handmade — Cryptographic Artwork Provenance &amp; QR Certificates | 手描き証明・来歴証明</h1>

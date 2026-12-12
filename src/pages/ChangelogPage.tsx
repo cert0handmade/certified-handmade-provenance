@@ -29,10 +29,144 @@ export function ChangelogPage() {
       <div className="space-y-4">
         <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-semibold ga-text">v1.15.0 — 2026-12-12</h2>
+            <h2 className="text-base font-semibold ga-text">v1.19.1 — 2026-12-13</h2>
             <span className="rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-0.5 text-[11px] font-mono ga-text-accent">
               Current
             </span>
+          </div>
+          <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
+            <li>
+              {isJa
+                ? '780px でナビの行き先が隠れていた問題を修正。全11リンクを常に描画して折り返す方式にし、スクロールしないと見えない／クリックできないリンクを無くしました（横スクロールも発生しません）。'
+                : 'Fixed destinations hidden at 780px: all eleven links are now always rendered and wrap, so nothing sits behind a scroll edge (and no horizontal overflow).'}
+            </li>
+            <li>
+              {isJa
+                ? '780px の回帰テストを追加（全11リンクが表示され、横スクロールが出ないことを検証）。'
+                : 'Added a 780px regression test asserting all eleven links are visible with no horizontal overflow.'}
+            </li>
+            <li>
+              {isJa
+                ? '（v1.19.0 の内容: CI のバージョン一致検査、ナビの展開、/vault 見出し修正、TSA 週次ヘルスチェック）'
+                : '(v1.19.0 content: version-consistency CI gate, nav expander, /vault heading fix, weekly TSA health check.)'}
+            </li>
+          </ul>
+        </section>
+
+        <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold ga-text">v1.19.0 — 2026-12-13</h2>
+          </div>
+          <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
+            <li>
+              {isJa
+                ? 'バージョン一致を CI で検査。package.json・フッター・/changelog・CHANGELOG.md が食い違うと Lint ジョブが落ちます。'
+                : 'CI fails when package.json, the footer, /changelog, and CHANGELOG.md disagree on the version.'}
+            </li>
+            <li>
+              {isJa
+                ? '780px のナビに「もっと見る（+7）」を追加。主要4件＋展開で全11リンクに到達できます。'
+                : 'Added a “More (+7)” expander to the narrow-screen nav: four primary links inline, all eleven reachable.'}
+            </li>
+            <li>
+              {isJa
+                ? '/vault の見出しが単語の途中で折れる問題を修正。TSA ヘルスチェックを 2026-12-13 に更新し、毎週の自動確認を追加。'
+                : 'Fixed the /vault mid-word heading break, refreshed the TSA health date, and added a weekly automated check.'}
+            </li>
+          </ul>
+        </section>
+
+        <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold ga-text">v1.18.1 — 2026-12-13</h2>
+            <span className="rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-0.5 text-[11px] font-mono ga-text-accent">
+              {isJa ? 'ホスティング修正' : 'Hosting fix'}
+            </span>
+          </div>
+          <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
+            <li>
+              {isJa
+                ? '/create・/verify・/docs・/keys が 308 の自己ループで開けなくなった問題を修正。ルート別 HTML への _redirects マッピングを撤回し、SPA フォールバックに戻しました（v1.18.0 で発生、約3分で復旧）。'
+                : 'Fixed a self-referential 308 loop on /create, /verify, /docs, and /keys by reverting the per-route _redirects mapping (introduced in v1.18.0, resolved in ~3 minutes).'}
+            </li>
+            <li>
+              {isJa
+                ? '静的ファーストペイント（JS 実行前の見出し・要約・主要リンク）はそのまま維持されています。'
+                : 'The static first paint (heading, summary, main links before JS runs) is unaffected.'}
+            </li>
+          </ul>
+        </section>
+
+        <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold ga-text">v1.18.0 — 2026-12-13</h2>
+            <span className="rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-0.5 text-[11px] font-mono ga-text-accent">
+              Current
+            </span>
+          </div>
+          <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
+            <li>
+              {isJa
+                ? 'JS 実行前の静的表示を追加。見出し・要約・主要リンクが最初の描画から読めるので、空の画面やスピナーだけにならず、スクリーンリーダーでも内容が伝わります。'
+                : 'Added a static first paint: heading, summary, and main links are readable before JS runs, so a cold load is never an empty shell or a lone spinner.'}
+            </li>
+            <li>
+              {isJa
+                ? 'ルート別シェルを実際に配信するよう修正（/create・/verify などが専用の title・説明・骨組みを持つ HTML を返します）。未知のパスは従来どおりアプリの 404 ページへ。'
+                : 'Known routes now serve their own generated shell (route-specific title, description, and skeleton); unknown paths still fall through to the in-app 404 page.'}
+            </li>
+          </ul>
+        </section>
+
+        <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold ga-text">v1.17.0 — 2026-12-13</h2>
+          </div>
+          <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
+            <li>
+              {isJa
+                ? 'GalleryDeck の初回ヘルプを追加。GalleryDeck とは何か、.af（Affinity の作業ファイル）とは何か、最初に何を入れるかをその場で説明します。'
+                : 'Added first-visit help on GalleryDeck: what the deck is, what a .af (Affinity project) file is, and what to add first.'}
+            </li>
+            <li>
+              {isJa
+                ? '自己ホスト手順を強化。スクリプトをダウンロードし、リポジトリ原本と diff で照合してから実行する形に変更（curl を直接 bash へ渡しません）。スクリプトを使わない手動手順も併記。'
+                : 'Hardened self-hosting: the script is downloaded, diffed against the repository copy, then inspected and run — nothing is piped straight into a shell. A manual git-clone path is documented too.'}
+            </li>
+            <li>
+              {isJa
+                ? '旧リリース（v1.3.0〜v1.5.0）のバイナリ名とチェックサムを「履歴記録のみ・ダウンロード不可」と明示しました。'
+                : 'Retired binary names and checksums in the v1.3.0–v1.5.0 notes are now marked as historical records only, with no download available.'}
+            </li>
+          </ul>
+        </section>
+
+        <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold ga-text">v1.16.0 — 2026-12-13</h2>
+          </div>
+          <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
+            <li>
+              {isJa
+                ? '/verify を開いた時点で TSA が見えるように。Lv1〜Lv3 の説明に「RFC 3161 の .tsr トークン」を明記し、結果バッジも「Lv3 — 第三者時刻付き（TSA / RFC 3161）」に。'
+                : 'TSA is now visible on /verify before uploading: the Lv1–Lv3 panel names the RFC 3161 .tsr token, and the badge reads “Lv3 — Third-Party Timestamped (TSA / RFC 3161)”.'}
+            </li>
+            <li>
+              {isJa
+                ? 'npm run tsa:health を追加。無料 TSA の応答を確認でき（最終確認 3 社すべて 200）、/docs に上流順（Sectigo → Open TSA）を明記しました。'
+                : 'Added npm run tsa:health to probe the free TSAs (all three returned 200), and documented the upstream order (Sectigo → Open TSA) in /docs.'}
+            </li>
+            <li>
+              {isJa
+                ? '読み込み表示をスケルトンに変更（見出し・本文・カードの形＋aria-busy）。/vault の見出しが単語の途中で折れる問題と、780px でナビが2行になる問題も修正。'
+                : 'Loading now renders a skeleton (title/body/card shapes + aria-busy). Also fixed the /vault heading splitting mid-word and the nav wrapping to two rows at 780px.'}
+            </li>
+          </ul>
+        </section>
+
+        <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold ga-text">v1.15.0 — 2026-12-12</h2>
           </div>
           <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
             <li>

@@ -3,6 +3,8 @@ import type { SupportedLocale } from '../core/storage/consent';
 export interface VaultTranslations {
   navItem: string;
   title: string;
+  /** Short label used on narrow screens so the heading never splits a word. */
+  shortTitle: string;
   subtitle: string;
   zeroCostNote: string;
   statsTotalProofs: string;
@@ -36,6 +38,7 @@ export interface VaultTranslations {
 const EN_VAULT: VaultTranslations = {
   navItem: 'Proof Vault',
   title: 'Local Proof Vault & Encrypted Storage',
+  shortTitle: 'Proof Vault',
   subtitle: 'Stores only compact signed certificates (~1 KiB each) locally in your browser. Artwork images and private keys are never stored here.',
   zeroCostNote: '¥0 · Local-First IndexedDB · AES-256-GCM Encrypted Vault',
   statsTotalProofs: 'Saved Proofs',
@@ -69,6 +72,7 @@ const EN_VAULT: VaultTranslations = {
 const JA_VAULT: VaultTranslations = {
   navItem: '証明保管庫 (Vault)',
   title: 'ローカル証明保管庫・暗号化ストレージ',
+  shortTitle: '証明保管庫',
   subtitle: '署名済みの軽量な作品証明データ（1件約1KB）のみをブラウザ内に保管します。作品画像本体や秘密鍵は保存されません。',
   zeroCostNote: '完全無料 (¥0) · ローカル正本 (IndexedDB) · AES-256-GCM 暗号化保管庫',
   statsTotalProofs: '保管中の証明数',

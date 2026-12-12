@@ -200,6 +200,18 @@ for (const route of ROUTES) {
     `<main style="max-width:56rem;margin:0 auto;padding:2rem 1.25rem;font-family:system-ui,-apple-system,sans-serif;line-height:1.6;"><h1>${escapeHtml(route.heading)}</h1><p>${escapeHtml(route.summary)}</p><nav aria-label="Primary pages"><a href="/">Home</a> · <a href="/create">Create</a> · <a href="/verify">Verify</a> · <a href="/tutorial">Tutorial</a> · <a href="/keys">Keys</a> · <a href="/devices">Devices</a> · <a href="/storage">Storage</a> · <a href="/exchange">Exchange</a> · <a href="/docs">Docs</a> · <a href="/privacypolicy">Privacy Policy</a></nav></main>`,
   );
 
+  // The SPA shell carries a visible pre-JS skeleton inside #root (React replaces
+  // it on mount). Give each route its own heading/summary there too, so a cold
+  // load of /create reads as the create page rather than the generic home copy.
+  html = html.replace(
+    /(<div data-chm-prerender="1"[^>]*>[\s\S]*?<h1[^>]*>)[\s\S]*?(<\/h1>)/,
+    `$1${escapeHtml(route.heading)}$2`,
+  );
+  html = html.replace(
+    /(<div data-chm-prerender="1"[^>]*>[\s\S]*?<h1[^>]*>[\s\S]*?<\/h1>\s*)<p[^>]*>[\s\S]*?(<\/p>)/,
+    `$1<p style="margin:0 0 1rem;max-width:42rem;">${escapeHtml(route.summary)}</p>`,
+  );
+
   const outPath = path.join(distDir, `${route.slug}.html`);
   fs.writeFileSync(outPath, html, 'utf8');
   console.log(`Generated SEO shell: dist/${route.slug}.html`);

@@ -48,6 +48,10 @@ jobs:
         run: npm ci --legacy-peer-deps
       - name: Lint
         run: npm run lint
+      # Guards the v8 finding: the site /changelog once lagged a release behind
+      # the footer. Fail fast instead of relying on a manual checklist.
+      - name: Version consistency (package.json / footer / /changelog / CHANGELOG.md)
+        run: npm run check:version
 
   unit:
     name: Unit & Integration Tests
@@ -100,6 +104,11 @@ jobs:
           cache: 'npm'
       - name: Install dependencies
         run: npm ci --legacy-peer-deps
+      # `vite preview` serves dist/, which the old single-job workflow produced
+      # in an earlier step. Keep that prerequisite explicit now that jobs are
+      # independent, otherwise the webServer never starts.
+      - name: Production Build (prerequisite for preview server)
+        run: npm run build
       - name: Get Playwright version
         id: playwright-version
         run: echo "version=$(node -p "require('./node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
