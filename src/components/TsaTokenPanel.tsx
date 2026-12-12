@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BadgeCheck, Clock, FileWarning, Globe, Upload } from 'lucide-react';
 import { verifyTsaToken } from '../core/tsa/rfc3161';
 import { useI18n } from '../i18n/context';
@@ -35,6 +35,12 @@ export function TsaTokenPanel({ artworkSha256Hex, onVerifiedChange }: TsaTokenPa
     verification?.parseOk && verification.imprintMatches && !verification.error,
   );
 
+  // Report upward so the three-stage card can render Lv3 only after the token
+  // parses, is granted, and stamps *this* artwork's SHA-256.
+  useEffect(() => {
+    onVerifiedChange?.(verified);
+  }, [verified, onVerifiedChange]);
+
   const handleFile = async (file: File | undefined) => {
     setReadError(null);
     if (!file) return;
@@ -48,7 +54,6 @@ export function TsaTokenPanel({ artworkSha256Hex, onVerifiedChange }: TsaTokenPa
     }
     const bytes = new Uint8Array(await file.arrayBuffer());
     setToken({ fileName: file.name, bytes });
-    onVerifiedChange?.(false);
   };
 
   return (
