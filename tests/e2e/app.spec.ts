@@ -89,7 +89,7 @@ test.describe('Certified Handmade E2E suite', () => {
     // Advanced home intentionally exposes technical entry points; the jargon-free
     // guarantee applies to the Simple Mode landing state checked below.
     const homeMainText = await page.locator('main').innerText();
-    expect(homeMainText).toContain('Your art. Your proof.');
+    expect(homeMainText).toContain('Tamper-evident signatures for your artwork.');
 
     // The rest of the flow runs from Simple Mode.
     await enableSimpleMode(page);
