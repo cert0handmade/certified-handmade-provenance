@@ -29,10 +29,23 @@ export function ChangelogPage() {
       <div className="space-y-4">
         <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-semibold ga-text">v1.7.0 — 2026-12-12</h2>
+            <h2 className="text-base font-semibold ga-text">v1.7.1 — 2026-12-12</h2>
             <span className="rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-0.5 text-[11px] font-mono ga-text-accent">
               Current
             </span>
+          </div>
+          <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
+            <li>
+              {isJa
+                ? 'TSA パネルの検証結果を親へ伝播させ、トークンが「付与済み・同一ハッシュ」のときだけ Lv3 バッジが出るよう修正（以前はレベルが上がらなかった）。'
+                : 'The TSA panel now propagates its result, so the Lv3 badge appears only when the token is granted and stamps the same hash (previously the level never advanced).'}
+            </li>
+          </ul>
+        </section>
+
+        <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold ga-text">v1.7.0 — 2026-12-12</h2>
           </div>
           <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
             <li>

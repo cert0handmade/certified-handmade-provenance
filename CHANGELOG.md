@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-12
+
+### Fixed
+- The TSA panel now reports its result upward, so the Lv3 badge appears **only** when the attached `.tsr` parses, is `granted`, and stamps the same artwork SHA-256 (previously the level never advanced).
+
 ## [1.7.0] - 2026-12-12
 
 ### Added
