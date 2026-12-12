@@ -287,13 +287,13 @@ export function DocsPracticalGuidesSection() {
             <ul className="list-disc pl-4 space-y-1">
               <li>
                 {isJa
-                  ? 'ブラウザ: rfc3161.ai.moda（CORS 対応・DigiCert 署名チェーン）'
-                  : 'Browser: rfc3161.ai.moda (CORS-enabled, DigiCert chain)'}
+                  ? '第1候補: 同一オリジンの /api/tsa（Cloudflare Pages Functions）→ Sectigo、失敗時は Open TSA。CORS 不要で第三者に依存しません。'
+                  : 'First: same-origin /api/tsa (Cloudflare Pages Function) → Sectigo, then Open TSA. No CORS, no third-party gateway.'}
               </li>
               <li>
                 {isJa
-                  ? '次点: 同一オリジンの /api/tsa（Cloudflare Pages Functions・任意デプロイ）→ Sectigo'
-                  : 'Next: same-origin /api/tsa (Cloudflare Pages Function, optional) → Sectigo'}
+                  ? '第2候補: rfc3161.ai.moda（CORS 対応ゲートウェイ／DigiCert 署名チェーン）。関数を配置していない自己ホスト向け。'
+                  : 'Second: rfc3161.ai.moda (CORS gateway, DigiCert chain) for self-hosters who do not deploy the function.'}
               </li>
               <li>
                 {isJa

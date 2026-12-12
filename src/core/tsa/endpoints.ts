@@ -69,12 +69,19 @@ export const ALL_TSA_ENDPOINTS: readonly TsaEndpoint[] = [
   ...CLI_TSA_ENDPOINTS,
 ];
 
+/**
+ * Ordered targets for an in-browser timestamp request.
+ *
+ * The same-origin Pages Function comes first: it needs no third party and no
+ * CORS. Public CORS-enabled gateways are the fallback so self-hosters who do
+ * not deploy `functions/api/tsa.ts` still get Lv3.
+ */
 export function browserTsaTargets(origin?: string): string[] {
-  const targets = BROWSER_TSA_ENDPOINTS.map((e) => e.url);
+  const targets: string[] = [];
   const base = origin ?? (typeof window !== 'undefined' ? window.location.origin : '');
-  // The same-origin function is tried last: it needs a Cloudflare Pages deploy.
   if (base && base !== 'null' && !base.startsWith('file:')) {
     targets.push(`${base.replace(/\/$/, '')}${SAME_ORIGIN_TSA_PATH}`);
   }
+  targets.push(...BROWSER_TSA_ENDPOINTS.map((e) => e.url));
   return targets;
 }

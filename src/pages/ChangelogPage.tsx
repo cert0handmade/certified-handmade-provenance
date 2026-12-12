@@ -29,10 +29,33 @@ export function ChangelogPage() {
       <div className="space-y-4">
         <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-semibold ga-text">v1.8.0 — 2026-12-12</h2>
+            <h2 className="text-base font-semibold ga-text">v1.9.0 — 2026-12-12</h2>
             <span className="rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-0.5 text-[11px] font-mono ga-text-accent">
               Current
             </span>
+          </div>
+          <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
+            <li>
+              {isJa
+                ? '同一オリジンの /api/tsa（Cloudflare Pages Function）を追加。ブラウザは CORS も第三者ゲートウェイも不要になりました。'
+                : 'Added a same-origin /api/tsa Pages Function: the browser now needs neither CORS nor a third-party gateway.'}
+            </li>
+            <li>
+              {isJa
+                ? 'POST・専用 Content-Type・4KiB 上限・同一オリジン検査・簡易レート制限で、オープンリレー化を防止。転送先は Sectigo（失敗時 Open TSA）、本文は記録しません。'
+                : 'POST + dedicated content type, 4 KiB cap, same-origin check, and a light rate limit prevent open-relay abuse. Upstream is Sectigo (fallback Open TSA) and bodies are never logged.'}
+            </li>
+            <li>
+              {isJa
+                ? 'クライアントの優先順位を /api/tsa → rfc3161.ai.moda → CLI に変更。'
+                : 'Client priority is now /api/tsa → rfc3161.ai.moda → CLI.'}
+            </li>
+          </ul>
+        </section>
+
+        <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold ga-text">v1.8.0 — 2026-12-12</h2>
           </div>
           <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
             <li>

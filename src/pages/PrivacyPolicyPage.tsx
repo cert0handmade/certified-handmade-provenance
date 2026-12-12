@@ -118,8 +118,8 @@ export function PrivacyPolicyPage({
               </li>
               <li>
                 {isJa
-                  ? '第三者タイムスタンプ（任意）: 「TSA を取得」を押した場合のみ、作品の SHA-256 ハッシュだけを rfc3161.ai.moda（CORS 対応ゲートウェイ）、または同一オリジンの /api/tsa 経由で無料 TSA（Sectigo 等）へ送信（原画・秘密鍵・ファイル名は送信しません。送信先にはハッシュと接続元 IP が見えます）'
-                  : 'Third-party timestamp (optional): only when you press “Get TSA stamp”, the artwork SHA-256 alone is sent to rfc3161.ai.moda (CORS-enabled gateway) or via the same-origin /api/tsa to a free TSA such as Sectigo (no artwork, keys, or file names; the endpoint sees your hash and IP)'}
+                  ? '第三者タイムスタンプ（任意）: 「TSA を取得」を押した場合のみ、作品の SHA-256 ハッシュだけを、同一オリジンの /api/tsa（当方の Cloudflare Pages Function。本文は記録しません）を経由して無料 TSA（Sectigo、失敗時は Open TSA）へ送信します。関数が未配置の環境では rfc3161.ai.moda を直接利用します。原画・秘密鍵・ファイル名は送信しません（送信先にはハッシュと接続元 IP が見えます）'
+                  : 'Third-party timestamp (optional): only when you press “Get TSA stamp”, the artwork SHA-256 alone is sent through our same-origin /api/tsa (a Cloudflare Pages Function that never logs the body) to a free TSA (Sectigo, falling back to Open TSA). Where the function is not deployed, rfc3161.ai.moda is used directly. No artwork, keys, or file names are sent (the endpoint sees your hash and IP)'}
               </li>
             </ul>
           </div>

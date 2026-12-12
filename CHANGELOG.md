@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-12
+
+### Added
+- **Same-origin `/api/tsa` Pages Function.** The timestamp proxy now runs on our own Cloudflare Pages origin (`functions/api/tsa.ts`), so the browser needs no CORS and no third-party gateway:
+  - POST + `application/timestamp-query` only, 4 KiB body cap, same-origin check (`Sec-Fetch-Site` / `Origin`), best-effort per-isolate rate limit — it cannot be used as an open relay.
+  - Forwards to Sectigo with Open TSA as fallback, returns the token unchanged with `cache-control: no-store`, and never logs the request body (it only contains a SHA-256 imprint).
+- **Client endpoint priority updated**: `/api/tsa` first, `rfc3161.ai.moda` second (self-hosters without the function), CLI third.
+
+### Tests
+- 8 new unit tests for the Pages Function (proxy, preflight, method/type rejection, cross-origin refusal, body cap, upstream fallback, 502 with attempt details) and updated chain-order tests.
+
 ## [1.8.0] - 2026-12-12
 
 ### Added

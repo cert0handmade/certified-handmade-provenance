@@ -13,10 +13,10 @@ afterEach(() => {
 });
 
 describe('browser TSA request chain', () => {
-  it('tries a CORS-capable public TSA before the same-origin function', () => {
+  it('tries the same-origin Pages Function before third-party gateways', () => {
     const targets = browserTsaTargets('https://www.certified-handmade.com');
-    expect(targets[0]).toBe('https://rfc3161.ai.moda');
-    expect(targets.at(-1)).toBe('https://www.certified-handmade.com/api/tsa');
+    expect(targets[0]).toBe('https://www.certified-handmade.com/api/tsa');
+    expect(targets).toContain('https://rfc3161.ai.moda');
   });
 
   it('returns the token when the first endpoint grants a matching imprint', async () => {
@@ -31,7 +31,7 @@ describe('browser TSA request chain', () => {
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.endpoint).toBe('https://rfc3161.ai.moda');
+    expect(result.endpoint).toBe('https://www.certified-handmade.com/api/tsa');
     expect(result.info.status).toBe('granted');
     expect(result.info.genTime).toBe('2026-12-12T08:44:02.000Z');
     expect(result.tokenBytes.byteLength).toBe(token.byteLength);
@@ -39,7 +39,7 @@ describe('browser TSA request chain', () => {
     expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({ credentials: 'omit' });
   });
 
-  it('falls through to the next endpoint when the first is CORS-blocked', async () => {
+  it('falls through to the next endpoint when the first one is unreachable', async () => {
     let call = 0;
     vi.stubGlobal(
       'fetch',
@@ -58,7 +58,7 @@ describe('browser TSA request chain', () => {
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.endpoint).toBe('https://www.certified-handmade.com/api/tsa');
+    expect(result.endpoint).toBe('https://rfc3161.ai.moda');
   });
 
   it('rejects a token that stamps a different hash', async () => {
