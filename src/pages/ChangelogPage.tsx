@@ -29,11 +29,32 @@ export function ChangelogPage() {
       <div className="space-y-4">
         <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-semibold ga-text">v1.6.7 — 2026-12-12</h2>
+            <h2 className="text-base font-semibold ga-text">v1.6.8 — 2026-12-12</h2>
             <span className="rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-0.5 text-[11px] font-mono ga-text-accent">
               Current
             </span>
           </div>
+          <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
+            <li>
+              {isJa
+                ? 'CI をグリーン化。残っていた旧アサーション（verify-no-local-notice-note）を現行の信頼カード検証へ置き換え、デスクトップ／モバイル双方の E2E 全 132 件が成功。'
+                : 'CI is now green: replaced the final stale assertion (verify-no-local-notice-note) with current trust-card checks so all 132 E2E checks pass on desktop and mobile.'}
+            </li>
+            <li>
+              {isJa
+                ? 'v1.6.4 / v1.6.5 のタグと GitHub Release を補完し、サイトの更新履歴と GitHub のリリース一覧を一致させました。'
+                : 'Backfilled v1.6.4 / v1.6.5 tags and GitHub Releases so the site changelog matches GitHub releases with no gaps.'}
+            </li>
+            <li>
+              {isJa
+                ? 'リリース手順（CI グリーン → タグ → Release → README → /changelog → フッター）を明文化。'
+                : 'Documented the release checklist: green CI → tag → Release → README → /changelog → footer check.'}
+            </li>
+          </ul>
+        </section>
+
+        <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
+          <h2 className="text-base font-semibold ga-text">v1.6.7 — 2026-12-12</h2>
           <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
             <li>
               {isJa

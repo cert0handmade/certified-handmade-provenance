@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.8] - 2026-12-12
+
+### Fixed
+- **CI now green end-to-end.** Replaced the last stale Playwright assertion (`verify-no-local-notice-note`, removed in `0ebb3a6`) with current trust-card checks, so all 132 E2E checks (desktop + mobile Chromium) pass on `main`.
+
+### Release hygiene
+- **Backfilled missing releases.** `v1.6.4` and `v1.6.5` now have git tags and GitHub Releases pointing at their original commits (`3391f73` and `e9a6fd7`), so the GitHub release list matches the site `/changelog` with no silent gaps.
+- **Release checklist documented.** A release is only cut when `main` CI is green; order is tag → GitHub Release → README version → site `/changelog` → footer version check.
+
 ## [1.6.7] - 2026-12-12
 
 ### Fixed

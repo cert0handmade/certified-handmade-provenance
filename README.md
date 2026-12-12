@@ -3,7 +3,7 @@
 [![CI](https://github.com/cert0handmade/certified-handmade-provenance/actions/workflows/ci.yml/badge.svg)](https://github.com/cert0handmade/certified-handmade-provenance/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-**Your Art. Your Rights. Your Freedom.** (v1.6.7)
+**Your Art. Your Rights. Your Freedom.** (v1.6.8)
 
 Certified Handmade is a free, open-source artwork provenance toolkit. It signs artwork locally with Ed25519. **New artwork QR issuance requires an internet connection:** the app encrypts the signed proof, confirms it can be read from two distinct free Nostr relays, and embeds a short `https://www.certified-handmade.com/p/#…` link. No artwork pixels or private signing keys are sent. Anyone holding the link can verify; it is not access control. Older self-contained QR codes and portable proof files still verify offline.
 
