@@ -309,7 +309,7 @@ export function Layout({
               <div className="flex items-center justify-between gap-2 overflow-x-auto chm-no-scrollbar min-w-0 py-0.5">
                 <nav
                   aria-label={t.a11y.advancedNavAria}
-                  className="flex flex-nowrap md:flex-wrap items-center gap-1 min-w-0 shrink-0 md:shrink"
+                  className="flex flex-nowrap xl:flex-wrap items-center gap-1 min-w-0 shrink-0 xl:shrink"
                 >
                   {cockpitNavItems.map((item) => {
                     const Icon = item.icon;
@@ -623,7 +623,7 @@ export function Layout({
             className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t ga-border pt-3"
           >
             <p className="font-medium ga-text-secondary" data-testid="footer-version-text">
-              {t.footer.copyright} · v1.15.1
+              {t.footer.copyright} · v1.16.0
             </p>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="text-[10px]">{t.footer.localFirst}</span>

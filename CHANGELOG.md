@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-13
+
+### Added
+- **`npm run tsa:health`** (`scripts/chm-tsa-health.mjs`) probes the free RFC 3161 endpoints and prints status/latency. Run before a release so “TSA works” is a checked claim. Last run 2026-12-12: Sectigo 200 (867 ms), Open TSA 200 (1.2 s), ai.moda 200 (734 ms).
+- **TSA is visible on `/verify` before any upload.** The pre-verification panel now explains Lv1/Lv2/Lv3 including “RFC 3161 TSA token (.tsr)”, and the result badge reads “Lv3 — Third-Party Timestamped (TSA / RFC 3161)”.
+
+### Changed
+- **`/docs` states the upstream order** — `/api/tsa` tries Sectigo, then Open TSA — so the single-provider concern is documented rather than implied.
+- **Route loading uses a skeleton**, not a bare spinner: title/subtitle/card placeholders plus `aria-busy` and a screen-reader status.
+
+### Fixed
+- **`/vault` heading no longer splits mid-word** (“Storag/e”): `break-normal` with a responsive type scale.
+- **Advanced cockpit nav stays on one row below 1280px** (horizontally scrollable) instead of wrapping to two rows at 780px.
+
 ## [1.15.1] - 2026-12-13
 
 ### Fixed (CI)

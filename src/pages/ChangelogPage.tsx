@@ -29,10 +29,33 @@ export function ChangelogPage() {
       <div className="space-y-4">
         <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-semibold ga-text">v1.15.0 — 2026-12-12</h2>
+            <h2 className="text-base font-semibold ga-text">v1.16.0 — 2026-12-13</h2>
             <span className="rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-0.5 text-[11px] font-mono ga-text-accent">
               Current
             </span>
+          </div>
+          <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
+            <li>
+              {isJa
+                ? '/verify を開いた時点で TSA が見えるように。Lv1〜Lv3 の説明に「RFC 3161 の .tsr トークン」を明記し、結果バッジも「Lv3 — 第三者時刻付き（TSA / RFC 3161）」に。'
+                : 'TSA is now visible on /verify before uploading: the Lv1–Lv3 panel names the RFC 3161 .tsr token, and the badge reads “Lv3 — Third-Party Timestamped (TSA / RFC 3161)”.'}
+            </li>
+            <li>
+              {isJa
+                ? 'npm run tsa:health を追加。無料 TSA の応答を確認でき（最終確認 3 社すべて 200）、/docs に上流順（Sectigo → Open TSA）を明記しました。'
+                : 'Added npm run tsa:health to probe the free TSAs (all three returned 200), and documented the upstream order (Sectigo → Open TSA) in /docs.'}
+            </li>
+            <li>
+              {isJa
+                ? '読み込み表示をスケルトンに変更（見出し・本文・カードの形＋aria-busy）。/vault の見出しが単語の途中で折れる問題と、780px でナビが2行になる問題も修正。'
+                : 'Loading now renders a skeleton (title/body/card shapes + aria-busy). Also fixed the /vault heading splitting mid-word and the nav wrapping to two rows at 780px.'}
+            </li>
+          </ul>
+        </section>
+
+        <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold ga-text">v1.15.0 — 2026-12-12</h2>
           </div>
           <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
             <li>
