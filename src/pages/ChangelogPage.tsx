@@ -29,11 +29,22 @@ export function ChangelogPage() {
       <div className="space-y-4">
         <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-semibold ga-text">v1.6.8 — 2026-12-12</h2>
+            <h2 className="text-base font-semibold ga-text">v1.6.9 — 2026-12-12</h2>
             <span className="rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-0.5 text-[11px] font-mono ga-text-accent">
               Current
             </span>
           </div>
+          <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
+            <li>
+              {isJa
+                ? '/verify に、アップロード前から読める「証明の強さ（Lv1 / Lv2 / Lv3）」の静的注記を追加（/docs の定義表と同一の尺度）。'
+                : 'Added a static Lv1 / Lv2 / Lv3 proof-strength legend on /verify, readable before any upload and matching the /docs table.'}
+            </li>
+          </ul>
+        </section>
+
+        <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
+          <h2 className="text-base font-semibold ga-text">v1.6.8 — 2026-12-12</h2>
           <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
             <li>
               {isJa

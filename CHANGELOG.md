@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.9] - 2026-12-12
+
+### Added
+- **Static proof-strength legend on `/verify`.** Visitors now see the Lv1 / Lv2 / Lv3 scale before uploading anything, mirroring the `/docs#proof-levels` table.
+
 ## [1.6.8] - 2026-12-12
 
 ### Fixed
