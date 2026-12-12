@@ -61,6 +61,7 @@ import { HelpIconButton } from '../components/ui/HelpIconButton';
 import { ThreeStepIndicator, WorkerProgressBar } from '../components/ui/StepProgressBar';
 import { VerifiedArtworkDetailsCard } from '../components/VerifiedArtworkDetailsCard';
 import { VerificationThreeStageCard } from '../components/VerificationThreeStageCard';
+import { TsaTokenPanel } from '../components/TsaTokenPanel';
 import { base64UrlEncode, bytesToHex } from '../core/crypto/sha256';
 import { getStoredDiscordBinding } from '../core/discord/identityLink';
 import { getSampleSignedArtworkFile } from '../core/demo/sampleArtwork';
@@ -172,6 +173,7 @@ export function VerifyCertificatePage() {
   const [attachedFallbackDataUrl, setAttachedFallbackDataUrl] = useState<string | null>(null);
   const [scannerSweeping, setScannerSweeping] = useState(false);
   const [result, setResult] = useState<VerificationResult | null>(null);
+  const [tsaVerified, setTsaVerified] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [qrInfoNote, setQrInfoNote] = useState<string | null>(null);
   const [recoveryNotice, setRecoveryNotice] = useState<string | null>(null);
@@ -1631,6 +1633,11 @@ export function VerifyCertificatePage() {
       <VerificationThreeStageCard
         result={result}
         hasProvenanceEvidence={Boolean(evidenceSummary || v3EvidenceMatch)}
+        hasThirdPartyTimestamp={tsaVerified}
+      />
+      <TsaTokenPanel
+        artworkSha256Hex={result.computedArtworkSha256Hex}
+        onVerifiedChange={setTsaVerified}
       />
       {!isAdvanced && simpleVerdictKind && simpleVerdictCopy && (
         <section

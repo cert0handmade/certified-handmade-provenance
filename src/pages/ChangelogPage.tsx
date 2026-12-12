@@ -29,10 +29,33 @@ export function ChangelogPage() {
       <div className="space-y-4">
         <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-semibold ga-text">v1.6.10 — 2026-12-12</h2>
+            <h2 className="text-base font-semibold ga-text">v1.7.0 — 2026-12-12</h2>
             <span className="rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-0.5 text-[11px] font-mono ga-text-accent">
               Current
             </span>
+          </div>
+          <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
+            <li>
+              {isJa
+                ? '無料 RFC 3161 TSA を実装。Sectigo（フォールバック: Open TSA）からトークンを取得する CLI（npm run tsa）と、/verify で .tsr を添付して Lv3 にする検証パネルを追加。'
+                : 'Implemented free RFC 3161 TSA: a CLI (npm run tsa) that requests a token from Sectigo (fallback Open TSA), plus a /verify panel that attaches a .tsr to reach Lv3.'}
+            </li>
+            <li>
+              {isJa
+                ? '送信するのは作品の SHA-256 のみ。原画・秘密鍵・ファイル名は送信せず、依頼したときだけ送信します（プライバシーポリシーにも追記）。'
+                : 'Only the artwork SHA-256 is sent, never the artwork, keys, or file names, and only on explicit request. Privacy policy updated.'}
+            </li>
+            <li>
+              {isJa
+                ? 'ブラウザは公開 TSA の CORS 制約で直接呼べないため、取得は CLI・検証はオフラインで行う構成。CMS 署名チェーンはブラウザで検証しない旨を /docs に明記（openssl ts -verify を案内）。'
+                : 'Public TSAs lack CORS headers, so the CLI requests and the browser verifies offline. The CMS chain is not verified in-browser and this is stated in /docs (openssl ts -verify).'}
+            </li>
+          </ul>
+        </section>
+
+        <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold ga-text">v1.6.10 — 2026-12-12</h2>
           </div>
           <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
             <li>

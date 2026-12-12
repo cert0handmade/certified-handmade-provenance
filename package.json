@@ -1,8 +1,8 @@
 {
   "name": "certified-handmade",
-  "version": "1.6.10",
+  "version": "1.7.0",
   "private": true,
-  "description": "Certified Handmade — Local-first, open-source cryptographic provenance & QR toolkit for human-made digital art.",
+  "description": "Certified Handmade \u2014 Local-first, open-source cryptographic provenance & QR toolkit for human-made digital art.",
   "license": "MIT",
   "type": "module",
   "repository": {
@@ -25,7 +25,8 @@
     "check:handle": "node scripts/verify-atproto-handle.mjs",
     "bench:watermark": "vitest run --config vitest.bench.config.ts",
     "build:cli": "node scripts/build-scan-cli.mjs",
-    "scan": "npm run build:cli && node dist-cli/chm-scan.mjs"
+    "scan": "npm run build:cli && node dist-cli/chm-scan.mjs",
+    "tsa": "node scripts/chm-tsa.mjs"
   },
   "dependencies": {
     "@helia/json": "^6.0.6",

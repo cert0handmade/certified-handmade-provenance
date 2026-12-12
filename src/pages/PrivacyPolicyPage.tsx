@@ -116,6 +116,11 @@ export function PrivacyPolicyPage({
                   ? 'お問い合わせフォーム: 送信時のみ Formspree 経由で入力内容を運営者へ送信'
                   : 'Contact form: only on submission; sends entered fields via Formspree'}
               </li>
+              <li>
+                {isJa
+                  ? '第三者タイムスタンプ（任意）: 「TSA 付き」を選んだ場合のみ、作品の SHA-256 ハッシュだけを Sectigo または Open TSA へ送信（原画・秘密鍵・ファイル名は送信しません）'
+                  : 'Third-party timestamp (optional): only if you request one, the artwork SHA-256 alone is sent to Sectigo or Open TSA (no artwork, keys, or file names)'}
+              </li>
             </ul>
           </div>
         </div>

@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-12
+
+### Added
+- **Free RFC 3161 TSA integration (Lv3).** Third-party timestamps now actually exist instead of being a definition-only level:
+  - `src/core/tsa/rfc3161.ts` builds a DER `TimeStampReq` (SHA-256 imprint + 8-byte nonce + `certReq`) and parses `TimeStampResp` with a dependency-free DER reader, extracting status, `genTime`, policy OID, message imprint, and nonce echo. CMS signature verification is explicitly **not** claimed in-browser.
+  - `scripts/chm-tsa.mjs` (`npm run tsa`) requests a token from **Sectigo** (`https://timestamp.sectigo.com`) with **Open TSA** (`https://tsr.open-tsa.eu`) as fallback, verifies the returned imprint matches, and writes a `.tsr`.
+  - `/verify` gains a TSA panel: attach a `.tsr` and the proof is recomputed at **Lv3** only when the token parses, is `granted`, and stamps the same SHA-256.
+  - `/docs` documents the flow, default endpoints, `openssl ts -verify` chain check, and the honest limits.
+
+### Privacy
+- Only the 32-byte artwork SHA-256 leaves the device, and only when the user explicitly requests a timestamp. The privacy policy now lists TSA as an optional outbound data path.
+
+### Notes
+- Public free TSAs send no CORS headers, so the browser cannot POST to them directly; the CLI performs the request and the browser verifies offline. Free TSAs are **not** eIDAS-qualified timestamps and carry no SLA.
+
 ## [1.6.10] - 2026-12-12
 
 ### Fixed

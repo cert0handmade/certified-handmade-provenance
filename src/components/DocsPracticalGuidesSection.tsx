@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { CheckCircle2, Layers, QrCode, Share2, ShieldAlert, XCircle } from 'lucide-react';
+import { CheckCircle2, Clock, Layers, QrCode, Share2, ShieldAlert, XCircle } from 'lucide-react';
 import { useI18n } from '../i18n/context';
 
 export function DocsPracticalGuidesSection() {
@@ -22,6 +22,9 @@ export function DocsPracticalGuidesSection() {
         </a>
         <a href="#sns-recompression-guide" className="rounded-lg border ga-border ga-surface-subtle px-2.5 py-1 ga-text-secondary hover:ga-text">
           {isJa ? 'SNS・QR 配置ガイド' : 'SNS & QR Guide'}
+        </a>
+        <a href="#free-tsa" className="rounded-lg border ga-border ga-surface-subtle px-2.5 py-1 ga-text-secondary hover:ga-text">
+          {isJa ? '無料 TSA（Lv3）' : 'Free TSA (Lv3)'}
         </a>
         <a href="#docs-glossary" className="rounded-lg border ga-border ga-surface-subtle px-2.5 py-1 ga-text-secondary hover:ga-text">
           {isJa ? '用語集' : 'Glossary'}
@@ -235,6 +238,63 @@ export function DocsPracticalGuidesSection() {
           <Link to="/about" className="ga-text-accent underline underline-offset-4">
             {isJa ? '運営者情報・未監査ステータス・資金透明性を見る →' : 'View Operator Info, Audit Status & Transparency →'}
           </Link>
+        </div>
+      </section>
+
+      {/* v6: Free RFC 3161 TSA (Lv3) */}
+      <section className="ga-card rounded-2xl p-5 space-y-4" id="free-tsa">
+        <div className="space-y-1">
+          <h2 className="text-base sm:text-lg font-semibold ga-text flex items-center gap-2">
+            <Clock className="h-4 w-4 ga-text-accent shrink-0" aria-hidden="true" />
+            <span>
+              {isJa
+                ? '無料 TSA（RFC 3161）で Lv3 にする — 送るのはハッシュだけ'
+                : 'Reaching Lv3 with a free TSA (RFC 3161) — hash only'}
+            </span>
+          </h2>
+          <p className="text-xs sm:text-sm ga-text-secondary leading-relaxed">
+            {isJa
+              ? 'タイムスタンプは既定では端末のローカル時計による自己申告です。無料の RFC 3161 TSA に「作品の SHA-256」だけを送ってトークン（.tsr）を受け取り、/verify で添付すると、時刻が第三者に裏付けられて Lv3 になります。'
+              : 'Timestamps default to your device clock (self-declared). Send only the artwork SHA-256 to a free RFC 3161 TSA, receive a .tsr token, and attach it in /verify to have the time corroborated by a third party (Lv3).'}
+          </p>
+        </div>
+
+        <div className="rounded-xl border ga-border ga-surface-subtle p-3.5 space-y-2 text-xs">
+          <p className="font-semibold ga-text">{isJa ? '手順' : 'How to'}</p>
+          <ol className="list-decimal pl-4 space-y-1 ga-text-secondary">
+            <li>
+              {isJa
+                ? '同梱 CLI でトークンを取得: node scripts/chm-tsa.mjs --file <署名済みファイル>'
+                : 'Request a token with the bundled CLI: node scripts/chm-tsa.mjs --file <signed file>'}
+            </li>
+            <li>{isJa ? '/verify で署名済み作品を開く' : 'Open the signed artwork in /verify'}</li>
+            <li>{isJa ? '「.tsr を添付」でトークンを読み込む → Lv3 表示' : 'Click “Attach .tsr” → the proof shows Lv3'}</li>
+            <li className="break-all">
+              {isJa
+                ? '完全な検証（任意）: openssl ts -verify -in token.tsr -data <file> -CAfile <tsa-chain.pem>'
+                : 'Full verification (optional): openssl ts -verify -in token.tsr -data <file> -CAfile <tsa-chain.pem>'}
+            </li>
+          </ol>
+        </div>
+
+        <div className="grid gap-2.5 sm:grid-cols-2 text-xs ga-text-secondary">
+          <div className="rounded-xl border ga-border ga-surface-subtle p-3 space-y-1">
+            <p className="font-semibold ga-text">{isJa ? '既定の送信先' : 'Default endpoints'}</p>
+            <ul className="list-disc pl-4 space-y-1">
+              <li>{isJa ? 'メイン: Sectigo（https://timestamp.sectigo.com）' : 'Primary: Sectigo (https://timestamp.sectigo.com)'}</li>
+              <li>{isJa ? 'フォールバック: Open TSA（https://tsr.open-tsa.eu）' : 'Fallback: Open TSA (https://tsr.open-tsa.eu)'}</li>
+              <li>{isJa ? 'DigiCert / GlobalSign / Entrust は http のみのため CLI・中継向け' : 'DigiCert / GlobalSign / Entrust are http-only: CLI or relay only'}</li>
+            </ul>
+          </div>
+          <div className="rounded-xl border amber-500/30 border p-3 space-y-1">
+            <p className="font-semibold ga-text">{isJa ? '限界（正直な注記）' : 'Limits (disclosed)'}</p>
+            <ul className="list-disc pl-4 space-y-1">
+              <li>{isJa ? '無料 TSA は eIDAS の「適格タイムスタンプ」ではありません（法的効力は別途有料 TSA が必要）。' : 'Free TSAs are not eIDAS “qualified” timestamps; legal-grade timing needs a paid TSA.'}</li>
+              <li>{isJa ? 'SLA はありません。TSA が落ちているときは Lv2 のまま署名を続けられます。' : 'No SLA. If a TSA is down you simply stay at Lv2 and can still sign.'}</li>
+              <li>{isJa ? '公開 TSA は CORS ヘッダーを返さないため、ブラウザからは直接呼べません（CLI を使用）。' : 'Public TSAs send no CORS headers, so the browser cannot call them directly (use the CLI).'}</li>
+              <li>{isJa ? 'ブラウザ内では CMS 署名チェーンを検証しません（openssl で実施）。' : 'The CMS chain is not verified in-browser; use openssl.'}</li>
+            </ul>
+          </div>
         </div>
       </section>
 
