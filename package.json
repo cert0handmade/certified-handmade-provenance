@@ -41,7 +41,7 @@
     "fzstd": "^0.1.1",
     "helia": "^7.2.0",
     "jsqr": "^1.4.0",
-    "lucide-react": "^1.77.0",
+    "lucide-react": "^1.84.0",
     "multiformats": "^14.0.8",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
