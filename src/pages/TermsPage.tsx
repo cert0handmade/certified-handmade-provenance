@@ -85,9 +85,20 @@ export function TermsPage() {
         </section>
 
         <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2.5">
+          <h2 className="text-base sm:text-lg font-semibold ga-text">
+            {isJa ? '4. 通報・なりすまし・紛争への対応手順' : '4. Abuse Reporting & Dispute Procedure'}
+          </h2>
+          <p className="text-xs sm:text-sm ga-text-secondary leading-relaxed">
+            {isJa
+              ? '他人の作品への無断署名やなりすましを確認された場合は、フッターの「お問い合わせ」フォームより、①対象の証明ハッシュまたは URL、②理由、③元の作品・権利を示す証拠リンクを添えてご連絡ください。中央サーバーを持たない設計上、運営者が第三者の端末内ファイルを削除することはできませんが、確認できた悪用鍵については検証時の警告表示・失効情報の案内等の範囲で対応します。誤通報に対する異議申し立ても同じ窓口で受け付けます。'
+              : 'To report unauthorized signing or impersonation, use the footer Contact Form with: (1) target proof hash/URL, (2) reason, and (3) supporting evidence link. Because Certified Handmade has no central server, the maintainer cannot delete files on third-party devices, but verified abuse keys may be flagged with verification warnings. Counter-notices / appeals are accepted through the same channel.'}
+          </p>
+        </section>
+
+        <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2.5">
           <h2 className="text-base sm:text-lg font-semibold ga-text flex items-center gap-2">
             <ShieldAlert className="h-5 w-5 ga-text-accent shrink-0" aria-hidden="true" />
-            <span>{isJa ? '4. 脆弱性報告の手順' : '4. Vulnerability Reporting'}</span>
+            <span>{isJa ? '5. 脆弱性報告の手順' : '5. Vulnerability Reporting'}</span>
           </h2>
           <p className="text-xs sm:text-sm ga-text-secondary leading-relaxed">
             {isJa

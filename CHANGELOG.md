@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.5] - 2026-12-12
+
+### Added
+- **Proof strength levels (Lv1 / Lv2 / Lv3)** on `/verify`: distinguishes Lv1 (signature only, self-declared), Lv2 (with working-file provenance), and Lv3 (third-party TSA timestamped).
+- **Verification report export & embed**: copy plain-text summary, export `.json` verification report, or copy an HTML embed badge snippet directly from `/verify`.
+- **Key lifecycle & `.well-known` guide**: added revocation/rotation/leak response checklist and `/.well-known/certified-handmade.json` domain verification guidance in `/keys`.
+- **Transparency & dispute procedures**: added QR local-generation code proof (`src/core/qr/qrGenerator.ts`), dispute/report procedure in `/terms`, audit roadmap in `/about`, and a unified "What Is / Is Not Transmitted" inventory in `/privacypolicy`.
+
+### Fixed
+- Restored `footer-changelog-btn` alongside the dedicated `/changelog` page link to keep Playwright E2E accessibility checks green.
+- Aligned version numbers and release dates across `package.json`, `CHANGELOG.md`, and `/changelog` (noting that `v1.6.1–v1.6.3` were internal staging iterations consolidated into `v1.6.4`).
+
+## [1.6.4] - 2026-12-12
+
+### Added
+- Dedicated `/about`, `/terms`, and `/changelog` pages, plus `/privacy` → `/privacypolicy` redirect.
+- Honest boundary copy clarifying that Certified Handmade is not an AI detector, anti-repost DRM, or legal copyright registration.
+- 3-step key backup checklist, 3-stage verification summary, C2PA comparison guide, and SNS/QR placement guide.
+
+### Earlier Unreleased Highlights (merged into 1.6.4)
+
 ### Added
 - **First-run value proposition.** Simple Mode now shows a compact "30-second tour" hero above the key form only when no local key exists: create a key locally, sign the PNG, then share an offline QR/link proof. It hides automatically once a key is stored, and the same receiving-side preview is available on `/tutorial`.
 - **Interactive verification preview.** A clearly labelled demo proof card shows the artist name, timestamp, tamper-check verdict, key fingerprint, and an offline QR. Visitors can replay the check animation or open the real sample at `/verify?demo=sample`; no demo data leaves the browser.

@@ -127,6 +127,33 @@ export function KeyBackupChecklistCard({
           </code>
         </div>
       )}
+
+      {/* 3.3 Key Lifecycle & Leak Response + 3.4 .well-known guidance */}
+      <details className="rounded-xl border ga-border ga-surface-subtle p-3 text-xs">
+        <summary className="cursor-pointer font-semibold ga-text">
+          {isJa
+            ? '鍵の失効・ローテーション・漏洩時の対応 / .well-known 公開ガイド'
+            : 'Key Revocation, Rotation, Leak Response & .well-known Guide'}
+        </summary>
+        <div className="mt-2.5 space-y-2.5 ga-text-secondary leading-relaxed">
+          <p>
+            <strong className="ga-text">
+              {isJa ? '鍵の状態（有効 / 旧鍵 / 失効）:' : 'Key States (Active / Rotated / Revoked):'}
+            </strong>{' '}
+            {isJa
+              ? '鍵をローテーションした場合、過去の作品署名は「旧鍵」として有効のまま残ります。秘密鍵が漏洩した場合は、詳細モードの「失効・ローテーション通知」から署名付き失効通知を発行し、SNS・サイトの公開鍵を速やかに差し替えてください。'
+              : 'When rotating keys, historical artwork signatures remain valid as rotated keys. If a private key leaks, issue a signed revocation notice in Advanced Keys and immediately replace the public key on your SNS/website.'}
+          </p>
+          <p>
+            <strong className="ga-text">
+              {isJa ? '独自ドメインでの公開（/.well-known/）:' : 'Domain Verification (/.well-known/):'}
+            </strong>{' '}
+            {isJa
+              ? '自分のサイトに /.well-known/certified-handmade.json を配置し、公開鍵フィンガープリントと SNS プロフィール URL を併記することで、複数箇所での本人照合が可能になります。'
+              : 'Host /.well-known/certified-handmade.json on your domain listing your public key fingerprint and SNS profile URLs so verifiers can cross-check your identity across multiple sources.'}
+          </p>
+        </div>
+      </details>
     </section>
   );
 }

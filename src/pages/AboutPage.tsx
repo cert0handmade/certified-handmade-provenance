@@ -129,11 +129,11 @@ export function AboutPage() {
         <ul className="space-y-2 text-xs sm:text-sm ga-text-secondary list-disc pl-5">
           <li>
             <strong className="ga-text">
-              {isJa ? 'QR コード生成:' : 'QR Code Generation:'}
+              {isJa ? 'QR コード生成（ローカル・コード根拠あり）:' : 'QR Code Generation (Local, Code-Verifiable):'}
             </strong>{' '}
             {isJa
-              ? 'ブラウザ内の qrcode ライブラリでローカル生成（外部 API 送信なし）。'
-              : 'Generated locally in-browser via the qrcode library (no external API).'}
+              ? 'src/core/qr/qrGenerator.ts 内で npm の qrcode ライブラリを用いてブラウザ内ローカル生成（外部 QR API 送信なし）。DevTools の Network タブで通信ゼロを確認できます。「QR 画像生成」と任意の「Nostr 公開・検索」は完全に分離されています。'
+              : 'Generated locally in-browser via the npm qrcode package in src/core/qr/qrGenerator.ts (zero external QR API calls; verifiable in browser DevTools Network tab). QR image generation is completely separate from optional Nostr publishing.'}
           </li>
           <li>
             <strong className="ga-text">
@@ -162,17 +162,22 @@ export function AboutPage() {
         </ul>
       </section>
 
-      {/* Security Audit Status (P2-1) */}
+      {/* Security Audit Status & Roadmap (P2-1 / v2 4.8) */}
       <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-3 min-w-0 border border-amber-500/30">
         <h2 className="text-base sm:text-lg font-semibold ga-text flex items-center gap-2">
           <ShieldAlert className="h-5 w-5 text-amber-500 shrink-0" aria-hidden="true" />
-          <span>{isJa ? 'セキュリティ監査の状況（未監査）' : 'Security Audit Status (Unaudited)'}</span>
+          <span>{isJa ? 'セキュリティ監査の状況（未監査）とロードマップ' : 'Security Audit Status (Unaudited) & Roadmap'}</span>
         </h2>
         <p className="text-xs sm:text-sm ga-text-secondary leading-relaxed">
           {isJa
-            ? '本プロジェクトは現在、独立した第三者機関による正式なセキュリティ監査を受けていません（未監査）。ソースコードはすべて公開されており、GitHub Actions（CodeQL / Dependabot / テストベクタ検証）による継続的なチェックを実施しています。脆弱性を発見された場合は SECURITY.md の手順に沿ってご報告ください。'
-            : 'This project has NOT yet undergone a formal independent third-party cryptographic security audit. All source code is open and continuously checked via GitHub Actions (CodeQL, Dependabot, and protocol test vectors). Please report vulnerabilities via SECURITY.md.'}
+            ? '本プロジェクトは現在、独立した第三者機関による正式なセキュリティ監査を受けていません（未監査）。ソースコードはすべて公開されており、GitHub Actions（Typecheck / ESLint / Vitest / Playwright E2E / CodeQL / Dependabot / テストベクタ検証）による継続的な品質ゲートを実施しています。'
+            : 'This project has NOT yet undergone a formal independent third-party cryptographic security audit. All source code is open and continuously checked via GitHub Actions (Typecheck, ESLint, Vitest, Playwright E2E, CodeQL, Dependabot, and protocol test vectors).'}
         </p>
+        <ol className="list-decimal pl-5 space-y-1 text-xs ga-text-secondary">
+          <li>{isJa ? '完了: SECURITY.md 整備・CodeQL / Dependabot / テストベクタ自動化' : 'Done: SECURITY.md, CodeQL, Dependabot, and automated protocol test vectors'}</li>
+          <li>{isJa ? '進行中: 外部の暗号コードレビュー（無償・有償）の募集と公開' : 'In Progress: Open call for independent cryptographic code review'}</li>
+          <li>{isJa ? '予定: スポンサー資金の目標達成後、第三者監査を実施し結果を About / Changelog で公開' : 'Planned: Formal third-party audit once sponsor funding target is reached, with public report'}</li>
+        </ol>
       </section>
 
       {/* Funding & Roadmap Transparency (P2-3) */}

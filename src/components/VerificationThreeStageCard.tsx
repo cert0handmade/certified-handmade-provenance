@@ -1,7 +1,12 @@
+import { useState } from 'react';
 import {
   AlertTriangle,
+  Award,
   CheckCircle2,
   Clock,
+  Code2,
+  Copy,
+  Download,
   FileCheck2,
   Info,
   ShieldAlert,
@@ -14,14 +19,17 @@ import { useI18n } from '../i18n/context';
 interface VerificationThreeStageCardProps {
   result: VerificationResult;
   hasProvenanceEvidence?: boolean;
+  hasThirdPartyTimestamp?: boolean;
 }
 
 export function VerificationThreeStageCard({
   result,
   hasProvenanceEvidence = false,
+  hasThirdPartyTimestamp = false,
 }: VerificationThreeStageCardProps) {
   const { locale } = useI18n();
   const isJa = locale === 'ja';
+  const [copiedMode, setCopiedMode] = useState<'text' | 'embed' | null>(null);
 
   const sigValid = result.signatureStatus === 'valid';
   const integrityExact = result.integrityStatus === 'matched';
@@ -37,6 +45,37 @@ export function VerificationThreeStageCard({
     hasProvenanceEvidence ||
     Boolean(result.manifest?.creationEnvironment) ||
     Boolean(result.manifest?.evidenceHashes && result.manifest.evidenceHashes.length > 0);
+
+  // Proof Strength Level (v2 Section 3.1): Lv1 / Lv2 / Lv3
+  const proofLevel: 0 | 1 | 2 | 3 = !sigValid
+    ? 0
+    : hasThirdPartyTimestamp && hasProvenance
+      ? 3
+      : hasProvenance
+        ? 2
+        : 1;
+
+  const levelBadgeConfig =
+    proofLevel === 3
+      ? {
+          label: isJa ? 'Lv3 — 第三者時刻付き（来歴＋TSA）' : 'Lv3 — Third-Party Timestamped',
+          className:
+            'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
+        }
+      : proofLevel === 2
+        ? {
+            label: isJa ? 'Lv2 — 来歴付き（作業ファイル証拠あり）' : 'Lv2 — With Provenance Metadata',
+            className: 'border-sky-500/40 bg-sky-500/15 text-sky-700 dark:text-sky-300',
+          }
+        : proofLevel === 1
+          ? {
+              label: isJa ? 'Lv1 — 署名のみ（自己申告）' : 'Lv1 — Signature Only (Self-Declared)',
+              className: 'border-amber-500/40 bg-amber-500/15 text-amber-800 dark:text-amber-300',
+            }
+          : {
+              label: isJa ? '検証不可（署名無効）' : 'Unverified (Invalid Signature)',
+              className: 'border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-300',
+            };
 
   // 1-line plain-language summary (P1-3)
   let oneLineSummary: string;
@@ -58,27 +97,94 @@ export function VerificationThreeStageCard({
       : `The signature is valid (signer: ${authorName}). Attach the original image to verify pixel integrity.`;
   }
 
+  const buildReportPayload = () => ({
+    tool: 'Certified Handmade',
+    proofLevel: proofLevel === 0 ? 'invalid' : `Lv${proofLevel}`,
+    summary: oneLineSummary,
+    signatureStatus: result.signatureStatus,
+    integrityStatus: result.integrityStatus,
+    authorConfirmation: authorConfirmed ? 'confirmed' : 'unconfirmed',
+    authorName,
+    publicKeyFingerprint: result.publicKeyFingerprintHex ?? null,
+    hasProvenance,
+    timestampTrust: hasThirdPartyTimestamp ? 'tsa-verified' : 'unconfirmed-local-clock',
+    verifiedAt: new Date().toISOString(),
+  });
+
+  const handleCopyText = async () => {
+    if (typeof navigator === 'undefined' || !navigator.clipboard) return;
+    const text = `[Certified Handmade ${proofLevel > 0 ? `Lv${proofLevel}` : 'Invalid'}]\n${oneLineSummary}\nKey: ${result.publicKeyFingerprintShort ?? 'N/A'}\nTimestamp: ${hasThirdPartyTimestamp ? 'TSA Verified' : 'Unconfirmed (Local Clock)'}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedMode('text');
+      window.setTimeout(() => setCopiedMode(null), 2000);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleCopyEmbed = async () => {
+    if (typeof navigator === 'undefined' || !navigator.clipboard) return;
+    const pageUrl = typeof window !== 'undefined' ? window.location.href : 'https://www.certified-handmade.com/verify';
+    const snippet = `<a href="${pageUrl}" target="_blank" rel="noopener noreferrer">Certified Handmade (${proofLevel > 0 ? `Lv${proofLevel}` : 'Unverified'}) — ${authorName}</a>`;
+    try {
+      await navigator.clipboard.writeText(snippet);
+      setCopiedMode('embed');
+      window.setTimeout(() => setCopiedMode(null), 2000);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleDownloadJson = () => {
+    if (typeof document === 'undefined') return;
+    const blob = new Blob([JSON.stringify(buildReportPayload(), null, 2)], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `chm-verification-${result.publicKeyFingerprintShort ?? 'report'}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <section
       data-testid="verify-three-stage-summary"
       className="ga-card rounded-2xl p-4 sm:p-5 space-y-4 min-w-0"
     >
-      {/* 1-line plain summary */}
-      <div className="space-y-1">
-        <p className="text-[11px] font-semibold uppercase tracking-wider ga-text-muted">
-          {isJa ? '検証結果サマリー' : 'Verification Summary'}
-        </p>
+      {/* Header: Proof Strength Level Badge + 1-line summary */}
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[11px] font-semibold uppercase tracking-wider ga-text-muted">
+            {isJa ? '検証結果サマリー' : 'Verification Summary'}
+          </p>
+          <span
+            data-testid="verify-proof-level-badge"
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${levelBadgeConfig.className}`}
+          >
+            <Award className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>{levelBadgeConfig.label}</span>
+          </span>
+        </div>
         <p
           data-testid="verify-oneline-summary"
           className="text-sm sm:text-base font-semibold ga-text leading-snug"
         >
           {oneLineSummary}
         </p>
+        {proofLevel === 1 && (
+          <p className="text-[11px] ga-text-muted">
+            {isJa
+              ? '※ Lv1 は自己申告による署名のみです。作業ファイル来歴の添付（Lv2）や公開鍵の公開により信頼性を補強できます。'
+              : 'Note: Lv1 is a self-declared signature only. Adding working-file provenance (Lv2) and publishing your public key strengthens trust.'}
+          </p>
+        )}
       </div>
 
       {/* 3-stage breakdown */}
       <div className="grid gap-2.5 sm:grid-cols-3 text-xs">
-        {/* Stage 1: Integrity */}
         <div className="rounded-xl border ga-border ga-surface-subtle p-3 space-y-1">
           <div className="flex items-center gap-1.5 font-semibold ga-text">
             {integrityExact ? (
@@ -97,15 +203,14 @@ export function VerificationThreeStageCard({
                 : 'SHA-256 hash matches'
               : integrityMismatch
                 ? isJa
-                  ? 'ハッシュ不一致（変更あり）'
-                  : 'Hash mismatch (modified)'
+                  ? 'ハッシュ不一致（変更または再圧縮あり）'
+                  : 'Hash mismatch (modified or recompressed)'
                 : isJa
                   ? '画像未添付（未照合）'
                   : 'Image not attached'}
           </p>
         </div>
 
-        {/* Stage 2: Signature */}
         <div className="rounded-xl border ga-border ga-surface-subtle p-3 space-y-1">
           <div className="flex items-center gap-1.5 font-semibold ga-text">
             {sigValid ? (
@@ -126,7 +231,6 @@ export function VerificationThreeStageCard({
           </p>
         </div>
 
-        {/* Stage 3: Author confirmation */}
         <div className="rounded-xl border ga-border ga-surface-subtle p-3 space-y-1">
           <div className="flex items-center gap-1.5 font-semibold ga-text">
             {authorConfirmed ? (
@@ -148,7 +252,7 @@ export function VerificationThreeStageCard({
         </div>
       </div>
 
-      {/* Provenance & Timestamp Trust Badges (P1-1, P1-2) */}
+      {/* Provenance & Timestamp Trust Badges (3.2) */}
       <div className="flex flex-wrap gap-2 text-[11px]">
         <span
           data-testid="verify-provenance-badge"
@@ -176,14 +280,62 @@ export function VerificationThreeStageCard({
         >
           <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>
-            {isJa
-              ? '署名日時: ローカル時刻（自己申告・TSA 未適用）'
-              : 'Timestamp: Local device clock (self-declared; no TSA)'}
+            {hasThirdPartyTimestamp
+              ? isJa
+                ? '署名日時: 第三者時刻で確認済み（RFC 3161 TSA）'
+                : 'Timestamp: Third-party verified (RFC 3161 TSA)'
+              : isJa
+                ? '署名日時: 未確認（ローカル時刻・自己申告）'
+                : 'Timestamp: Unconfirmed (local device clock, self-declared)'}
           </span>
         </span>
       </div>
 
-      {/* SNS Recompression Note (P1-3) */}
+      {/* Share / Export / Embed actions (4.5) */}
+      <div className="flex flex-wrap items-center gap-2 pt-1 border-t ga-border">
+        <button
+          type="button"
+          onClick={() => void handleCopyText()}
+          className="ga-btn-secondary inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium cursor-pointer"
+        >
+          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>
+            {copiedMode === 'text'
+              ? isJa
+                ? 'コピー済み'
+                : 'Copied'
+              : isJa
+                ? '要約をコピー'
+                : 'Copy Summary'}
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={handleDownloadJson}
+          className="ga-btn-secondary inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium cursor-pointer"
+        >
+          <Download className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>{isJa ? 'JSON 保存' : 'Export JSON'}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => void handleCopyEmbed()}
+          className="ga-btn-secondary inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium cursor-pointer"
+        >
+          <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>
+            {copiedMode === 'embed'
+              ? isJa
+                ? 'HTML コピー済み'
+                : 'HTML Copied'
+              : isJa
+                ? '埋め込みバッジ HTML'
+                : 'Embed Badge HTML'}
+          </span>
+        </button>
+      </div>
+
+      {/* SNS Recompression Note */}
       <p className="text-[11px] ga-text-muted leading-relaxed">
         {isJa
           ? '※ X / Instagram 等の SNS に直接投稿した画像は再圧縮によりハッシュが変わり、検証が通らなくなる場合があります。原本 PNG または証明書 PDF / QR を併用してください。'

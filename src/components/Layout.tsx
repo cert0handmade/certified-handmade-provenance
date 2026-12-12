@@ -478,12 +478,22 @@ export function Layout({
                   </Link>
                 </li>
                 <li>
+                  <button
+                    type="button"
+                    onClick={() => setChangelogOpen(true)}
+                    data-testid="footer-changelog-btn"
+                    className="inline-flex min-h-[38px] cursor-pointer items-center py-0.5 transition-colors hover:text-[var(--ga-text)]"
+                  >
+                    {t.a11y.changelogLabel}
+                  </button>
+                </li>
+                <li>
                   <Link
                     to="/changelog"
                     data-testid="footer-changelog-link"
                     className="inline-flex min-h-[38px] items-center py-0.5 transition-colors hover:text-[var(--ga-text)]"
                   >
-                    {t.a11y.changelogLabel}
+                    {locale === 'ja' ? '更新履歴ページ' : 'Changelog Page'}
                   </Link>
                 </li>
                 <li className="col-span-2 sm:col-span-1">

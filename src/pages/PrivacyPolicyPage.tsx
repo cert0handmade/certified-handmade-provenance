@@ -18,7 +18,8 @@ export function PrivacyPolicyPage({
   onResetConsent,
   onOpenBanner,
 }: PrivacyPolicyPageProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const isJa = locale === 'ja';
   const googlePolicy = t.googleCompliance.privacyPolicyGoogle;
 
   const statusText =
@@ -69,6 +70,51 @@ export function PrivacyPolicyPage({
           </a>
         </div>
       </header>
+
+      {/* v2 4.10: Unified What Is / Is Not Transmitted Summary */}
+      <section
+        data-testid="privacy-transmission-summary"
+        className="ga-card rounded-2xl p-4 sm:p-5 space-y-3 min-w-0"
+      >
+        <h2 className="text-base sm:text-lg font-semibold ga-text">
+          {isJa ? '送信されないもの / 外部送信されるもの一覧' : 'What Is Never Sent vs. Optional Outbound Data'}
+        </h2>
+        <div className="grid gap-3 sm:grid-cols-2 text-xs sm:text-sm">
+          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3.5 space-y-1.5">
+            <p className="font-semibold text-emerald-700 dark:text-emerald-300">
+              {isJa ? '一切送信されないもの（100% 端末内処理）' : 'Never Sent (100% Local)'}
+            </p>
+            <ul className="list-disc pl-4 space-y-1 ga-text-secondary">
+              <li>{isJa ? '原画画像（PNG / JPEG / WebP）' : 'Original artwork images (PNG / JPEG / WebP)'}</li>
+              <li>{isJa ? '未暗号化の秘密鍵・パスフレーズ' : 'Unencrypted private keys and passphrases'}</li>
+              <li>{isJa ? '作業ファイル（.psd / .clip / .procreate 等）' : 'Working project files (.psd / .clip / .procreate, etc.)'}</li>
+              <li>{isJa ? 'ローカル生成される QR 画像（src/core/qr/qrGenerator.ts）' : 'Locally generated QR images (src/core/qr/qrGenerator.ts)'}</li>
+            </ul>
+          </div>
+          <div className="rounded-xl border ga-border ga-surface-subtle p-3.5 space-y-1.5">
+            <p className="font-semibold ga-text">
+              {isJa ? '任意操作時のみ外部送信されるもの' : 'Sent Only When You Opt In'}
+            </p>
+            <ul className="list-disc pl-4 space-y-1 ga-text-secondary">
+              <li>
+                {isJa
+                  ? 'Nostr 公開・同期: 任意設定時のみ、証明テキスト・ハッシュ・暗号化フレームを Nostr リレーへ送信'
+                  : 'Nostr publish/sync: opt-in only; sends proof text, hashes, or encrypted frames to Nostr relays'}
+              </li>
+              <li>
+                {isJa
+                  ? 'Google Drive 同期: 任意連携時のみ、端末内で暗号化済みの保管庫データを自身の appDataFolder へ送信'
+                  : 'Google Drive sync: opt-in only; sends client-side encrypted vault data to your appDataFolder'}
+              </li>
+              <li>
+                {isJa
+                  ? 'お問い合わせフォーム: 送信時のみ Formspree 経由で入力内容を運営者へ送信'
+                  : 'Contact form: only on submission; sends entered fields via Formspree'}
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
 
       <section className="ga-card rounded-2xl p-4 sm:p-5 space-y-4 min-w-0">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0">

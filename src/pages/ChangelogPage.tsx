@@ -14,30 +14,56 @@ export function ChangelogPage() {
       <header className="space-y-2.5 border-b ga-border pb-6 min-w-0">
         <p className="inline-flex items-center gap-2 text-xs font-mono ga-text-accent">
           <History className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>{isJa ? 'バージョン履歴' : 'Release History'}</span>
+          <span>{isJa ? 'バージョン履歴（GitHub CHANGELOG.md と同期）' : 'Release History (Synced with CHANGELOG.md)'}</span>
         </p>
         <h1 className="text-2xl sm:text-3xl font-semibold ga-text break-words">
           {t.a11y.changelogLabel}
         </h1>
         <p className="text-sm sm:text-base ga-text-secondary leading-relaxed max-w-3xl break-words">
           {isJa
-            ? 'Certified Handmade の主なアップデート履歴です。このページの URL はそのまま共有できます。'
-            : 'Release history of Certified Handmade. This page has a dedicated shareable URL.'}
+            ? 'Certified Handmade のバージョン履歴です。package.json および GitHub CHANGELOG.md と同じバージョン・日付で管理しています。'
+            : 'Version history of Certified Handmade, aligned with package.json and GitHub CHANGELOG.md.'}
         </p>
       </header>
 
       <div className="space-y-4">
         <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-semibold ga-text">v1.6.4 — 2026-12-12</h2>
+            <h2 className="text-base font-semibold ga-text">v1.6.5 — 2026-12-12</h2>
             <span className="rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-0.5 text-[11px] font-mono ga-text-accent">
-              Latest
+              Current
             </span>
           </div>
           <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
             <li>
               {isJa
-                ? '「手描き証明」の表現を見直し、できること／できないこと（AI判定・DRM・法的証明ではない旨）を明確化。'
+                ? '検証画面に「証明の強さ（Lv1 署名のみ / Lv2 来歴付き / Lv3 第三者時刻付き）」バッジと、要約コピー・JSON エクスポート・埋め込みバッジ HTML を追加。'
+                : 'Added Lv1/Lv2/Lv3 proof strength badges and text/JSON/HTML-embed export on /verify.'}
+            </li>
+            <li>
+              {isJa
+                ? '鍵の失効・ローテーション・漏洩対応チェックリストおよび /.well-known/ 公開ガイドを追加。'
+                : 'Added key revocation/rotation/leak response checklist and /.well-known/ domain verification guide.'}
+            </li>
+            <li>
+              {isJa
+                ? 'QR ローカル生成のコード根拠（src/core/qr/qrGenerator.ts）、紛争・通報手順（/terms）、監査ロードマップ（/about）、送信データ一覧（/privacypolicy）を追加。'
+                : 'Added QR local-generation code reference, dispute/report procedure (/terms), audit roadmap (/about), and transmission inventory (/privacypolicy).'}
+            </li>
+            <li>
+              {isJa
+                ? 'CI の E2E テスト失敗（フッター更新履歴ボタン）を修正し、package.json・CHANGELOG.md・サイト版のバージョンと日付を統一。'
+                : 'Fixed CI E2E failure on footer changelog button and aligned versions/dates across package.json, CHANGELOG.md, and /changelog.'}
+            </li>
+          </ul>
+        </section>
+
+        <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
+          <h2 className="text-base font-semibold ga-text">v1.6.4 — 2026-12-12</h2>
+          <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
+            <li>
+              {isJa
+                ? '「手描き証明」の表現を見直し、AI判定・DRM・法的証明ではない旨を明記。'
                 : 'Clarified honest boundaries (not AI detection, DRM, or legal copyright proof).'}
             </li>
             <li>
@@ -47,24 +73,19 @@ export function ChangelogPage() {
             </li>
             <li>
               {isJa
-                ? '鍵作成時の 3 ステップバックアップチェックリストと公開鍵 URL 公開導線を追加。'
-                : 'Added 3-step key backup checklist and public key URL guidance during key setup.'}
-            </li>
-            <li>
-              {isJa
-                ? '検証画面に 3 段階チェック（改ざんなし・署名有効・作者確認）と 1 行要約、C2PA 併用・SNS 再圧縮ガイドを追加。'
-                : 'Added 3-stage verification summary with 1-line plain summary, C2PA comparison, and SNS recompression guide.'}
+                ? '※ v1.6.1〜v1.6.3 は内部ステージング用の反復であり、v1.6.4 に統合されています。'
+                : 'Note: v1.6.1–v1.6.3 were internal staging iterations consolidated into v1.6.4.'}
             </li>
           </ul>
         </section>
 
         <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
-          <h2 className="text-base font-semibold ga-text">v1.6.0 — 2026-12-10</h2>
+          <h2 className="text-base font-semibold ga-text">v1.6.0 — 2026-12-03</h2>
           <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
             <li>
               {isJa
-                ? 'Ed25519 署名・SHA-256 ハッシュ・ローカル QR 生成・GalleryDeck・SQLite3 .clip レイヤー検証・オフライン検証 CLI を公開。'
-                : 'Initial release with Ed25519 signing, SHA-256 hashing, local QR generation, GalleryDeck, .clip layer inspection, and offline verification CLI.'}
+                ? 'Web/PWA + ソース配布（自己ホスト）構成へ一本化。独立した Node / Go オフライン検証 CLI とリリース検証ワークフローを整備。'
+                : 'Consolidated distribution to Web/PWA + source self-hosting with independent Node/Go offline verification CLIs.'}
             </li>
           </ul>
         </section>
@@ -78,7 +99,7 @@ export function ChangelogPage() {
           className="ga-btn-secondary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 font-medium"
         >
           <Code2 className="h-4 w-4" aria-hidden="true" />
-          <span>{isJa ? 'GitHub で全履歴（CHANGELOG.md）を見る' : 'View full CHANGELOG.md on GitHub'}</span>
+          <span>{isJa ? 'GitHub で全履歴（v1.0.0〜 / CHANGELOG.md）を見る' : 'View full CHANGELOG.md (since v1.0.0) on GitHub'}</span>
           <ExternalLink className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
         </a>
         <Link to="/about" className="ga-btn-secondary rounded-xl px-4 py-2 font-medium">
