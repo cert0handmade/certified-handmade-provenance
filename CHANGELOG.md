@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.18.1] - 2026-12-13
+
+### Fixed (production regression)
+- **`/create`, `/verify`, `/docs`, `/keys` returned a self-referential `308` loop.** Mapping each route to its generated shell in `_redirects` interacts badly with Cloudflare Pages' path normalisation, so requests bounced back to the same URL. `_redirects` is back to the single `/* /index.html 200` SPA fallback; the static pre-JS skeleton in `index.html` (the actual win) is unaffected.
+
 ## [1.18.0] - 2026-12-13
 
 ### Added
