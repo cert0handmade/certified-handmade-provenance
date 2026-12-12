@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.19.1] - 2026-12-13
+
+### Fixed
+- **Narrow-screen nav no longer hides destinations.** Two earlier attempts failed differently: a CSS `hidden` utility lost the cascade (links stayed visible), and a JS breakpoint gate removed links that other flows click directly. The bar now always renders all eleven destinations and wraps them, so nothing is hidden behind a scroll edge and keyboard/pointer users reach everything.
+- Added a 780px regression test asserting all eleven links are visible and the page has no horizontal overflow.
+
 ## [1.19.0] - 2026-12-13
 
 ### Added

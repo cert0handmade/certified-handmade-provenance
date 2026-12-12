@@ -29,7 +29,7 @@ export function ChangelogPage() {
       <div className="space-y-4">
         <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-semibold ga-text">v1.19.0 — 2026-12-13</h2>
+            <h2 className="text-base font-semibold ga-text">v1.19.1 — 2026-12-13</h2>
             <span className="rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-0.5 text-[11px] font-mono ga-text-accent">
               Current
             </span>
@@ -37,18 +37,41 @@ export function ChangelogPage() {
           <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
             <li>
               {isJa
-                ? 'バージョン一致を CI で検査。package.json・フッター・/changelog・CHANGELOG.md が食い違うと Lint ジョブが落ちます（今回の「/changelog が1リリース遅れ」を再発させない仕組み）。'
-                : 'CI now fails when package.json, the footer, /changelog, and CHANGELOG.md disagree on the version — the “changelog one release behind” issue cannot silently recur.'}
+                ? '780px でナビの行き先が隠れていた問題を修正。全11リンクを常に描画して折り返す方式にし、スクロールしないと見えない／クリックできないリンクを無くしました（横スクロールも発生しません）。'
+                : 'Fixed destinations hidden at 780px: all eleven links are now always rendered and wrap, so nothing sits behind a scroll edge (and no horizontal overflow).'}
             </li>
             <li>
               {isJa
-                ? '780px のナビに「もっと見る（+7）」を追加。主要4件＋展開で全11リンクに到達でき、はみ出しが分かるようになりました。'
-                : 'Added a “More (+7)” expander to the narrow-screen nav: four primary links inline, all eleven reachable, with no hidden overflow.'}
+                ? '780px の回帰テストを追加（全11リンクが表示され、横スクロールが出ないことを検証）。'
+                : 'Added a 780px regression test asserting all eleven links are visible with no horizontal overflow.'}
             </li>
             <li>
               {isJa
-                ? '/vault の見出しが単語の途中で折れる問題を修正（狭い画面では「証明保管庫」の短縮見出し）。TSA ヘルスチェックを 2026-12-13 に更新し、毎週の自動確認を追加。'
-                : 'Fixed the /vault heading splitting mid-word (short label below sm), refreshed the TSA health date to 2026-12-13, and added a weekly automated check.'}
+                ? '（v1.19.0 の内容: CI のバージョン一致検査、ナビの展開、/vault 見出し修正、TSA 週次ヘルスチェック）'
+                : '(v1.19.0 content: version-consistency CI gate, nav expander, /vault heading fix, weekly TSA health check.)'}
+            </li>
+          </ul>
+        </section>
+
+        <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold ga-text">v1.19.0 — 2026-12-13</h2>
+          </div>
+          <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
+            <li>
+              {isJa
+                ? 'バージョン一致を CI で検査。package.json・フッター・/changelog・CHANGELOG.md が食い違うと Lint ジョブが落ちます。'
+                : 'CI fails when package.json, the footer, /changelog, and CHANGELOG.md disagree on the version.'}
+            </li>
+            <li>
+              {isJa
+                ? '780px のナビに「もっと見る（+7）」を追加。主要4件＋展開で全11リンクに到達できます。'
+                : 'Added a “More (+7)” expander to the narrow-screen nav: four primary links inline, all eleven reachable.'}
+            </li>
+            <li>
+              {isJa
+                ? '/vault の見出しが単語の途中で折れる問題を修正。TSA ヘルスチェックを 2026-12-13 に更新し、毎週の自動確認を追加。'
+                : 'Fixed the /vault mid-word heading break, refreshed the TSA health date, and added a weekly automated check.'}
             </li>
           </ul>
         </section>
