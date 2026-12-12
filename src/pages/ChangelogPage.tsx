@@ -29,10 +29,33 @@ export function ChangelogPage() {
       <div className="space-y-4">
         <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-semibold ga-text">v1.16.0 — 2026-12-13</h2>
+            <h2 className="text-base font-semibold ga-text">v1.17.0 — 2026-12-13</h2>
             <span className="rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-0.5 text-[11px] font-mono ga-text-accent">
               Current
             </span>
+          </div>
+          <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
+            <li>
+              {isJa
+                ? 'GalleryDeck の初回ヘルプを追加。GalleryDeck とは何か、.af（Affinity の作業ファイル）とは何か、最初に何を入れるかをその場で説明します。'
+                : 'Added first-visit help on GalleryDeck: what the deck is, what a .af (Affinity project) file is, and what to add first.'}
+            </li>
+            <li>
+              {isJa
+                ? '自己ホスト手順を強化。スクリプトをダウンロードし、リポジトリ原本と diff で照合してから実行する形に変更（curl を直接 bash へ渡しません）。スクリプトを使わない手動手順も併記。'
+                : 'Hardened self-hosting: the script is downloaded, diffed against the repository copy, then inspected and run — nothing is piped straight into a shell. A manual git-clone path is documented too.'}
+            </li>
+            <li>
+              {isJa
+                ? '旧リリース（v1.3.0〜v1.5.0）のバイナリ名とチェックサムを「履歴記録のみ・ダウンロード不可」と明示しました。'
+                : 'Retired binary names and checksums in the v1.3.0–v1.5.0 notes are now marked as historical records only, with no download available.'}
+            </li>
+          </ul>
+        </section>
+
+        <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold ga-text">v1.16.0 — 2026-12-13</h2>
           </div>
           <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
             <li>

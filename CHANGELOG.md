@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.17.0] - 2026-12-13
+
+### Added
+- **GalleryDeck empty-state help.** First-time visitors now get an inline disclosure explaining what GalleryDeck is, **what a `.af` file is** (Affinity Designer / Photo project used only for local layer checks), and what to add first.
+- **Self-hosting without a blind pipe.** The docs command now downloads the script, extracts the repository copy, and `diff`s the two before offering `less` and execution; a separate disclosure shows the manual `git clone → npm ci → npm run build → serve-dist` path.
+
+### Changed (GitHub release notes)
+- `v1.3.0`, `v1.4.0`, `v1.5.0` notes now mark every retired binary name and checksum as a **historical record only**, and the “Verify the download” heading is retitled “Historical checksums (these assets are no longer distributed)”, so nobody tries to download something that no longer exists.
+
+### Verified, no change needed
+- The language selector is already present on every route (`/about`, `/terms`, `/privacypolicy`, `/docs`, `/tutorial`, `/gallerydeck` all expose `data-testid="lang-select"`), so the v7 §3.11 concern did not reproduce.
+
 ## [1.16.0] - 2026-12-13
 
 ### Added

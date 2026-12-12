@@ -7,10 +7,26 @@ import { SELF_HOSTING_I18N } from '../i18n/selfhosting';
 const REPO_URL = 'https://github.com/cert0handmade/certified-handmade-provenance';
 const RAW_BASE =
   'https://raw.githubusercontent.com/cert0handmade/certified-handmade-provenance/main';
+/**
+ * Deliberately not a `curl … | bash`: download, diff against the repository copy
+ * (so the bytes you run are the bytes in the repo), inspect, then execute.
+ */
 const INSTALL_COMMAND = [
   `curl -fsSL ${RAW_BASE}/scripts/selfhost.sh -o selfhost.sh`,
+  `curl -fsSL ${REPO_URL}/archive/refs/heads/main.tar.gz -o chm-main.tar.gz`,
+  'mkdir -p chm-src && tar -xzf chm-main.tar.gz -C chm-src --strip-components=1',
+  'diff -u chm-src/scripts/selfhost.sh selfhost.sh',
   'less selfhost.sh',
   'bash selfhost.sh --no-start',
+].join('\n');
+
+/** No-script path, for anyone who would rather do it by hand. */
+const MANUAL_COMMAND = [
+  `git clone --depth 1 ${REPO_URL}.git certified-handmade`,
+  'cd certified-handmade',
+  'npm ci --legacy-peer-deps',
+  'npm run build',
+  'node scripts/serve-dist.mjs --port 8080',
 ].join('\n');
 
 interface SelfHostingSectionProps {
@@ -113,7 +129,21 @@ export function SelfHostingSection({
         <p className="text-[11px] ga-text-muted leading-relaxed" aria-live="polite">
           {copied ? s.copiedLabel : s.installHint}
         </p>
+        <p className="text-[11px] ga-text-muted leading-relaxed">
+          {locale === 'ja'
+            ? '※ この手順は、ダウンロードしたスクリプトをリポジトリの原本と diff で照合してから実行します（curl をそのまま bash へ渡しません）。'
+            : 'The command diffs the downloaded script against the repository copy before running it — nothing is piped straight into a shell.'}
+        </p>
       </div>
+
+      <details className="rounded-xl border ga-border ga-surface-subtle px-3.5 py-2.5">
+        <summary className="cursor-pointer text-xs font-semibold ga-text">
+          {locale === 'ja' ? 'スクリプトを使わない手動手順' : 'Manual steps without the script'}
+        </summary>
+        <pre className="mt-2 overflow-x-auto rounded-lg bg-black/25 p-3 font-mono text-[11px] leading-relaxed ga-text whitespace-pre">
+{MANUAL_COMMAND}
+        </pre>
+      </details>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div className="ga-surface-subtle rounded-xl p-4 space-y-2">
