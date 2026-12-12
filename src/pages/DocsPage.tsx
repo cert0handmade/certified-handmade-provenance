@@ -11,6 +11,7 @@ import {
   Smartphone,
   Terminal,
 } from 'lucide-react';
+import { DocsPracticalGuidesSection } from '../components/DocsPracticalGuidesSection';
 import { LicenseSummaryCard } from '../components/LicenseSummaryCard';
 import { SelfHostingSection } from '../components/SelfHostingSection';
 import { LICENSE_DEFINITIONS } from '../core/manifest/types';
@@ -36,6 +37,8 @@ export function DocsPage() {
         <h1 className="text-2xl sm:text-3xl font-semibold ga-text break-words">{t.docs.title}</h1>
         <p className="text-sm sm:text-base ga-text-secondary break-words">{t.docs.subtitle}</p>
       </header>
+
+      <DocsPracticalGuidesSection />
 
       <section className="ga-card rounded-2xl p-5 space-y-4">
         <div className="space-y-1">

@@ -60,6 +60,7 @@ import { FriendlyErrorAlert } from '../components/ui/FriendlyErrorAlert';
 import { HelpIconButton } from '../components/ui/HelpIconButton';
 import { ThreeStepIndicator, WorkerProgressBar } from '../components/ui/StepProgressBar';
 import { VerifiedArtworkDetailsCard } from '../components/VerifiedArtworkDetailsCard';
+import { VerificationThreeStageCard } from '../components/VerificationThreeStageCard';
 import { base64UrlEncode, bytesToHex } from '../core/crypto/sha256';
 import { getStoredDiscordBinding } from '../core/discord/identityLink';
 import { getSampleSignedArtworkFile } from '../core/demo/sampleArtwork';
@@ -1614,6 +1615,10 @@ export function VerifyCertificatePage() {
       <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
         {t.a11y.verificationCompleteAnnounce}
       </div>
+      <VerificationThreeStageCard
+        result={result}
+        hasProvenanceEvidence={Boolean(evidenceSummary || v3EvidenceMatch)}
+      />
       {!isAdvanced && simpleVerdictKind && simpleVerdictCopy && (
         <section
           data-testid="verify-simple-verdict"

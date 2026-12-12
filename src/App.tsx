@@ -44,6 +44,15 @@ const TutorialPage = lazy(() =>
 const PrivacyPolicyPage = lazy(() =>
   import('./pages/PrivacyPolicyPage').then((m) => ({ default: m.PrivacyPolicyPage })),
 );
+const AboutPage = lazy(() =>
+  import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })),
+);
+const TermsPage = lazy(() =>
+  import('./pages/TermsPage').then((m) => ({ default: m.TermsPage })),
+);
+const ChangelogPage = lazy(() =>
+  import('./pages/ChangelogPage').then((m) => ({ default: m.ChangelogPage })),
+);
 const GalleryDeckPage = lazy(() =>
   import('./pages/GalleryDeck').then((m) => ({ default: m.GalleryDeckPage })),
 );
@@ -414,6 +423,10 @@ function AppRoutes() {
               <Route path="/gallerydeck" element={<GalleryDeckPage />} />
               <Route path="/docs" element={<DocsPage />} />
               <Route path="/spec" element={<DocsPage />} />
+              <Route path="/about" element={<AboutPage />} />
+              <Route path="/terms" element={<TermsPage />} />
+              <Route path="/changelog" element={<ChangelogPage />} />
+              <Route path="/privacy" element={<Navigate to="/privacypolicy" replace />} />
               <Route path="/offline" element={<OfflinePage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>

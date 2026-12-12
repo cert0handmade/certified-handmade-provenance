@@ -23,6 +23,7 @@ import {
 import { HelpTip } from '../components/HelpTip';
 import { useAppPreferences } from '../components/useAppPreferences';
 import { QrMatrixSvg } from '../components/QrMatrixSvg';
+import { KeyBackupChecklistCard } from '../components/KeyBackupChecklistCard';
 import { SimpleKeysCard } from '../components/SimpleKeysCard';
 import { AdvancedSettings } from '../components/ui/AdvancedSettings';
 import { FriendlyErrorAlert } from '../components/ui/FriendlyErrorAlert';
@@ -85,8 +86,9 @@ export function KeysPage() {
   const { isAdvanced } = useAppPreferences();
   if (!isAdvanced) {
     return (
-      <div className="py-6 sm:py-10">
+      <div className="py-6 sm:py-10 space-y-6 max-w-2xl mx-auto">
         <SimpleKeysCard showContinueToDeck />
+        <KeyBackupChecklistCard />
       </div>
     );
   }
@@ -675,6 +677,10 @@ function AdvancedKeysPage() {
           </div>
         </HelpIconButton>
       </header>
+
+      <KeyBackupChecklistCard
+        fingerprint={authorKeys[0]?.fingerprintHex}
+      />
 
       <SimpleModeBanner testId="keys-simple-mode-banner" />
 

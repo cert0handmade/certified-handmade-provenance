@@ -452,6 +452,24 @@ export function Layout({
                 </li>
                 <li>
                   <Link
+                    to="/about"
+                    data-testid="footer-about-link"
+                    className="inline-flex min-h-[38px] items-center py-0.5 transition-colors hover:text-[var(--ga-text)]"
+                  >
+                    {locale === 'ja' ? '運営者 / About' : 'About'}
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/terms"
+                    data-testid="footer-terms-link"
+                    className="inline-flex min-h-[38px] items-center py-0.5 transition-colors hover:text-[var(--ga-text)]"
+                  >
+                    {locale === 'ja' ? '利用規約' : 'Terms'}
+                  </Link>
+                </li>
+                <li>
+                  <Link
                     to="/privacypolicy"
                     data-testid="footer-privacy-link"
                     className="inline-flex min-h-[38px] items-center py-0.5 transition-colors hover:text-[var(--ga-text)]"
@@ -460,14 +478,13 @@ export function Layout({
                   </Link>
                 </li>
                 <li>
-                  <button
-                    type="button"
-                    onClick={() => setChangelogOpen(true)}
-                    data-testid="footer-changelog-btn"
-                    className="inline-flex min-h-[38px] cursor-pointer items-center py-0.5 transition-colors hover:text-[var(--ga-text)]"
+                  <Link
+                    to="/changelog"
+                    data-testid="footer-changelog-link"
+                    className="inline-flex min-h-[38px] items-center py-0.5 transition-colors hover:text-[var(--ga-text)]"
                   >
                     {t.a11y.changelogLabel}
-                  </button>
+                  </Link>
                 </li>
                 <li className="col-span-2 sm:col-span-1">
                   <a

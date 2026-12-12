@@ -38,7 +38,7 @@ export const en = {
     siteUpdatedLater: 'Later',
     siteUpdatedBusy: 'Updating…',
     siteUpdatedError: 'Could not update. Please reload and try again.',
-    localOnlyPill: '100% Local · No Server Upload',
+    localOnlyPill: '100% Local Processing (Artwork & Private Keys Never Uploaded)',
   },
   consent: {
     title: '🍪 Privacy & Cookie Preferences (GDPR)',
@@ -56,7 +56,7 @@ export const en = {
     title: 'Privacy Policy & GDPR Notice',
     subtitle:
       'Prepared in alignment with Regulation (EU) 2016/679 (GDPR — gdpr-info.eu) and the ePrivacy Directive for Certified Handmade (https://www.certified-handmade.com/).',
-    lastUpdated: 'Effective / Updated: December 1, 2026',
+    lastUpdated: 'Effective / Updated: December 12, 2026',
     gdprRefLabel: 'GDPR Reference Text:',
     gdprRefUrl: 'https://gdpr-info.eu/',
     controlsTitle: 'Your Consent & Local Storage Controls (Art. 7(3) GDPR)',

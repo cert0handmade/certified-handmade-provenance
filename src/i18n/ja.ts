@@ -40,7 +40,7 @@ export const ja: Translations = {
     siteUpdatedLater: 'あとで',
     siteUpdatedBusy: '更新中…',
     siteUpdatedError: '更新できませんでした。再読み込みしてもう一度お試しください。',
-    localOnlyPill: '完全ローカル処理・サーバー送信なし',
+    localOnlyPill: '100% ローカル処理（原画・秘密鍵は送信しない）',
   },
   consent: {
     title: '🍪 プライバシーとCookieの設定（GDPR準拠）',
@@ -58,7 +58,7 @@ export const ja: Translations = {
     title: 'プライバシーポリシー & GDPRに基づく開示',
     subtitle:
       'EU一般データ保護規則（GDPR: Regulation (EU) 2016/679 / gdpr-info.eu）およびePrivacy指令に基づき、Certified Handmade（https://www.certified-handmade.com/）のローカル完結型アーキテクチャに即して策定しています。',
-    lastUpdated: '制定・最終更新日: 2026年12月1日',
+    lastUpdated: '制定・最終更新日: 2026年12月12日',
     gdprRefLabel: 'GDPR条文リファレンス:',
     gdprRefUrl: 'https://gdpr-info.eu/',
     controlsTitle: '同意管理・ローカルデータ操作（GDPR第7条3項）',

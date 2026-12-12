@@ -326,8 +326,9 @@ const enSimple: SimpleTranslations = {
     offlineNavLabel: 'Offline',
   },
   home: {
-    headline: 'Your art. Your proof.',
-    subline: 'Always free. No sign-up. No image uploads.',
+    headline: 'Tamper-evident signatures for your artwork. Keep handmade provenance verifiable.',
+    subline:
+      'Not an AI detector, anti-repost DRM, or legal copyright proof. Verifies that a signed file has not been altered and confirms the signing key holder.',
     localOnlyBadge: '100% Local on Your Device',
     localOnlyTipLabel: 'About local-only processing',
     localOnlyTipText:
@@ -613,7 +614,7 @@ const enSimple: SimpleTranslations = {
     optionDriveSavingBtn: 'Saving to Google Drive…',
     optionDriveDoneBtn: 'Update Google Drive backup',
     optionLocalTitle: 'Save file to this device',
-    optionLocalBadge: '100% Offline',
+    optionLocalBadge: '100% Local Processing',
     optionLocalDesc: 'Keep the encrypted backup file yourself with no account needed.',
     optionLocalBtn: 'Download backup file (.chkey.json)',
     optionLocalDoneBtn: 'Download backup file again',
@@ -672,8 +673,9 @@ const jaSimple: SimpleTranslations = {
     offlineNavLabel: 'オフライン版',
   },
   home: {
-    headline: '大切な絵に、あなたの証を。',
-    subline: 'ずっと無料・登録なし・画像の送信ゼロ',
+    headline: 'あなたの作品に、改ざん検出できる署名を。手描きの来歴を、検証できる形で残す。',
+    subline:
+      'このツールは描いた工程そのものを証明するものではなく、AI判定・転載防止DRM・著作権の法的証明ではありません。署名したファイルが改ざんされていないことと、署名鍵の持ち主を確認できます。',
     localOnlyBadge: '完全にあなたの端末内だけで動きます',
     localOnlyTipLabel: 'ローカル処理について',
     localOnlyTipText:
@@ -959,7 +961,7 @@ const jaSimple: SimpleTranslations = {
     optionDriveSavingBtn: 'Google Driveに保存中…',
     optionDriveDoneBtn: 'Google Driveのバックアップを更新',
     optionLocalTitle: '端末にファイル保存',
-    optionLocalBadge: '完全オフライン',
+    optionLocalBadge: '100% ローカル処理',
     optionLocalDesc: 'アカウント連携なしで、暗号化ファイルを手元に保管します。',
     optionLocalBtn: 'バックアップファイルを保存 (.chkey.json)',
     optionLocalDoneBtn: 'バックアップファイルをもう一度保存',
