@@ -29,10 +29,33 @@ export function ChangelogPage() {
       <div className="space-y-4">
         <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-semibold ga-text">v1.7.1 — 2026-12-12</h2>
+            <h2 className="text-base font-semibold ga-text">v1.8.0 — 2026-12-12</h2>
             <span className="rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-0.5 text-[11px] font-mono ga-text-accent">
               Current
             </span>
+          </div>
+          <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
+            <li>
+              {isJa
+                ? 'ブラウザから直接 TSA トークンを取得できるように。「TSA を取得」を押すだけで Lv3 になり、自前の中継サーバーは不要です。'
+                : 'TSA tokens can now be obtained directly in the browser: press “Get TSA stamp” to reach Lv3, with no self-hosted relay.'}
+            </li>
+            <li>
+              {isJa
+                ? '取得先: rfc3161.ai.moda（CORS 対応ゲートウェイ／DigiCert 署名チェーン）→ 同一オリジンの /api/tsa（任意・Sectigo）。CLI も引き続き利用可能。'
+                : 'Chain: rfc3161.ai.moda (CORS gateway / DigiCert chain) → same-origin /api/tsa (optional, Sectigo). The CLI still works.'}
+            </li>
+            <li>
+              {isJa
+                ? 'Nostr は中継には使いません（非同期で応答者が必要）。公開・裏付け用のレイヤーとしてロードマップに記載。'
+                : 'Nostr is not used as transport (async, needs an online responder); it stays on the roadmap as a publication layer.'}
+            </li>
+          </ul>
+        </section>
+
+        <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold ga-text">v1.7.1 — 2026-12-12</h2>
           </div>
           <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
             <li>

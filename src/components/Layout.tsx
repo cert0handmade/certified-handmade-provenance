@@ -602,7 +602,7 @@ export function Layout({
             className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t ga-border pt-3"
           >
             <p className="font-medium ga-text-secondary" data-testid="footer-version-text">
-              {t.footer.copyright} · v1.7.1
+              {t.footer.copyright} · v1.8.0
             </p>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="text-[10px]">{t.footer.localFirst}</span>

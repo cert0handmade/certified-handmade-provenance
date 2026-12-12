@@ -262,13 +262,17 @@ export function DocsPracticalGuidesSection() {
         <div className="rounded-xl border ga-border ga-surface-subtle p-3.5 space-y-2 text-xs">
           <p className="font-semibold ga-text">{isJa ? '手順' : 'How to'}</p>
           <ol className="list-decimal pl-4 space-y-1 ga-text-secondary">
+            <li>{isJa ? '/verify で署名済み作品を開く' : 'Open the signed artwork in /verify'}</li>
             <li>
               {isJa
-                ? '同梱 CLI でトークンを取得: node scripts/chm-tsa.mjs --file <署名済みファイル>'
-                : 'Request a token with the bundled CLI: node scripts/chm-tsa.mjs --file <signed file>'}
+                ? '「TSA を取得」を押す → ブラウザから直接トークンを取得（送信は SHA-256 のみ）'
+                : 'Press “Get TSA stamp” → the token is fetched straight from the browser (only the SHA-256 is sent)'}
             </li>
-            <li>{isJa ? '/verify で署名済み作品を開く' : 'Open the signed artwork in /verify'}</li>
-            <li>{isJa ? '「.tsr を添付」でトークンを読み込む → Lv3 表示' : 'Click “Attach .tsr” → the proof shows Lv3'}</li>
+            <li>
+              {isJa
+                ? 'オフライン・自己ホスト時は CLI: node scripts/chm-tsa.mjs --file <署名済みファイル> → 生成した .tsr を「.tsr を添付」で読み込む'
+                : 'Offline / self-hosted: node scripts/chm-tsa.mjs --file <signed file>, then load the .tsr with “Attach .tsr”'}
+            </li>
             <li className="break-all">
               {isJa
                 ? '完全な検証（任意）: openssl ts -verify -in token.tsr -data <file> -CAfile <tsa-chain.pem>'
@@ -281,9 +285,21 @@ export function DocsPracticalGuidesSection() {
           <div className="rounded-xl border ga-border ga-surface-subtle p-3 space-y-1">
             <p className="font-semibold ga-text">{isJa ? '既定の送信先' : 'Default endpoints'}</p>
             <ul className="list-disc pl-4 space-y-1">
-              <li>{isJa ? 'メイン: Sectigo（https://timestamp.sectigo.com）' : 'Primary: Sectigo (https://timestamp.sectigo.com)'}</li>
-              <li>{isJa ? 'フォールバック: Open TSA（https://tsr.open-tsa.eu）' : 'Fallback: Open TSA (https://tsr.open-tsa.eu)'}</li>
-              <li>{isJa ? 'DigiCert / GlobalSign / Entrust は http のみのため CLI・中継向け' : 'DigiCert / GlobalSign / Entrust are http-only: CLI or relay only'}</li>
+              <li>
+                {isJa
+                  ? 'ブラウザ: rfc3161.ai.moda（CORS 対応・DigiCert 署名チェーン）'
+                  : 'Browser: rfc3161.ai.moda (CORS-enabled, DigiCert chain)'}
+              </li>
+              <li>
+                {isJa
+                  ? '次点: 同一オリジンの /api/tsa（Cloudflare Pages Functions・任意デプロイ）→ Sectigo'
+                  : 'Next: same-origin /api/tsa (Cloudflare Pages Function, optional) → Sectigo'}
+              </li>
+              <li>
+                {isJa
+                  ? 'CLI: Sectigo（https）／DigiCert（http）／Open TSA（https）'
+                  : 'CLI: Sectigo (https) / DigiCert (http) / Open TSA (https)'}
+              </li>
             </ul>
           </div>
           <div className="rounded-xl border amber-500/30 border p-3 space-y-1">
@@ -291,7 +307,16 @@ export function DocsPracticalGuidesSection() {
             <ul className="list-disc pl-4 space-y-1">
               <li>{isJa ? '無料 TSA は eIDAS の「適格タイムスタンプ」ではありません（法的効力は別途有料 TSA が必要）。' : 'Free TSAs are not eIDAS “qualified” timestamps; legal-grade timing needs a paid TSA.'}</li>
               <li>{isJa ? 'SLA はありません。TSA が落ちているときは Lv2 のまま署名を続けられます。' : 'No SLA. If a TSA is down you simply stay at Lv2 and can still sign.'}</li>
-              <li>{isJa ? '公開 TSA は CORS ヘッダーを返さないため、ブラウザからは直接呼べません（CLI を使用）。' : 'Public TSAs send no CORS headers, so the browser cannot call them directly (use the CLI).'}</li>
+              <li>
+                {isJa
+                  ? 'Sectigo や DigiCert 本体は CORS ヘッダーを返さないため、ブラウザからは直接呼べません。CORS 対応のゲートウェイ（rfc3161.ai.moda）または CLI を使います。ゲートウェイにはハッシュと IP が見えます。'
+                  : 'Sectigo and DigiCert proper send no CORS headers, so the browser cannot call them directly. Use the CORS-enabled gateway (rfc3161.ai.moda) or the CLI. The gateway sees your hash and IP.'}
+              </li>
+              <li>
+                {isJa
+                  ? '中継サーバーを自前で運用する必要はありません（Nostr リレーを中継に使う案も不要）。取得したトークンは第三者が独立検証できます。'
+                  : 'No relay of our own is required (a Nostr relay is not needed as transport). Anyone can verify the obtained token independently.'}
+              </li>
               <li>{isJa ? 'ブラウザ内では CMS 署名チェーンを検証しません（openssl で実施）。' : 'The CMS chain is not verified in-browser; use openssl.'}</li>
             </ul>
           </div>

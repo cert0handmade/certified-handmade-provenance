@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-12
+
+### Added
+- **In-browser third-party timestamps — no relay to operate.** The `/verify` TSA panel can now obtain a token directly with one click:
+  - `src/core/tsa/endpoints.ts` declares an ordered endpoint chain with its transport (`browser` / `same-origin` / `cli`).
+  - `src/core/tsa/requestTimestamp.ts` POSTs a `TimeStampReq` to each browser-reachable endpoint once (12 s timeout, one retry on transient failure), verifies status/imprint/genTime, and never throws so signing can continue at a lower level.
+  - Primary browser endpoint is `https://rfc3161.ai.moda`, a CORS-enabled gateway to the **DigiCert** timestamp authority (verified live from a browser origin: HTTP 200, DigiCert G4 chain). Second is the optional same-origin `/api/tsa` Pages Function → Sectigo.
+
+### Findings that shaped the design
+- Sectigo, Open TSA, DFN and DigiCert proper return **no** `Access-Control-Allow-Origin`, so a https page cannot call them. GlobalSign/Entrust/Certum/Apple are http-only. `rfc3161.ai.moda` reflects the request origin and passes preflight, which removes the need for a self-hosted relay or a Nostr-based transport.
+- Nostr is therefore **not** used as a TSA transport (async store-and-forward, needs a responder online). It remains a good optional *publication* layer for corroboration and is noted as roadmap.
+
 ## [1.7.1] - 2026-12-12
 
 ### Fixed

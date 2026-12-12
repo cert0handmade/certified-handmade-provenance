@@ -118,8 +118,8 @@ export function PrivacyPolicyPage({
               </li>
               <li>
                 {isJa
-                  ? '第三者タイムスタンプ（任意）: 「TSA 付き」を選んだ場合のみ、作品の SHA-256 ハッシュだけを Sectigo または Open TSA へ送信（原画・秘密鍵・ファイル名は送信しません）'
-                  : 'Third-party timestamp (optional): only if you request one, the artwork SHA-256 alone is sent to Sectigo or Open TSA (no artwork, keys, or file names)'}
+                  ? '第三者タイムスタンプ（任意）: 「TSA を取得」を押した場合のみ、作品の SHA-256 ハッシュだけを rfc3161.ai.moda（CORS 対応ゲートウェイ）、または同一オリジンの /api/tsa 経由で無料 TSA（Sectigo 等）へ送信（原画・秘密鍵・ファイル名は送信しません。送信先にはハッシュと接続元 IP が見えます）'
+                  : 'Third-party timestamp (optional): only when you press “Get TSA stamp”, the artwork SHA-256 alone is sent to rfc3161.ai.moda (CORS-enabled gateway) or via the same-origin /api/tsa to a free TSA such as Sectigo (no artwork, keys, or file names; the endpoint sees your hash and IP)'}
               </li>
             </ul>
           </div>
