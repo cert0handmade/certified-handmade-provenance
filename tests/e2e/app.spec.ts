@@ -1009,6 +1009,49 @@ test.describe('Certified Handmade E2E suite', () => {
     await expect(page.getByTestId('privacy-google-drive-section')).toContainText('Limited Use');
   });
 
+  test('780px cockpit nav hides nothing silently: expander reveals every link', async ({ page }) => {
+    await page.setViewportSize({ width: 780, height: 900 });
+    // Dismiss the consent sheet and first-run overlay first: they sit above the
+    // header at this width and would intercept the mode toggle.
+    await page.addInitScript(() => {
+      window.localStorage.setItem('chm_interactive_tutorial_seen_v1', 'skipped');
+      window.localStorage.setItem(
+        'chm_gdpr_consent_v1',
+        JSON.stringify({ status: 'rejected', updatedAt: new Date().toISOString(), version: 1 }),
+      );
+    });
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await enableAdvancedMode(page);
+    await expect(page.getByTestId('advanced-cockpit-bar')).toBeVisible();
+
+    const expander = page.getByTestId('cockpit-nav-more-btn');
+    await expect(expander).toBeVisible();
+    await expect(expander).toHaveAttribute('aria-expanded', 'false');
+
+    // Before expanding, only the four primary destinations are on screen…
+    await expect(page.getByTestId('cockpit-create-link')).toBeVisible();
+    await expect(page.getByTestId('cockpit-vault-link')).toBeHidden();
+
+    // …and the control says how many are hidden.
+    await expect(expander).toContainText('+7');
+
+    // Keyboard operable, and every destination becomes visible.
+    await expander.focus();
+    await page.keyboard.press('Enter');
+    await expect(expander).toHaveAttribute('aria-expanded', 'true');
+    for (const id of [
+      'cockpit-scanner-link',
+      'cockpit-exchange-link',
+      'cockpit-storage-link',
+      'cockpit-vault-link',
+      'cockpit-devices-link',
+      'cockpit-spec-link',
+      'cockpit-offline-link',
+    ]) {
+      await expect(page.getByTestId(id)).toBeVisible();
+    }
+  });
+
   test('mobile 390x844 has zero horizontal overflow across all primary routes in Simple and Advanced mode', async ({
     page,
   }) => {

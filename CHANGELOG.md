@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.19.1] - 2026-12-13
+
+### Fixed
+- **Narrow-screen nav rendered each destination twice** (one DOM node in the wide list, one in the collapsed list), which tripped Playwright strict mode and inflated the screen-reader link count. Each link is now rendered once, gated by a JS breakpoint flag instead of a CSS `hidden` utility (the link's own display rule won the cascade).
+- Added a 780px regression test: the expander reports “+7”, is keyboard operable, and reveals all seven secondary destinations.
+
 ## [1.19.0] - 2026-12-13
 
 ### Added
