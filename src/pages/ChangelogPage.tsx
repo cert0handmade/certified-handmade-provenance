@@ -29,7 +29,7 @@ export function ChangelogPage() {
       <div className="space-y-4">
         <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-semibold ga-text">v1.21.0 — 2026-12-13</h2>
+            <h2 className="text-base font-semibold ga-text">v1.21.1 — 2026-12-13</h2>
             <span className="rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-0.5 text-[11px] font-mono ga-text-accent">
               Current
             </span>
@@ -37,13 +37,26 @@ export function ChangelogPage() {
           <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
             <li>
               {isJa
-                ? 'v1.6.5〜v1.6.10 の自己ホスト手順が旧リポジトリ名を指していた問題を修正。現在の certified-handmade-provenance に更新し、URL が 200 を返すことを確認しました。'
+                ? 'リリースゲートを改善。タグ直後は CI がまだ実行中のため v1.21.0 の公開が止まっていましたが、最大30分待ってから判定する方式に変更しました（赤なら失敗、緑なら公開）。'
+                : 'Refined the release gate: it now waits up to 30 minutes for CI on the tagged commit instead of treating “still running” as a failure — the reason v1.21.0 was blocked.'}
+            </li>
+          </ul>
+        </section>
+
+        <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold ga-text">v1.21.0 — 2026-12-13</h2>
+          </div>
+          <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
+            <li>
+              {isJa
+                ? 'v1.6.5〜v1.6.10 の自己ホスト手順が旧リポジトリ名を指していた問題を修正し、現在の certified-handmade-provenance に更新（URL は 200 を確認）。'
                 : 'Fixed self-host instructions in the v1.6.5–v1.6.10 notes that still pointed at the retired repository name; they now use certified-handmade-provenance (URL verified 200).'}
             </li>
             <li>
               {isJa
-                ? 'actions/setup-node を v7.2.0 に統一（Node.js 20 非推奨警告の解消）。コンフリクトした Dependabot PR #44 は同一 SHA を直接適用してクローズしました。'
-                : 'Pinned actions/setup-node to v7.2.0 across workflows, clearing the Node.js 20 deprecation warning; the conflicting Dependabot PR #44 was closed as superseded.'}
+                ? 'actions/setup-node を v7.2.0 に統一。コンフリクトした Dependabot PR #44 は同一 SHA を直接適用してクローズ。'
+                : 'Pinned actions/setup-node to v7.2.0 across workflows; the conflicting Dependabot PR #44 was closed as superseded.'}
             </li>
             <li>
               {isJa

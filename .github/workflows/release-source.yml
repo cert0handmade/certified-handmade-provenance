@@ -40,8 +40,9 @@ jobs:
           # found ... go.sum" warning on every run.
           cache: false
 
-      # v10 release gate: a tag must not publish while CI for that commit is red.
-      # (v1.19.0 shipped on a red CI run; this makes that impossible.)
+      # v10 release gate: never publish on red CI. Poll until the runs for this
+      # commit finish (tag pushes usually beat CI to the finish line), then fail
+      # only if something actually went red or the wait times out.
       - name: Verify CI is green for this commit
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -49,27 +50,42 @@ jobs:
           set -euo pipefail
           sha="${GITHUB_SHA}"
           echo "Checking CI conclusions for ${sha}"
-          summary=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${sha}/check-runs?per_page=100" \
-            --jq '[.check_runs[] | select(.name | test("^(CI|Typecheck|Lint|Unit|Production Build|Playwright E2E)"; "i")) | {name, status, conclusion}]')
-          echo "$summary"
-          bad=$(echo "$summary" | node -e '
-            let raw = "";
-            process.stdin.on("data", (d) => (raw += d));
-            process.stdin.on("end", () => {
-              const runs = JSON.parse(raw || "[]");
-              const failures = runs.filter((r) => r.conclusion && !["success", "skipped", "neutral"].includes(r.conclusion));
-              const pending = runs.filter((r) => r.status !== "completed");
-              if (pending.length) {
-                console.error("CI still running for this commit: " + pending.map((r) => r.name).join(", "));
-              }
-              if (failures.length) console.error("Red checks: " + failures.map((r) => `${r.name}=${r.conclusion}`).join(", "));
-              process.stdout.write(failures.length ? "fail" : pending.length ? "pending" : "ok");
-            });
-          ')
-          if [ "$bad" != "ok" ]; then
-            echo "::error::Refusing to publish: CI is not green for ${sha} (${bad}). Re-run CI, then re-tag."
-            exit 1
-          fi
+          deadline=$(( $(date +%s) + 1800 ))
+          while :; do
+            verdict=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${sha}/check-runs?per_page=100" \
+              --jq '[.check_runs[] | select(.name | test("^(CI|Typecheck|Lint|Unit|Production Build|Playwright E2E)"; "i")) | {name, status, conclusion}]' \
+              | node -e '
+                let raw = "";
+                process.stdin.on("data", (d) => (raw += d));
+                process.stdin.on("end", () => {
+                  const runs = JSON.parse(raw || "[]");
+                  if (runs.length === 0) return console.log("waiting:no-runs");
+                  const failed = runs.filter((r) => r.conclusion && !["success", "skipped", "neutral"].includes(r.conclusion));
+                  if (failed.length) return console.log("fail:" + failed.map((r) => `${r.name}=${r.conclusion}`).join(", "));
+                  const pending = runs.filter((r) => r.status !== "completed");
+                  if (pending.length) return console.log("waiting:" + pending.map((r) => r.name).join(", "));
+                  console.log("ok");
+                });
+              ')
+            case "$verdict" in
+              ok)
+                echo "All CI checks are green for ${sha}"
+                break
+                ;;
+              fail:*)
+                echo "::error::Refusing to publish: ${verdict#fail:}"
+                exit 1
+                ;;
+              *)
+                if [ "$(date +%s)" -gt "$deadline" ]; then
+                  echo "::error::Timed out waiting for CI: ${verdict}"
+                  exit 1
+                fi
+                echo "Still waiting on CI (${verdict#waiting:}); retrying in 20s"
+                sleep 20
+                ;;
+            esac
+          done
 
       - name: Guard against standalone distribution
         run: |

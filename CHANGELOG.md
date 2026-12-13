@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.21.1] - 2026-12-13
+
+### Fixed (release gate)
+- The gate added in v1.20.0 treated “CI still running” as a failure, so tagging immediately after a push blocked the release (`v1.21.0` was refused with *“CI still running for this commit”*). It now **waits up to 30 minutes** for the runs on that commit, then publishes if they are green and fails only on a real red result or a timeout.
+
 ## [1.21.0] - 2026-12-13
 
 ### Fixed
