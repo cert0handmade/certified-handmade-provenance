@@ -69,8 +69,16 @@ release tag is cut:
 Because the jobs are separate, a red run names the failing stage in the checks
 list and that stage can be re-run alone.
 
-**Never tag a release while any job is red.** Release order is:
+**Never tag a release while any job is red.** The release workflow refuses to
+publish when the tagged commit has a failed or still-running CI job, so a red tag
+fails loudly instead of shipping. Release order is:
 `tag → GitHub Release → README version → site /changelog → footer version check`.
+
+Before tagging, also confirm:
+
+1. `npm run check:version` passes (package.json / footer / `/changelog` / `CHANGELOG.md`, exactly one “Current” badge).
+2. Self-host instructions in the release notes point at `certified-handmade-provenance` (not the retired `hand-drawing-art-DRM-Toolkit` name).
+3. `npm run tsa:health` still returns 200 from at least one authority, and the “last checked” date in `/docs` is not older than a week.
 
 If CI fails intermittently, widen the timing budget in the spec (do not weaken
 the assertion) and note it in the PR. Relay-dependent E2E specs carry explicit

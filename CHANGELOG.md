@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.21.0] - 2026-12-13
+
+### Fixed
+- **Self-host instructions in the v1.6.5–v1.6.10 notes pointed at the retired repository name** (`hand-drawing-art-DRM-Toolkit`). All six notes now use `certified-handmade-provenance`, and the URL was fetched to confirm it returns 200. Old-name references are treated as migration history only.
+- **`actions/setup-node` pinned to v7.2.0** across every workflow (Dependabot PR #44 could not be rebased after the checkout bump, so the same SHA was applied directly and the PR closed as superseded). Together with the checkout bump this clears the Node.js 20 deprecation annotation.
+
+### Verified
+- **`/keys` is a management surface, not a duplicate of the home onboarding.** Home (no key) shows the guided key creation card; `/keys` shows My Local Signing Keys, Locally Trusted Public Keys, the backup checklist, and revocation/rotation notices. Recorded here because v10 §4.5 could not confirm it from the live audit.
+
+### Changed (release checklist)
+- `CONTRIBUTING.md` release steps now require: green CI, `check:version` (including a single “Current” badge), self-host URLs pointing at the current repository, and a TSA health check no older than a week.
+
 ## [1.20.0] - 2026-12-13
 
 ### Added

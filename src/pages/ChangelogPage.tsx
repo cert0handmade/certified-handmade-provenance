@@ -29,10 +29,33 @@ export function ChangelogPage() {
       <div className="space-y-4">
         <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-semibold ga-text">v1.20.0 — 2026-12-13</h2>
+            <h2 className="text-base font-semibold ga-text">v1.21.0 — 2026-12-13</h2>
             <span className="rounded-full border ga-border-strong ga-surface-subtle px-2.5 py-0.5 text-[11px] font-mono ga-text-accent">
               Current
             </span>
+          </div>
+          <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
+            <li>
+              {isJa
+                ? 'v1.6.5〜v1.6.10 の自己ホスト手順が旧リポジトリ名を指していた問題を修正。現在の certified-handmade-provenance に更新し、URL が 200 を返すことを確認しました。'
+                : 'Fixed self-host instructions in the v1.6.5–v1.6.10 notes that still pointed at the retired repository name; they now use certified-handmade-provenance (URL verified 200).'}
+            </li>
+            <li>
+              {isJa
+                ? 'actions/setup-node を v7.2.0 に統一（Node.js 20 非推奨警告の解消）。コンフリクトした Dependabot PR #44 は同一 SHA を直接適用してクローズしました。'
+                : 'Pinned actions/setup-node to v7.2.0 across workflows, clearing the Node.js 20 deprecation warning; the conflicting Dependabot PR #44 was closed as superseded.'}
+            </li>
+            <li>
+              {isJa
+                ? 'リリース手順を更新（CI グリーン、check:version、自己ホスト URL、TSA ヘルスチェックの4点を必須化）。'
+                : 'Extended the release checklist: green CI, check:version, current self-host URLs, and a TSA health check no older than a week.'}
+            </li>
+          </ul>
+        </section>
+
+        <section className="ga-card rounded-2xl p-5 sm:p-6 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold ga-text">v1.20.0 — 2026-12-13</h2>
           </div>
           <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm ga-text-secondary">
             <li>
