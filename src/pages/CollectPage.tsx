@@ -6,6 +6,7 @@ import {
   type Item, type ItemPatch,
 } from '../core/collect/store';
 import { fetchNotePreview, parseNoteUrl, type NotePreview } from '../core/collect/preview';
+import { fetchEmbedImage } from '../core/collect/embed';
 import { clearCaptureFragment, parseCaptureHash } from '../core/collect/capture';
 import { capturePageUrl, imageUrl, pixivEmbedImage } from '../core/collect/url';
 import ArtworkPreview from './ArtworkPreview';
@@ -98,6 +99,8 @@ function CollectionEntry({ item, change, allowed, allow, remove, selected, toggl
   const [note, setNote] = useState<NotePreview | null>(null);
   const [previewBusy, setPreviewBusy] = useState(false);
   const [previewError, setPreviewError] = useState(false);
+  const [imageBusy, setImageBusy] = useState(false);
+  const [imageError, setImageError] = useState(false);
   const [reveal, setReveal] = useState(false);
   const { proof, rooms, verification } = item;
   const noteTarget = item.url ? parseNoteUrl(item.url) : null;
@@ -115,6 +118,24 @@ function CollectionEntry({ item, change, allowed, allow, remove, selected, toggl
     setMode(current => current === 'details' ? null : 'details');
   };
 
+  const fetchImagePreview = async () => {
+    if (!item.url || imageBusy) return;
+    setImageBusy(true);
+    setImageError(false);
+    try {
+      const result = await fetchEmbedImage(item.url);
+      const saved = await change(
+        () => updateItem(item, { imageUrl: result.imageUrl }),
+        ja ? '画像プレビューを保存できませんでした。再読み込みしてください。' : 'Could not save the image preview. Reload and try again.',
+      );
+      if (!saved) setImageError(true);
+    } catch {
+      setImageError(true);
+    } finally {
+      setImageBusy(false);
+    }
+  };
+
   return (
     <article className="ga-card rounded-2xl p-3 mb-4 break-inside-avoid space-y-3 [overflow-wrap:anywhere]" data-testid="collect-item">
       {selected !== undefined && <label className="flex items-center min-h-11 gap-2 cursor-pointer">
@@ -129,6 +150,19 @@ function CollectionEntry({ item, change, allowed, allow, remove, selected, toggl
             ? '画像URLに作品ページのURLが保存されています。画像としては読み込みません。詳細の編集で画像URLを実際の画像URLに直すか、空にしてください。'
             : 'The image URL is a saved artwork page URL, not an image file, so it is not loaded. Edit the details to enter a direct image URL or clear it.'}
         </p>
+      )}
+      {item.url && !imageSrc && (
+        <div className="space-y-2">
+          <button type="button" className={button} disabled={imageBusy} onClick={fetchImagePreview}>
+            {imageBusy ? (ja ? '画像を取得中…' : 'Fetching image…') : (ja ? '画像プレビューを取得' : 'Fetch image preview')}
+          </button>
+          <p className="ga-text-secondary text-xs">{ja
+            ? '押すと作品ページや公開APIへ直接接続して画像プレビューを探します。取得できたURLはこの端末に保存されます。'
+            : 'Connects directly to the artwork page or a public API to find an image preview, then stores that URL on this device.'}</p>
+          {imageError && <p role="alert" className="ga-status-warning border rounded-xl p-3 text-xs">{ja
+            ? 'このサイトから画像プレビューを取得できませんでした。Chrome Collector の「このページのプレビューを保存」を使うか、画像URLを手動で入力してください。'
+            : 'Could not fetch an image preview from this site. Try Collector’s “Save page preview” or enter the image URL manually.'}</p>}
+        </div>
       )}
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 space-y-1">
@@ -354,7 +388,7 @@ function CollectionEntry({ item, change, allowed, allow, remove, selected, toggl
               }}>
               {previewBusy
                 ? (ja ? '取得中…' : 'Loading…')
-                : note ? (ja ? '再取得' : 'Refresh preview') : (ja ? 'Embedプレビュー' : 'Embed preview')}
+                : note ? (ja ? 'テキストを再取得' : 'Refresh text') : (ja ? '投稿テキストを表示' : 'Show post text')}
             </button>
           )}
         </div>

@@ -56,6 +56,7 @@ beforeEach(() => {
       ...(patch.title === null ? { title: undefined } : patch.title !== undefined ? { title: patch.title } : {}),
       ...(patch.note === null ? { note: undefined } : patch.note !== undefined ? { note: patch.note } : {}),
       ...(patch.tags !== undefined ? { tags: patch.tags } : {}),
+      ...(patch.imageUrl === null ? { imageUrl: undefined } : patch.imageUrl !== undefined ? { imageUrl: patch.imageUrl } : {}),
     } : item);
   });
   window.history.replaceState(null, '', '/collect');
@@ -390,4 +391,26 @@ it('hides content-warning text until revealed and handles preview errors', async
   fetchMock.mockResolvedValueOnce(new Response('{}', { status: 500 }) as never);
   fireEvent.click(screen.getByTestId('note-preview-button'));
   expect((await screen.findByRole('alert')).textContent).toMatch(/Could not load the preview/);
+});
+
+it('resolves and stores an image preview only after an explicit click', async () => {
+  items = [urlItem('x-1', 'https://x.com/artist/status/123', { imageUrl: 'https://x.com/artist/status/123' })];
+  const fetchMock = vi.fn(async () => new Response(
+    '<meta property="og:image" content="https://img.example.org/artwork.jpg">',
+    { status: 200, headers: { 'Content-Type': 'text/html' } },
+  ));
+  vi.stubGlobal('fetch', fetchMock);
+  show();
+  const button = await screen.findByRole('button', { name: 'Fetch image preview' });
+  expect(fetchMock).not.toHaveBeenCalled();
+  fireEvent.click(button);
+  await waitFor(() => expect(store.updateItem).toHaveBeenCalledWith(
+    expect.objectContaining({ id: 'x-1' }),
+    expect.objectContaining({ imageUrl: 'https://img.example.org/artwork.jpg' }),
+  ));
+  expect(await screen.findByRole('button', { name: 'Allow img.example.org' })).toBeTruthy();
+  expect(fetchMock).toHaveBeenCalledWith(
+    'https://x.com/artist/status/123',
+    expect.objectContaining({ credentials: 'omit', referrerPolicy: 'no-referrer' }),
+  );
 });

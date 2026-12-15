@@ -19,7 +19,8 @@ try {
     const url = route.request().url();
     requests.push(url);
     if (url === artist) return route.fulfill({ contentType: 'text/html', body:
-      '<picture><source srcset="/a.svg"><img src="/fallback"></picture><img class="avatar" src="/a.svg">' });
+      '<head><meta property="og:image" content="/a.svg"></head><body>' +
+      '<picture><source srcset="/a.svg"><img src="/fallback"></picture><img class="avatar" src="/a.svg"></body>' });
     if (url === 'https://art.test/a.svg') return route.fulfill({ contentType: 'image/svg+xml', body:
       '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240"><rect width="320" height="240"/></svg>' });
     if (url === gallery) return route.fulfill({ contentType: 'text/html', body: '<main>Gallery</main>' });
@@ -27,6 +28,7 @@ try {
   });
   const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker', { timeout: 5000 });
   const id = new URL(worker.url()).hostname;
+  const queue = () => worker.evaluate(async () => (await chrome.storage.local.get({ queue: [] })).queue);
   const page = context.pages()[0];
   await page.goto(artist, { waitUntil: 'networkidle' });
   const badge = page.locator('chm-collector');
@@ -41,13 +43,31 @@ try {
   const { sessionId } = await browserSession.send('Target.attachToTarget', { targetId: (await popup()).targetId });
   await browserSession.send('Target.sendMessageToTarget', { sessionId, message: JSON.stringify({
     id: 1, method: 'Runtime.evaluate', params: { userGesture: true, expression: `
+      (() => {
+        const timer = setInterval(() => {
+          const button = document.querySelector('#page');
+          if (button && !button.disabled && !document.querySelector('section').hidden) {
+            clearInterval(timer);
+            button.click();
+          }
+        }, 50);
+      })()`,
+    },
+  }) });
+  await expect.poll(queue).toHaveLength(1);
+  const pagePreview = await queue();
+  assert.equal(pagePreview[0].item.imageUrl, 'https://art.test/a.svg');
+  assert.equal(pagePreview[0].item.pageUrl, artist);
+  await worker.evaluate(async () => chrome.storage.local.set({ queue: [] }));
+  await expect.poll(queue).toHaveLength(0);
+  await browserSession.send('Target.sendMessageToTarget', { sessionId, message: JSON.stringify({
+    id: 1, method: 'Runtime.evaluate', params: { userGesture: true, expression: `
       const press = () => document.querySelector('section:not([hidden]) #manual')?.click();
       if (document.querySelector('section:not([hidden])')) press();
       else new MutationObserver(press).observe(document, { attributes: true, subtree: true });`,
     },
   }) });
   await expect(badge).toHaveCount(1);
-  const queue = () => worker.evaluate(async () => (await chrome.storage.local.get({ queue: [] })).queue);
   await page.bringToFront();
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
@@ -100,7 +120,7 @@ try {
   assert.equal(rows[0].imageUrl, pending[0].item.imageUrl);
   assert.deepEqual(requests, [artist, 'https://art.test/a.svg', gallery]);
   assert.deepEqual(errors, []);
-  console.log('Unpacked Chrome collector: activeTab → picture → queue → gallery → IndexedDB → ACK passed');
+  console.log('Unpacked Chrome collector: page preview → activeTab → picture → queue → gallery → IndexedDB → ACK passed');
 } finally {
   await context.close();
 }

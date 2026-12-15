@@ -7,7 +7,32 @@ const send = createOutbox(chrome.runtime.id, async () => {
   return (await local.get({ queue: [] })).queue;
 }, queue => local.set({ queue }));
 
+async function queuePage(message) {
+  if (message.protocolVersion !== 1 || typeof message.requestId !== 'string' ||
+      typeof message.tabId !== 'number' || typeof message.pageUrl !== 'string' ||
+      typeof message.imageUrl !== 'string') throw new Error('Invalid page capture');
+  const tab = await chrome.tabs.get(message.tabId);
+  if (tab.url && tab.url !== message.pageUrl) throw new Error('Page changed');
+  const result = await send({ type: 'CAPTURE', protocolVersion: 1, requestId: message.requestId,
+    imageUrl: message.imageUrl }, {
+    id: chrome.runtime.id, origin: new URL(message.pageUrl).origin, url: message.pageUrl, frameId: 0,
+    documentId: 'page-' + crypto.randomUUID(), tab,
+  });
+  await chrome.action.setBadgeText({ tabId: tab.id, text: result.pageOnly ? 'URL' : '+1' });
+  return result;
+}
+
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
+  if (message?.type === 'PAGE_CAPTURE') {
+    if (sender.id !== chrome.runtime.id || sender.tab) {
+      respond({ type: 'ERROR', protocolVersion: 1, requestId: message?.requestId });
+      return false;
+    }
+    queuePage(message).then(respond, () => respond({
+      type: 'ERROR', protocolVersion: 1, requestId: message.requestId,
+    }));
+    return true;
+  }
   send(message, sender).then(respond, () => respond({
     type: 'ERROR', protocolVersion: 1, requestId: message?.requestId,
   }));
@@ -19,7 +44,7 @@ chrome.storage.onChanged.addListener(({ queue }, area) => {
   if (area !== 'local' || !queue?.newValue) return;
   const remaining = new Set(queue.newValue.map(row => row.item.captureId));
   for (const row of queue.oldValue ?? []) {
-    if (!row.offered || row.owner.startsWith('menu-') || remaining.has(row.item.captureId)) continue;
+    if (!row.offered || row.owner.startsWith('menu-') || row.owner.startsWith('page-') || remaining.has(row.item.captureId)) continue;
     chrome.tabs.sendMessage(row.tabId, {
       type: 'SAVED', protocolVersion: 1, requestId: crypto.randomUUID(), captureId: row.item.captureId,
     }, { documentId: row.owner }).catch(() => {}); // tab closed or navigated
