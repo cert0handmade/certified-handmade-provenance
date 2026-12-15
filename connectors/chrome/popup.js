@@ -43,10 +43,14 @@ async function init() {
           const selectors = [
             'meta[property="og:image"]',
             'meta[property="og:image:secure_url"]',
+            'meta[property="og:image:url"]',
             'meta[name="og:image"]',
+            'meta[property="og:video:image"]',
             'meta[name="twitter:image"]',
             'meta[property="twitter:image"]',
             'meta[name="twitter:image:src"]',
+            'meta[property="twitter:player:image"]',
+            'meta[itemprop="image"]',
             'link[rel="image_src"]',
           ];
           for (const selector of selectors) {
@@ -54,6 +58,14 @@ async function init() {
             const value = element?.getAttribute('content') ?? element?.getAttribute('href') ?? '';
             if (value.trim()) return value.trim();
           }
+          const posters = [...document.querySelectorAll('video[poster]')]
+            .map(video => {
+              const rect = video.getBoundingClientRect();
+              return { src: video.getAttribute('poster') ?? '', area: rect.width * rect.height };
+            })
+            .filter(item => item.src && item.area >= 120 * 120)
+            .sort((a, b) => b.area - a.area);
+          if (posters[0]) return posters[0].src;
           return '';
         },
       });

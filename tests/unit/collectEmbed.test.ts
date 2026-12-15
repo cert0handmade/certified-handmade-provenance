@@ -62,6 +62,27 @@ describe('image preview resolution', () => {
     );
   });
 
+  it('derives a YouTube thumbnail without a network request', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(fetchEmbedImage('https://youtu.be/dQw4w9WgXcQ')).resolves.toEqual({
+      imageUrl: 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg',
+      provider: 'YouTube',
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('reads video poster metadata from a public page', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => html(
+      '<meta property="og:video:image" content="https://cdn.example.org/poster.jpg">',
+    )));
+    await expect(fetchEmbedImage('https://x.com/artist/status/123')).resolves.toEqual({
+      imageUrl: 'https://cdn.example.org/poster.jpg',
+      provider: 'Page metadata',
+    });
+  });
+
   it('uses Mastodon status media previews', async () => {
     const fetchMock = vi.fn(async () => json({
       media_attachments: [{

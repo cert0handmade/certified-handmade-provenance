@@ -7,7 +7,7 @@ const TIMEOUT_MS = 12_000;
 
 export type EmbedImage = {
   imageUrl: string;
-  provider: 'Pixiv' | 'Misskey' | 'Mastodon' | 'Bluesky' | 'Page metadata';
+  provider: 'Pixiv' | 'Misskey' | 'Mastodon' | 'Bluesky' | 'YouTube' | 'Page metadata';
 };
 
 type JsonObject = Record<string, unknown>;
@@ -157,16 +157,31 @@ async function blueskyImage(page: URL): Promise<string | null> {
   return null;
 }
 
+function youtubeImage(page: URL): string | null {
+  if (!['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be'].includes(page.hostname)) return null;
+  const id = page.hostname === 'youtu.be'
+    ? /^\/([A-Za-z0-9_-]{11})(?:\/|$)/.exec(page.pathname)?.[1]
+    : /^\/shorts\/([A-Za-z0-9_-]{11})(?:\/|$)/.exec(page.pathname)?.[1] ??
+      /^\/live\/([A-Za-z0-9_-]{11})(?:\/|$)/.exec(page.pathname)?.[1] ??
+      /^\/embed\/([A-Za-z0-9_-]{11})(?:\/|$)/.exec(page.pathname)?.[1] ??
+      page.searchParams.get('v')?.match(/^[A-Za-z0-9_-]{11}$/)?.[0];
+  return id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : null;
+}
+
 function pageMetadataImage(html: string, page: string): string | null {
   if (typeof DOMParser === 'undefined') return null;
   const document = new DOMParser().parseFromString(html, 'text/html');
   const selectors = [
     'meta[property="og:image"]',
     'meta[property="og:image:secure_url"]',
+    'meta[property="og:image:url"]',
     'meta[name="og:image"]',
+    'meta[property="og:video:image"]',
     'meta[name="twitter:image"]',
     'meta[property="twitter:image"]',
     'meta[name="twitter:image:src"]',
+    'meta[property="twitter:player:image"]',
+    'meta[itemprop="image"]',
     'link[rel="image_src"]',
   ];
   for (const selector of selectors) {
@@ -190,6 +205,8 @@ export async function fetchEmbedImage(rawUrl: string): Promise<EmbedImage> {
   if (!page) throw new Error('Invalid Collect URL');
   const pixiv = pixivEmbedImage(page.href);
   if (pixiv) return { imageUrl: pixiv, provider: 'Pixiv' };
+  const youtube = youtubeImage(page);
+  if (youtube) return { imageUrl: youtube, provider: 'YouTube' };
 
   if (parseNoteUrl(page.href)) {
     const misskey = await misskeyImage(page);

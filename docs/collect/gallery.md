@@ -30,6 +30,7 @@
    - Pixiv の作品ページ（`https://www.pixiv.net/artworks/...`）は、画像 URL を空欄にすると公式の埋め込みプレビュー画像（`embed.pixiv.net`）を表示します。Chrome Collector が取得した `i.pximg.net` の直リンクも、作品ページが Pixiv の場合は同じ公式プレビューへフォールバックします。Pixiv の元画像直リンクは referrer 制限で表示できない場合がありますが、制限は迂回しません。
    - 画像 URL が空の作品や、作品ページ URL が誤って画像 URL に保存されている作品には「画像プレビューを取得」ボタンが表示されます。クリックすると作品ページまたは公開 API へ直接接続し、取得した画像 URL を保存します（Pixiv は公式 Embed、Misskey / Mastodon / Bluesky は各公開 API、その他は OGP / Twitter Card の `og:image` 等を利用）。
    - 画像プレビュー取得はサイト側の CORS 許可や仕様変更の影響を受けます。ArtStation / DeviantArt / Behance など直接取得できないサイトは、Chrome Collector の「このページのプレビューを保存」でページの画像メタデータ収集を試せます（サイト側の CORS、メタデータの有無、署名付き URL の拒否により取得できない場合があります）。
+   - SNS は、X / Twitter の投稿ページメタデータ、Misskey / Mastodon / Bluesky の公開 API に対応しています。YouTube の動画 URL は公式サムネイル URL を生成します。Instagram / Facebook / Threads / TikTok / Tumblr / Pinterest / Reddit などは、Chrome Collector の「このページのプレビューを保存」でページのメタデータ（`og:image` / `twitter:image` / `image_src` や動画の poster）を収集できる場合があります。ログイン必須・年齢確認・CORS 制限・署名付き URL のサイトは利用できないことがあります。
 2. **外部画像の表示許可**
    - 初期状態では外部画像への通信を行いません。カード上の許可ボタンで配信元ホスト単位に許可すると、その画面を開いている間のみ該当ホストの画像を表示します。「すべての画像を停止」またはホストタグの `×` で即座に表示を止められます。
 3. **Chrome Collector（任意）**
@@ -45,7 +46,7 @@
 - **通信特性**: 画像リクエストは `referrerPolicy="no-referrer"` を付与しますが、IP アドレス・リクエスト URL・ブラウザの既存 Cookie やリダイレクト先、DNS 変化、ブラウザキャッシュまでは完全には遮断できません。許可解除は以降の表示を止めるものであり、過去の通信は取り消せません。
 - **保存データの平文性**: IndexedDB (`chm-collect-v1`) および Chrome 拡張のローカルキューは平文で保存されます。`.chmsave` が暗号化するのは書き出したバックアップファイルのみです。
 - **画像プレビューの取得通信**: 「画像プレビューを取得」はユーザーが明示的に押したときだけ、作品ページまたは公開 API に接続します。認証情報（Cookie / Credentials）は送らず、リファラーも送りません。取得するのは画像 URL と最小限の公開メタデータで、画像本体は保存しません。ページ側の CORS 制約により取得できないサイトがあります。
-- **Chrome Collector のページプレビュー**: 拡張機能の「このページのプレビューを保存」は、開いているページの `og:image` / `twitter:image` / `image_src` メタデータだけを読み、安全な公開画像 URL として検証できた場合にローカルキューへ登録します。検証できない場合は作品ページのみを登録します。ページ全体の HTML やフォーム、Cookie は取得・保存しません。権限は `activeTab` による明示操作時のみで、サイト別の常時権限は自動表示を選んだ場合だけ付与されます。
+- **Chrome Collector のページプレビュー**: 拡張機能の「このページのプレビューを保存」は、開いているページの `og:image` / `twitter:image` / `image_src` メタデータと動画の `poster` だけを読み、安全な公開画像 URL として検証できた場合にローカルキューへ登録します。検証できない場合は作品ページのみを登録します。ページ全体の HTML やフォーム、Cookie は取得・保存しません。権限は `activeTab` による明示操作時のみで、サイト別の常時権限は自動表示を選んだ場合だけ付与されます。
 - **画像本体の非保存**: エクスポート・バックアップには URL とメタデータのみを含み、リモート画像のピクセルデータは含みません。
 
 ---
@@ -64,7 +65,7 @@
 ## 5. 検証結果（開発ブランチ・ローカル環境）
 
 - **変更前ベースライン**: 91 テストファイル / 560 テスト通過（`52e525c`）
-- **単体・統合テスト (`npm test -- --maxWorkers=2 --testTimeout=20000`)**: 97 テストファイル / 600 テスト通過
+- **単体・統合テスト (`npm test -- --maxWorkers=2 --testTimeout=20000`)**: 97 テストファイル / 602 テスト通過
 - **型チェック・静的解析 (`npm run typecheck && npm run lint`)**: エラーなし
 - **ブラウザ E2E (`npm run test:e2e -- collect.spec collectGallery.spec --workers=2`)**: 30 テスト通過（Desktop Chromium / Mobile Chromium Pixel 7）
 - **Firefox ギャラリーE2E (`CHM_TEST_FIREFOX=1 npm run test:e2e -- collectGallery.spec --workers=2`)**: 12 テスト通過（Desktop Chromium / Mobile Chromium / Desktop Firefox）
