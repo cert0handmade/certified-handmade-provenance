@@ -175,3 +175,49 @@ it('rejects oversized room lists and lets the user clear all rooms', async () =>
   await waitFor(() => expect(screen.queryByText('Sea')).toBeNull());
   expect(items[0].rooms).toEqual([]);
 });
+
+it('loads a text-only note preview only after the user clicks Embed preview', async () => {
+  items = [{ id: 'note-1', addedAt: 2, rooms: [], url: 'https://misskey.io/notes/aus84r3wx1pv4vw8' }];
+  const fetchMock = vi.fn(async () => new Response(JSON.stringify({
+    id: 'aus84r3wx1pv4vw8', text: 'hello from note', cw: null,
+    createdAt: '2026-12-15T12:10:22.652Z',
+    user: { name: 'Yomi', username: 'plushiesdealer', host: null },
+    files: [{ type: 'image/webp' }],
+  }), { status: 200 }));
+  vi.stubGlobal('fetch', fetchMock);
+  show();
+  const button = await screen.findByTestId('note-preview-button');
+  expect(fetchMock).not.toHaveBeenCalled();
+  expect(screen.getByText(/direct connection to misskey\.io/i)).toBeTruthy();
+  fireEvent.click(button);
+  const preview = await screen.findByTestId('note-preview');
+  expect(within(preview).getByText('Yomi')).toBeTruthy();
+  expect(within(preview).getByText('hello from note')).toBeTruthy();
+  expect(within(preview).getByText(/1 attachment/)).toBeTruthy();
+  expect(document.querySelector('img')).toBeNull();
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  const [endpoint, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+  expect(endpoint).toBe('https://misskey.io/api/notes/show');
+  expect(init.credentials).toBe('omit');
+});
+
+it('hides content-warning text until revealed and handles preview errors', async () => {
+  items = [{ id: 'note-2', addedAt: 2, rooms: [], url: 'https://misskey.io/notes/aus84r3wx1pv4vw8' }];
+  const fetchMock = vi.fn(async () => new Response(JSON.stringify({
+    id: 'aus84r3wx1pv4vw8', text: 'hidden words', cw: 'spoiler',
+    createdAt: '2026-12-15T12:10:22.652Z',
+    user: { username: 'someone', host: 'remote.example' }, files: [],
+  }), { status: 200 }));
+  vi.stubGlobal('fetch', fetchMock);
+  show();
+  fireEvent.click(await screen.findByTestId('note-preview-button'));
+  const preview = await screen.findByTestId('note-preview');
+  expect(within(preview).queryByText('hidden words')).toBeNull();
+  expect(within(preview).getByText('spoiler')).toBeTruthy();
+  fireEvent.click(within(preview).getByRole('button', { name: 'Show content' }));
+  expect(within(preview).getByText('hidden words')).toBeTruthy();
+
+  fetchMock.mockResolvedValueOnce(new Response('{}', { status: 500 }) as never);
+  fireEvent.click(screen.getByTestId('note-preview-button'));
+  expect((await screen.findByRole('alert')).textContent).toMatch(/Could not load the preview/);
+});

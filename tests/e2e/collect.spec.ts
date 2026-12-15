@@ -158,3 +158,40 @@ test('local edits, export, preview and atomic restore make no network calls', as
   await page.reload();
   await expect(page.locator('article')).toContainText('Ocean');
 });
+
+test('Embed preview fetches text only after an explicit click and loads no images', async ({ page }) => {
+  await page.route('https://misskey.io/api/notes/show', async route => {
+    if (route.request().method() === 'OPTIONS') {
+      return route.fulfill({
+        status: 204,
+        headers: {
+          'access-control-allow-origin': '*',
+          'access-control-allow-methods': 'POST',
+          'access-control-allow-headers': 'content-type',
+        },
+      });
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify({
+        id: 'aus84r3wx1pv4vw8', text: 'preview text', cw: null,
+        createdAt: '2026-12-15T12:10:22.652Z',
+        user: { name: 'Yomi', username: 'plushiesdealer', host: null },
+        files: [{ type: 'image/webp' }],
+      }),
+    });
+  });
+  await page.goto('/collect', { waitUntil: 'networkidle' });
+  await page.getByLabel('Artwork URL').fill('https://misskey.io/notes/aus84r3wx1pv4vw8');
+  await page.getByRole('button', { name: 'Add URL', exact: true }).click();
+  const previewButton = page.getByTestId('note-preview-button');
+  await expect(previewButton).toBeVisible();
+  await expect(page.getByTestId('note-preview')).toHaveCount(0);
+  await previewButton.click();
+  const preview = page.getByTestId('note-preview');
+  await expect(preview).toContainText('preview text');
+  await expect(preview).toContainText('1 attachment(s) (images not loaded)');
+  await expect(page.locator('img')).toHaveCount(0);
+});

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { BookMarked } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { addUrl, exportCollection, listItems, previewImport, removeItem, setRooms, type Item } from '../core/collect/store';
+import { fetchNotePreview, parseNoteUrl, type NotePreview } from '../core/collect/preview';
 import { useI18n } from '../i18n/context';
 
 const field = 'ga-input min-w-0 w-full rounded-xl px-3 py-2 min-h-11';
@@ -30,7 +31,12 @@ function CollectionEntry({ item, change }: { item: Item; change: Change }) {
   const ja = locale === 'ja';
   const [mode, setMode] = useState<'edit' | 'remove' | null>(null);
   const [draft, setDraft] = useState('');
+  const [note, setNote] = useState<NotePreview | null>(null);
+  const [previewBusy, setPreviewBusy] = useState(false);
+  const [previewError, setPreviewError] = useState(false);
+  const [reveal, setReveal] = useState(false);
   const { proof, rooms } = item;
+  const noteTarget = item.url ? parseNoteUrl(item.url) : null;
   const names = [...new Set(draft.split('\n').map(name => name.trim()).filter(Boolean))];
   const valid = names.length <= 8 && names.every(name => name.length <= 32);
 
@@ -64,8 +70,55 @@ function CollectionEntry({ item, change }: { item: Item; change: Change }) {
         {ja ? '1行に1件、各32文字まで。最大8件です。' : 'One per line. Up to 8 rooms, 32 characters each.'}
       </p>}
       {mode === 'remove' && <p>{ja ? 'この作品をコレクションから削除しますか？' : 'Remove this work from your collection?'}</p>}
+      {note && (
+        <div className="border ga-border rounded-xl p-3 space-y-2" data-testid="note-preview">
+          <p className="ga-text-secondary text-xs">
+            <bdi>{note.author}</bdi> · <bdi>{note.handle}</bdi>
+            {note.createdAt && ` · ${note.createdAt.slice(0, 10)}`}
+          </p>
+          {note.contentWarning && !reveal ? (
+            <div className="space-y-2">
+              <p>{ja ? '内容警告' : 'Content warning'}: <bdi>{note.contentWarning}</bdi></p>
+              <button className={button} onClick={() => setReveal(true)}>
+                {ja ? '内容を表示' : 'Show content'}
+              </button>
+            </div>
+          ) : (
+            <p className="whitespace-pre-wrap"><bdi>{note.text || (ja ? '本文なし' : 'No text')}</bdi></p>
+          )}
+          {note.fileCount > 0 && (
+            <p className="ga-text-secondary text-xs">
+              {ja ? `添付 ${note.fileCount}件（画像は読み込みません）` : `${note.fileCount} attachment(s) (images not loaded)`}
+            </p>
+          )}
+        </div>
+      )}
+      {previewError && (
+        <p role="alert" className="ga-status-error border rounded-xl p-3">
+          {ja ? 'プレビューを取得できませんでした。' : 'Could not load the preview.'}
+        </p>
+      )}
       <div className="flex flex-wrap gap-2">
         {!mode && <>
+          {item.url && noteTarget && (
+            <button className={button} data-testid="note-preview-button" disabled={previewBusy}
+              onClick={async () => {
+                setPreviewBusy(true);
+                setPreviewError(false);
+                try {
+                  setNote(await fetchNotePreview(item.url!));
+                  setReveal(false);
+                } catch {
+                  setPreviewError(true);
+                } finally {
+                  setPreviewBusy(false);
+                }
+              }}>
+              {previewBusy
+                ? (ja ? '取得中…' : 'Loading…')
+                : note ? (ja ? '再取得' : 'Refresh preview') : (ja ? 'Embedプレビュー' : 'Embed preview')}
+            </button>
+          )}
           <button className={button} onClick={() => { setDraft(rooms.join('\n')); setMode('edit'); }}>
             {ja ? '展示室を編集' : 'Edit rooms'}
           </button>
@@ -79,6 +132,13 @@ function CollectionEntry({ item, change }: { item: Item; change: Change }) {
         }>{ja ? '削除を確定' : 'Confirm removal'}</button>}
         {mode && <button className={button} onClick={() => setMode(null)}>{ja ? 'キャンセル' : 'Cancel'}</button>}
       </div>
+      {item.url && noteTarget && !note && (
+        <p className="ga-text-secondary text-xs">
+          {ja
+            ? `押すと ${noteTarget.host} に直接接続して、テキストのみ表示します。画像は読み込みません。`
+            : `Opens a direct connection to ${noteTarget.host} to load text only. Images are not loaded.`}
+        </p>
+      )}
     </article>
   );
 }
