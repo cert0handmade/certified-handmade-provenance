@@ -124,6 +124,42 @@ it('shows a confirmation step and cancels without saving', async () => {
   expect(screen.getByText(/Cancelled/)).toBeTruthy();
 });
 
+it('rejects an artwork page URL in the image field and uses Pixiv official preview when blank', async () => {
+  show();
+  fireEvent.click(await screen.findByTestId('collect-add-toggle'));
+  fireEvent.change(screen.getByLabelText('Artwork page URL'), { target: { value: 'https://www.pixiv.net/en/artworks/14876315' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Review' }));
+  const confirm = await screen.findByTestId('collect-confirm');
+  expect(confirm).toHaveTextContent('https://embed.pixiv.net/decorate.php?illust_id=14876315');
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+  fireEvent.click(screen.getByTestId('collect-add-toggle'));
+  fireEvent.change(screen.getByLabelText('Artwork page URL'), { target: { value: 'https://x.com/artist/status/123' } });
+  fireEvent.change(screen.getByLabelText('Public image URL (optional)'), { target: { value: 'https://x.com/artist/status/123' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Review' }));
+  expect(await screen.findByText(/Use the artwork page URL only for the page/i)).toBeTruthy();
+  expect(screen.queryByTestId('collect-confirm')).toBeNull();
+  expect(store.addUrl).not.toHaveBeenCalled();
+});
+
+it('does not request a saved page URL as an image and uses Pixiv official preview for old entries', async () => {
+  items = [
+    urlItem('1', 'https://x.com/artist/status/123', { imageUrl: 'https://x.com/artist/status/123' }),
+    urlItem('2', 'https://www.pixiv.net/en/artworks/14876315', { imageUrl: 'https://www.pixiv.net/en/artworks/14876315' }),
+    urlItem('3', 'https://www.pixiv.net/en/artworks/99999999', { imageUrl: 'https://i.pximg.net/img-original/99999999_p0.jpg' }),
+  ];
+  show();
+  const cards = await screen.findAllByRole('article');
+  const xCard = cards.find(card => card.textContent?.includes('x.com/artist/status/123'))!;
+  expect(within(xCard).getByText(/not an image file/i)).toBeTruthy();
+  expect(within(xCard).queryByRole('button', { name: /Allow/ })).toBeNull();
+  const pixivCard = cards.find(card => card.textContent?.includes('pixiv.net/en/artworks/14876315'))!;
+  expect(within(pixivCard).getByText('Allow embed.pixiv.net')).toBeTruthy();
+  expect(within(pixivCard).queryByText(/not an image file/i)).toBeNull();
+  const extensionCard = cards.find(card => card.textContent?.includes('pixiv.net/en/artworks/99999999'))!;
+  expect(within(extensionCard).getByText('Allow embed.pixiv.net')).toBeTruthy();
+});
+
 it('handles Capture Protocol v1 fragments: confirm, save, and strip the fragment', async () => {
   window.history.replaceState(null, '', '/collect#v=1&add=https%3A%2F%2Fexample.org%2Fcaptured');
   show();

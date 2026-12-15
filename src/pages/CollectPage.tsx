@@ -7,7 +7,7 @@ import {
 } from '../core/collect/store';
 import { fetchNotePreview, parseNoteUrl, type NotePreview } from '../core/collect/preview';
 import { clearCaptureFragment, parseCaptureHash } from '../core/collect/capture';
-import { capturePageUrl, imageUrl } from '../core/collect/url';
+import { capturePageUrl, imageUrl, pixivEmbedImage } from '../core/collect/url';
 import ArtworkPreview from './ArtworkPreview';
 import { connectCollector } from '../core/collect/bridge';
 import EncryptedBackup from './EncryptedBackup';
@@ -48,6 +48,27 @@ function displayTitle(item: Item): string {
   return item.url ?? '';
 }
 
+/**
+ * Resolve a displayable image without rewriting stored data. Pixiv artwork
+ * page URLs use Pixiv's official preview; a page URL saved as an image URL on
+ * other sites is not requested as if it were an image.
+ */
+function previewImageFor(item: Item): string | undefined {
+  if (item.imageUrl) {
+    const derived = pixivEmbedImage(item.imageUrl);
+    if (derived) return derived;
+  }
+  if (item.url) {
+    const official = pixivEmbedImage(item.url);
+    if (official && (!item.imageUrl || item.imageUrl === item.url || hostOf(item.imageUrl) === 'i.pximg.net')) {
+      return official;
+    }
+    if (item.imageUrl && item.imageUrl !== item.url) return item.imageUrl;
+    return official ?? undefined;
+  }
+  return item.imageUrl;
+}
+
 function SaveNotice({ notice }: { notice: { kind: 'saved' | 'existing' | 'error' | 'cancelled'; text: string } }) {
   const cls = notice.kind === 'error' ? 'ga-status-error' : notice.kind === 'saved' ? 'ga-status-success' : 'ga-status-warning';
   return <p role={notice.kind === 'error' ? 'alert' : 'status'} className={`${cls} border rounded-xl p-3`}>{notice.text}</p>;
@@ -70,6 +91,7 @@ function CollectionEntry({ item, change, allowed, allow, remove, selected, toggl
   const [draft, setDraft] = useState('');
   const [titleDraft, setTitleDraft] = useState('');
   const [imageDraft, setImageDraft] = useState('');
+  const [editError, setEditError] = useState('');
   const [creatorDraft, setCreatorDraft] = useState('');
   const [tagsDraft, setTagsDraft] = useState('');
   const [noteDraft, setNoteDraft] = useState('');
@@ -82,6 +104,8 @@ function CollectionEntry({ item, change, allowed, allow, remove, selected, toggl
   const names = [...new Set(draft.split('\n').map(name => name.trim()).filter(Boolean))];
   const valid = names.length <= 8 && names.every(name => name.length <= 32);
   const verified = verification.status === 'verified';
+  const imageSrc = previewImageFor(item);
+  const pageSavedAsImage = Boolean(item.url && item.imageUrl === item.url && !imageSrc);
 
   const openDetails = () => {
     setTitleDraft(item.title ?? '');
@@ -97,8 +121,15 @@ function CollectionEntry({ item, change, allowed, allow, remove, selected, toggl
         <input type="checkbox" className="size-5" checked={selected} onChange={toggle} aria-label={`${ja ? '選択' : 'Select'} ${displayTitle(item)}`} />
         {ja ? '選択' : 'Select'}
       </label>}
-      {item.imageUrl && item.url && <ArtworkPreview key={item.imageUrl} ja={ja} src={item.imageUrl} page={item.url}
+      {imageSrc && item.url && <ArtworkPreview key={imageSrc} ja={ja} src={imageSrc} page={item.url}
         title={displayTitle(item)} allowed={allowed} allow={allow} />}
+      {pageSavedAsImage && (
+        <p className="rounded-xl border ga-border p-3 text-xs ga-text-secondary">
+          {ja
+            ? '画像URLに作品ページのURLが保存されています。画像としては読み込みません。詳細の編集で画像URLを実際の画像URLに直すか、空にしてください。'
+            : 'The image URL is a saved artwork page URL, not an image file, so it is not loaded. Edit the details to enter a direct image URL or clear it.'}
+        </p>
+      )}
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 space-y-1">
           <h2 className="font-semibold text-base"><bdi>{displayTitle(item)}</bdi></h2>
@@ -150,6 +181,7 @@ function CollectionEntry({ item, change, allowed, allow, remove, selected, toggl
         <section className="border ga-border rounded-xl p-3 space-y-2 text-xs" data-testid="collect-details">
           {item.url && <p><span className="ga-text-secondary">{ja ? 'URL: ' : 'URL: '}</span><bdi>{item.url}</bdi></p>}
           {item.imageUrl && <p>{ja ? '画像: ' : 'Image: '}<bdi>{item.imageUrl}</bdi></p>}
+          {imageSrc && imageSrc !== item.imageUrl && <p>{ja ? '表示するプレビュー: ' : 'Preview used: '}<bdi>{imageSrc}</bdi></p>}
           <p>
             <span className="ga-text-secondary">{ja ? '検証状態: ' : 'Verification: '}</span>
             {verified
@@ -169,7 +201,8 @@ function CollectionEntry({ item, change, allowed, allow, remove, selected, toggl
             <button className={button} onClick={() => {
               setTitleDraft(item.title ?? ''); setCreatorDraft(item.creatorLabel ?? '');
               setTagsDraft(item.tags.join(', ')); setNoteDraft(item.note ?? '');
-              setImageDraft(item.imageUrl ?? '');
+              setImageDraft(item.imageUrl === item.url ? (pixivEmbedImage(item.url ?? '') ?? '') : (item.imageUrl ?? ''));
+              setEditError('');
               setMode('edit');
             }}>{ja ? '情報を編集' : 'Edit info'}</button>
             <button className={button} onClick={() => setMode('remove')}>{ja ? '削除' : 'Remove'}</button>
@@ -181,8 +214,30 @@ function CollectionEntry({ item, change, allowed, allow, remove, selected, toggl
       {mode === 'edit' && (
         <form className="border ga-border rounded-xl p-3 space-y-3" onSubmit={async (e) => {
           e.preventDefault();
+          let nextImage: string | null | undefined;
+          const rawImage = imageDraft.trim();
+          if (item.url && rawImage !== (item.imageUrl ?? '')) {
+            if (!rawImage) {
+              nextImage = null;
+            } else {
+              try {
+                const normalized = imageUrl(rawImage);
+                if (normalized === item.url) {
+                  setEditError(ja
+                    ? '作品ページのURLは画像URLに指定できません。空欄にするか、実際の画像ファイルのURLを入力してください。'
+                    : 'The artwork page URL cannot be used as the image URL. Clear it or enter a direct image file URL.');
+                  return;
+                }
+                nextImage = normalized;
+              } catch {
+                setEditError(ja ? '公開HTTPSの画像URLを確認してください。' : 'Check the public HTTPS image URL.');
+                return;
+              }
+            }
+          }
+          setEditError('');
           const patch: ItemPatch = {
-            ...(item.url && imageDraft !== (item.imageUrl ?? '') ? { imageUrl: imageDraft.trim() || null } : {}),
+            ...(nextImage !== undefined ? { imageUrl: nextImage } : {}),
             title: titleDraft.trim() || null,
             creatorLabel: creatorDraft.trim() || null,
             tags: [...new Set(tagsDraft.split(/[,\n]/).map(t => t.trim().replace(/^#+/, '')).filter(Boolean))],
@@ -200,6 +255,7 @@ function CollectionEntry({ item, change, allowed, allow, remove, selected, toggl
             <span>{ja ? '公開画像URL（任意）' : 'Public image URL (optional)'}</span>
             <input type="url" className={field} value={imageDraft} onChange={e => setImageDraft(e.target.value)} />
           </label>}
+          {editError && <p role="alert" className="ga-status-error border rounded-xl p-3 text-xs">{editError}</p>}
           <label className="block space-y-1">
             <span>{ja ? '作者ラベル（任意・ユーザー入力）' : 'Creator label (optional, user-entered)'}</span>
             <input className={field} value={creatorDraft} maxLength={120} onChange={e => setCreatorDraft(e.target.value)} />
@@ -442,12 +498,25 @@ export default function CollectPage() {
     setAddError('');
     setNotice(null);
     try {
-      setPending({ url: capturePageUrl(url.trim()), ...(image.trim() ? { imageUrl: imageUrl(image.trim()) } : {}), title: '', source: 'manual' });
+      const page = capturePageUrl(url.trim());
+      let preview: string | undefined;
+      if (image.trim()) {
+        preview = imageUrl(image.trim());
+        if (preview === page) {
+          setAddError(ja
+            ? '作品ページのURLは画像URLに指定できません。画像URLは空欄（Pixivは公式プレビューを使用）にするか、実際の画像ファイルのURLを入力してください。'
+            : 'Use the artwork page URL only for the page. Leave the image URL blank (Pixiv uses its official preview) or enter a direct image file URL.');
+          return;
+        }
+      } else {
+        preview = pixivEmbedImage(page) ?? undefined;
+      }
+      setPending({ url: page, ...(preview ? { imageUrl: preview } : {}), title: '', source: 'manual' });
       setAddOpen(false);
     } catch {
       setAddError(ja
-        ? '公開HTTPS URLを確認してください。署名付き画像などは画像URLを空欄にしてください。'
-        : 'Check the public HTTPS URLs. Leave the image field blank for signed or private links.');
+        ? '公開HTTPS URLを確認してください。画像URLには実際の画像ファイルのURLを入力し、ページURLは作品ページ欄だけに使ってください。署名付き画像などは画像URLを空欄にしてください。'
+        : 'Check the public HTTPS URLs. Put the artwork page URL only in the page field and a direct image URL in the image field. Leave the image field blank for signed or private links.');
     }
   };
 
@@ -533,6 +602,9 @@ export default function CollectPage() {
             <span>{ja ? '公開画像URL（任意）' : 'Public image URL (optional)'}</span>
             <input className={field} type="url" autoComplete="off" spellCheck={false} placeholder="https://" value={image} onChange={e => setImage(e.target.value)} />
           </label>
+          <p className="ga-text-secondary text-xs">{ja
+            ? '画像URLには作品ページではなく、画像ファイル自体のURLを入力してください。Pixivの作品ページは空欄にすると公式の埋め込みプレビューを使います。'
+            : 'Enter the image file URL, not the artwork page URL. For a Pixiv artwork page, leaving this blank uses Pixiv’s official embed preview.'}</p>
           <button className={primary} type="submit">{ja ? '確認へ' : 'Review'}</button>
         </form>
       )}
@@ -625,9 +697,10 @@ export default function CollectPage() {
           </div>}
           <div className="columns-[18rem] gap-4">
             {matches.slice(0, visibleCount).map(item => {
-              const host = hostOf(item.imageUrl ?? '');
+              const host = hostOf(previewImageFor(item) ?? '');
               const selected = selection?.some(work => work.id === item.id);
-              return <CollectionEntry key={item.id} item={item} change={change} allowed={hosts.includes(host)} allow={() => setHosts(prev => [...prev, host])}
+              return <CollectionEntry key={item.id} item={item} change={change} allowed={!!host && hosts.includes(host)}
+                allow={() => { if (host) setHosts(prev => prev.includes(host) ? prev : [...prev, host]); }}
                 remove={() => remove([item])} selected={selected} toggle={() => {
                   setConfirmBatch(false);
                   if (selection) setSelection(selected ? selection.filter(work => work.id !== item.id) : [...selection, item]);

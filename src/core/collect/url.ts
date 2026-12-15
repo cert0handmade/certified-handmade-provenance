@@ -175,3 +175,23 @@ export function capturePageUrl(raw: string): string {
 }
 
 export const imageUrl = capturePageUrl;
+
+const PIXIV_HOSTS = new Set(['pixiv.net', 'www.pixiv.net']);
+const PIXIV_ARTWORK_PATH = /^\/(?:(?:en|ja|zh|zh-tw|zh-cn|ko|fr|es|de)\/)?artworks\/(\d+)\/?$/;
+
+/**
+ * Derive Pixiv's public, official embed preview for an artwork page without
+ * fetching the page. Only embeds an explicitly allowed host; it does not proxy
+ * or bypass Pixiv's hotlink protections for original image files.
+ */
+export function pixivEmbedImage(page: string): string | null {
+  try {
+    const url = new URL(capturePageUrl(page));
+    if (!PIXIV_HOSTS.has(url.hostname)) return null;
+    const match = PIXIV_ARTWORK_PATH.exec(url.pathname);
+    if (!match || match[1].length > 18) return null;
+    return `https://embed.pixiv.net/decorate.php?illust_id=${match[1]}`;
+  } catch {
+    return null;
+  }
+}

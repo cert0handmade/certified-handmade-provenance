@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bookmark, decodeFile, encodeFile, makeMeta, MAX_ITEMS } from '../../src/core/collect/format';
 import { removeItems, restoreItems, type Item } from '../../src/core/collect/store';
-import { capturePageUrl, imageUrl, pageUrl } from '../../src/core/collect/url';
+import { capturePageUrl, imageUrl, pageUrl, pixivEmbedImage } from '../../src/core/collect/url';
 
 const url = 'https://example.org/post';
 const image = 'https://img.example.org/1.webp';
@@ -80,5 +80,21 @@ describe('public capture URLs', () => {
         expect(() => normalize(raw), raw).toThrow('Invalid Collect URL');
       }
     }
+  });
+});
+
+describe('Pixiv official embed previews', () => {
+  it('derives the official embed URL only for public Pixiv artwork pages', () => {
+    expect(pixivEmbedImage('https://www.pixiv.net/en/artworks/14876315?utm_source=x')).toBe(
+      'https://embed.pixiv.net/decorate.php?illust_id=14876315',
+    );
+    expect(pixivEmbedImage('https://www.pixiv.net/artworks/14876315#section')).toBe(
+      'https://embed.pixiv.net/decorate.php?illust_id=14876315',
+    );
+    expect(pixivEmbedImage('https://www.pixiv.net/users/12345')).toBeNull();
+    expect(pixivEmbedImage('https://www.pixiv.net/artworks/not-a-number')).toBeNull();
+    expect(pixivEmbedImage('https://i.pximg.net/img-original/14876315.jpg')).toBeNull();
+    expect(pixivEmbedImage('http://www.pixiv.net/artworks/14876315')).toBeNull();
+    expect(pixivEmbedImage('https://evil.example/artworks/14876315')).toBeNull();
   });
 });
