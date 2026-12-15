@@ -144,3 +144,34 @@ export function pageUrl(raw: string): string {
   if (url.hostname.length > 253 || bytes(url.href) > MAX_URL_BYTES) throw new Error('Invalid Collect URL');
   return url.href;
 }
+
+const TRACKING = /^(?:utm_(?:source|medium|campaign|term|content|id|source_platform|creative_format|marketing_tactic)|fbclid|gclid|dclid|msclkid|twclid|igshid|mc_cid|mc_eid)$/i;
+const PRIVATE_KEY = /(?:token|signature|password|passwd|secret|credential|session|apikey|accesskey|authorization|email|phone|^xamz|^xgoog|^(?:auth|jwt|sig|sign|key|keypairid|policy|expires|expiry|pwd|sid|code|oauth|hdnts|hdnea|hmac|hashkey|user|userid|uid|address|tel)$)/;
+
+/** New captures and public images use a stricter policy than legacy page-only records. */
+export function capturePageUrl(raw: string): string {
+  const url = new URL(pageUrl(raw));
+  // Keep functional parameters byte-for-byte (including escapes, order and repeated keys).
+  if (url.search) {
+    const kept = url.search.slice(1).split('&').filter(part => {
+      const key = new URLSearchParams(part).keys().next().value;
+      return !key || !TRACKING.test(key);
+    });
+    url.search = kept.join('&');
+  }
+  // Inspect SPA fragments and embedded query strings as well as the outer query.
+  let decoded = url.pathname + url.search + url.hash;
+  try {
+    decoded = decodeURIComponent(decoded);
+  } catch {
+    throw new Error('Invalid Collect URL');
+  }
+  if (/[^/@\s]@[^/@\s]+\.[^/@\s]+/.test(decoded)) throw new Error('Invalid Collect URL');
+  for (const part of decoded.split(/[?&#;]/)) {
+    const key = part.split('=', 1)[0].toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (part.includes('=') && PRIVATE_KEY.test(key)) throw new Error('Invalid Collect URL');
+  }
+  return url.href;
+}
+
+export const imageUrl = capturePageUrl;

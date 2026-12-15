@@ -1,5 +1,5 @@
 import { encode } from 'cborg';
-import { pageUrl } from './url';
+import { capturePageUrl, imageUrl, pageUrl } from './url';
 
 export const MAX_ITEMS = 10000;
 export const MAX_FILE_BYTES = 20 * 1024 * 1024;
@@ -30,7 +30,8 @@ export type Meta = {
   dedupKey: string;
 };
 export type Base = { id: string; addedAt: number; rooms: string[] };
-export type Bookmark = Base & Meta & ({ url: string } | { workKey: string; proofDigest: string });
+type Link = { url: string; imageUrl?: string };
+export type Bookmark = Base & Meta & (Link | { workKey: string; proofDigest: string });
 export type Portable = Base & Partial<Omit<Meta, 'schemaVersion' | 'source' | 'createdAt' | 'updatedAt' | 'tags' | 'dedupKey'>> & {
   schemaVersion?: 1;
   source?: Source;
@@ -38,13 +39,13 @@ export type Portable = Base & Partial<Omit<Meta, 'schemaVersion' | 'source' | 'c
   updatedAt?: string;
   tags?: string[];
   dedupKey?: string;
-} & ({ url: string } | { token: string });
+} & (Link | { token: string });
 
 function requireValid(ok: unknown): asserts ok {
   if (!ok) throw new Error('Invalid Collect record');
 }
 
-const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
+export const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 
 function hasControls(value: string, allowWhitespace = false): boolean {
   for (let i = 0; i < value.length; i++) {
@@ -116,6 +117,15 @@ export function normalizeRooms(value: unknown): string[] {
 
 export { pageUrl };
 
+export function linkFields(raw: string, image?: string): Link & { dedupKey: string } {
+  // Page-only records predate the capture policy and must remain readable verbatim.
+  const url = image === undefined ? pageUrl(raw) : capturePageUrl(raw);
+  if (image === undefined) return { url, dedupKey: url };
+  const normalized = imageUrl(image);
+  // Neither canonical URL can contain a literal space, so this pair is unambiguous.
+  return { url, imageUrl: normalized, dedupKey: `${url} ${normalized}` };
+}
+
 function baseFields(value: unknown): Base {
   requireValid(value && typeof value === 'object' && !Array.isArray(value));
   const { id, addedAt, rooms } = value as { id: unknown; addedAt: unknown; rooms: unknown };
@@ -158,11 +168,11 @@ export function bookmark(value: Bookmark): Bookmark {
   const meta = metaFields(value as unknown as Record<string, unknown>, base);
   let row: Bookmark;
   if ('url' in value) {
-    const url = pageUrl(value.url);
-    row = { ...base, ...meta, dedupKey: meta.dedupKey || url, url };
-    requireValid(row.dedupKey === url);
-    requireValid(!hasControls(row.dedupKey));
+    requireValid(!('workKey' in value || 'proofDigest' in value || 'token' in value));
+    row = { ...base, ...meta, ...linkFields(value.url, value.imageUrl) };
+    requireValid(!meta.dedupKey || meta.dedupKey === row.dedupKey);
   } else {
+    requireValid(!('imageUrl' in value));
     for (const key of [value.workKey, value.proofDigest]) {
       requireValid(typeof key === 'string' && /^[a-f0-9]{64}$/.test(key));
     }
@@ -198,7 +208,7 @@ export type DecodedFile = {
 function canonicalItemForCompare(
   base: Base,
   meta: Partial<Meta> | null,
-  kind: { url: string } | { token: string },
+  kind: Link | { token: string },
 ): Record<string, unknown> {
   if (!meta) return { id: base.id, addedAt: base.addedAt, rooms: base.rooms, ...kind };
   const out: Record<string, unknown> = {
@@ -248,35 +258,37 @@ export function decodeFile(text: string): DecodedFile {
     requireValid(!seenIds.has(base.id));
     seenIds.add(base.id);
 
-    const allowed = ['id', 'addedAt', 'rooms', 'url', 'token', 'workKey', 'proofDigest',
+    const allowed = ['id', 'addedAt', 'rooms', 'url', 'imageUrl', 'token', 'workKey', 'proofDigest',
       'schemaVersion', 'title', 'creatorLabel', 'tags', 'note', 'source', 'createdAt', 'updatedAt', 'dedupKey'];
     for (const key of Object.keys(value)) requireValid(allowed.includes(key) && key !== 'workKey' && key !== 'proofDigest');
 
-    let kind: { url: string } | { token: string };
-    let normalizedUrl: string | undefined;
+    let kind: Link | { token: string };
+    let linkKey: string | undefined;
     if ('url' in value) {
       requireValid(!('token' in value));
-      normalizedUrl = pageUrl(value.url as string);
-      kind = { url: normalizedUrl };
+      const { dedupKey, ...link } = linkFields(value.url as string, value.imageUrl as string | undefined);
+      linkKey = dedupKey;
+      kind = link;
     } else {
+      requireValid(!('imageUrl' in value));
       requireValid(typeof value.token === 'string' && /^[A-Za-z0-9_-]{1,2731}$/.test(value.token));
       kind = { token: value.token };
     }
 
     if (legacy) {
-      requireValid(Object.keys(value).sort().join(',') === (normalizedUrl ? 'addedAt,id,rooms,url' : 'addedAt,id,rooms,token'));
+      requireValid(Object.keys(value).sort().join(',') === (linkKey ? 'addedAt,id,rooms,url' : 'addedAt,id,rooms,token'));
       const fallback = new Date(base.addedAt * 1000).toISOString();
       items.push({
         ...base, ...kind, schemaVersion: 1, source: 'import', tags: [], createdAt: fallback, updatedAt: fallback,
-        ...(normalizedUrl ? { dedupKey: normalizedUrl } : {}),
+        ...(linkKey ? { dedupKey: linkKey } : {}),
       });
       canonical.push(canonicalItemForCompare(base, null, kind));
       continue;
     }
 
     const meta = metaFields(value, base);
-    const dedupKey = meta.dedupKey || (normalizedUrl ?? '');
-    if (normalizedUrl) requireValid(dedupKey === normalizedUrl);
+    const dedupKey = meta.dedupKey || (linkKey ?? '');
+    if (linkKey) requireValid(dedupKey === linkKey);
     if (dedupKey) requireValid(!seenDedup.has(dedupKey));
     if (dedupKey) seenDedup.add(dedupKey);
     const item: Portable = {
@@ -302,18 +314,31 @@ export function decodeFile(text: string): DecodedFile {
 }
 
 export function encodeFile(items: Portable[], exportedAt = new Date().toISOString()): string {
+  requireValid(items.length <= MAX_ITEMS && validIsoDate(exportedAt));
+  const ids = new Set<string>();
+  const keys = new Set<string>();
   const encoded = items.map((item) => {
     const base = baseFields(item);
     const meta = metaFields(item, base);
-    const kind = 'url' in item ? { url: pageUrl(item.url) } : { token: item.token };
-    const dedupKey = meta.dedupKey || ('url' in item ? pageUrl(item.url) : '');
-    const canonical = canonicalItemForCompare(base, { ...meta, dedupKey }, kind);
-    const itemObj: Record<string, unknown> = {};
-    for (const key of Object.keys(canonical)) {
-      const v = canonical[key];
-      if (v !== undefined) itemObj[key] = v;
+    requireValid(!ids.has(base.id));
+    ids.add(base.id);
+    let kind: Link | { token: string };
+    if ('url' in item) {
+      requireValid(!('token' in item));
+      const { dedupKey, ...link } = linkFields(item.url, item.imageUrl);
+      requireValid(!meta.dedupKey || meta.dedupKey === dedupKey);
+      meta.dedupKey = dedupKey;
+      kind = link;
+      requireValid(bytes(JSON.stringify({ ...base, ...meta, ...link })) <= MAX_BOOKMARK_BYTES);
+    } else {
+      requireValid(!('imageUrl' in item) && /^[A-Za-z0-9_-]{1,2731}$/.test(item.token));
+      kind = { token: item.token };
     }
-    return itemObj;
+    requireValid(meta.dedupKey && !keys.has(meta.dedupKey));
+    keys.add(meta.dedupKey);
+    return canonicalItemForCompare(base, meta, kind);
   });
-  return JSON.stringify({ format: 'chm-collect', schemaVersion: 1, exportedAt, items: encoded });
+  const text = JSON.stringify({ format: 'chm-collect', schemaVersion: 1, exportedAt, items: encoded });
+  if (bytes(text) > MAX_FILE_BYTES) throw new Error('File too large');
+  return text;
 }

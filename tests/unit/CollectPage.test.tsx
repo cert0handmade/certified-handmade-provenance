@@ -72,6 +72,21 @@ function show() {
   render(<MemoryRouter><CollectPage /></MemoryRouter>);
 }
 
+it('loads images only after site consent and stops on revocation', async () => {
+  items = [urlItem('1', url, { imageUrl: 'https://media.example.org/a.jpg' })];
+  show();
+  const card = await screen.findByRole('article');
+  expect(card.querySelector('img')).toBeNull();
+  fireEvent.click(within(card).getByText(/Allow media.example.org/));
+  const img = within(card).getByRole('img');
+  expect(img).toHaveAttribute('referrerpolicy', 'no-referrer');
+  fireEvent.error(img);
+  fireEvent.click(within(card).getByText('Retry image'));
+  expect(within(card).getByRole('img')).toHaveAttribute('loading', 'lazy');
+  fireEvent.click(screen.getByText('Stop all images'));
+  expect(card.querySelector('img')).toBeNull();
+});
+
 async function addManualUrl(value: string, title = '') {
   fireEvent.click(await screen.findByTestId('collect-add-toggle'));
   fireEvent.change(screen.getByLabelText('Artwork page URL'), { target: { value } });

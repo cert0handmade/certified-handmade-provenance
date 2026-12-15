@@ -67,7 +67,7 @@ test('save, undo and reopen the original proof without duplicating it', async ({
     };
   }));
   expect(stored).toMatchObject({
-    stores: ['bookmarks', 'proofs'], tokens: [token],
+    stores: ['bookmarks', 'captureReceipts', 'proofs'], tokens: [token],
     fields: [['addedAt', 'createdAt', 'dedupKey', 'id', 'proofDigest', 'rooms', 'schemaVersion', 'source', 'tags', 'updatedAt', 'workKey']],
   });
   expect((stored as { dedup: string[] }).dedup[0]).toMatch(/^chm:[a-f0-9]{64}$/);
@@ -256,7 +256,7 @@ test('edits title, creator, tags and note in details', async ({ page }) => {
   await expect(page.locator('article')).toContainText('private memo');
 });
 
-test('migrates v1 bookmarks to v2 without losing existing records', async ({ page }) => {
+test('migrates v1 bookmarks to v3 without losing existing records', async ({ page }) => {
   let seeded = false;
   await page.route('**/collect', async route => {
     if (!seeded && route.request().resourceType() === 'document') {
@@ -299,7 +299,7 @@ test('migrates v1 bookmarks to v2 without losing existing records', async ({ pag
       tx.oncomplete = () => { resolve({ version: db.version, rows: rows.result }); db.close(); };
     };
   }));
-  expect(info.version).toBe(2);
+  expect(info.version).toBe(3);
   expect(info.rows).toHaveLength(2);
   const one = info.rows.find(row => row.id === '11111111-1111-4111-8111-111111111111')!;
   expect(one).toMatchObject({

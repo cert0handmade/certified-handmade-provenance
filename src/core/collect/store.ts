@@ -1,10 +1,10 @@
 import { base64UrlDecode, base64UrlEncode } from '../crypto/sha256';
 import {
-  bookmark, decodeFile, encodeFile, makeMeta, MAX_FILE_BYTES, MAX_ITEMS, normalizeRooms,
+  bookmark, decodeFile, encodeFile, linkFields, makeMeta, MAX_FILE_BYTES, MAX_ITEMS, normalizeRooms, UUID,
   type Base, type Bookmark, type Meta, type Portable, type Source,
 } from './format';
 import { checkProof, type CheckedProof } from './proof';
-import { pageUrl } from './url';
+import { capturePageUrl } from './url';
 
 export type VerificationRecord = {
   status: 'proof_available' | 'verified' | 'failed' | 'unavailable';
@@ -16,10 +16,12 @@ export type VerificationRecord = {
 export type Item = Base & Meta & {
   proof?: CheckedProof;
   url?: string;
+  imageUrl?: string;
   verification: VerificationRecord;
 };
 
 export type NewItemOptions = {
+  imageUrl?: string;
   title?: string;
   creatorLabel?: string;
   tags?: string[];
@@ -29,10 +31,10 @@ export type NewItemOptions = {
 };
 
 type Entry = { row: Bookmark; bytes?: Uint8Array };
-type Stores = { bookmarks: IDBObjectStore; proofs: IDBObjectStore };
+type Stores = { bookmarks: IDBObjectStore; proofs: IDBObjectStore; receipts: IDBObjectStore };
 
 const DB_NAME = 'chm-collect-v1';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 const VERIFIER_VERSION = '1.21.1';
 
 type OldRow = {
@@ -53,6 +55,7 @@ function upgrade(db: IDBDatabase, tx: IDBTransaction | null): void {
     if (!bookmarks.indexNames.contains('updatedAt')) bookmarks.createIndex('updatedAt', 'updatedAt', { unique: false });
   }
   if (!db.objectStoreNames.contains('proofs')) db.createObjectStore('proofs');
+  if (!db.objectStoreNames.contains('captureReceipts')) db.createObjectStore('captureReceipts');
 
   // Non-destructive v1 -> v2 migration: keep id/rooms/url/proof references and
   // proof bytes untouched, adding the metadata fields introduced in v2.
@@ -86,7 +89,11 @@ function upgrade(db: IDBDatabase, tx: IDBTransaction | null): void {
 
 // A single transaction serializes duplicate detection and writes across tabs.
 // Never await cryptography inside an IDB transaction (it may auto-commit).
-function access<T>(mode: IDBTransactionMode, run: (rows: Bookmark[], db: Stores) => T): Promise<T> {
+function access<T>(
+  mode: IDBTransactionMode,
+  run: (rows: Bookmark[], db: Stores, received: Set<string>) => T,
+  captureIds: string[] = [],
+): Promise<T> {
   return new Promise((resolve, reject) => {
     const open = indexedDB.open(DB_NAME, DB_VERSION);
     open.onupgradeneeded = () => upgrade(open.result, open.transaction);
@@ -97,17 +104,24 @@ function access<T>(mode: IDBTransactionMode, run: (rows: Bookmark[], db: Stores)
       const db = open.result;
       try {
         if (blocked) return;
-        const tx = db.transaction(['bookmarks', 'proofs'], mode);
+        const tx = db.transaction(['bookmarks', 'proofs', 'captureReceipts'], mode);
         const bookmarks = tx.objectStore('bookmarks');
         const proofs = tx.objectStore('proofs');
+        const receipts = tx.objectStore('captureReceipts');
         let result: T;
         tx.oncomplete = () => resolve(result);
         tx.onabort = () => reject(tx.error ?? new Error('Collect aborted'));
+        // IDB dispatches these results in request order before the bookmark snapshot.
+        const received = new Set<string>();
+        for (const id of captureIds) {
+          const check = receipts.getKey(id);
+          check.onsuccess = () => { if (check.result !== undefined) received.add(id); };
+        }
         const read = bookmarks.getAll(undefined, MAX_ITEMS + 1);
         read.onsuccess = () => {
           try {
             if (read.result.length > MAX_ITEMS) throw new Error('Collection too large');
-            result = run(read.result.map((row) => bookmark(row as Bookmark)), { bookmarks, proofs });
+            result = run(read.result.map((row) => bookmark(row as Bookmark)), { bookmarks, proofs, receipts }, received);
           } catch (error) {
             tx.abort();
             reject(error);
@@ -127,7 +141,7 @@ function itemFromRow(row: Bookmark, proof?: CheckedProof): Item {
     source, createdAt, updatedAt, dedupKey,
   };
   if ('url' in row) {
-    return { id, addedAt, rooms, ...meta, url: row.url, verification: { status: 'unavailable' } };
+    return { ...row, verification: { status: 'unavailable' } };
   }
   return {
     id, addedAt, rooms, ...meta, proof,
@@ -179,17 +193,44 @@ function insert({ bookmarks, proofs }: Stores, { row, bytes }: Entry) {
 
 export type SaveResult = { status: 'saved'; id: string } | { status: 'existing'; id: string };
 
+function newLink(url: string, options: NewItemOptions): Bookmark {
+  return bookmark({ ...newBase(options), ...linkFields(capturePageUrl(url), options.imageUrl) });
+}
+
 export async function addUrl(url: string, options: NewItemOptions = {}): Promise<SaveResult> {
-  const normalized = pageUrl(url);
-  const base = newBase({ ...options, source: options.source ?? 'manual' });
-  const row = bookmark({ ...base, dedupKey: normalized, url: normalized } as Bookmark);
+  const row = newLink(url, options);
   return access('readwrite', (rows, stores) => {
-    const found = rows.find((r) => r.dedupKey === normalized);
+    const found = rows.find((r) => r.dedupKey === row.dedupKey);
     if (found) return { status: 'existing' as const, id: found.id };
     if (rows.length >= MAX_ITEMS) throw new Error('Collection full');
     insert(stores, { row });
     return { status: 'saved' as const, id: row.id };
   });
+}
+
+export async function importCaptures(captures: Array<{
+  captureId: string; pageUrl: string; imageUrl?: string; title?: string;
+}>): Promise<void> {
+  if (!Array.isArray(captures) || captures.length > 100) throw new Error('Invalid capture batch');
+  const entries = new Map<string, Bookmark>();
+  for (const { captureId, pageUrl, imageUrl, title } of captures) {
+    if (typeof captureId !== 'string' || !UUID.test(captureId) || entries.has(captureId)) throw new Error('Invalid capture ID');
+    entries.set(captureId, newLink(pageUrl, { imageUrl, title, source: 'capture' }));
+  }
+  await access('readwrite', (rows, stores, received) => {
+    const keys = new Set(rows.map(row => row.dedupKey));
+    let count = rows.length;
+    for (const [id, row] of entries) {
+      if (received.has(id)) continue;
+      if (!keys.has(row.dedupKey)) {
+        if (++count > MAX_ITEMS) throw new Error('Collection full');
+        insert(stores, { row });
+        keys.add(row.dedupKey);
+      }
+      // Remember even a duplicate so a lost ACK cannot resurrect a later deletion.
+      stores.receipts.add(true, id);
+    }
+  }, [...entries.keys()]);
 }
 
 function existing(rows: Bookmark[], proof: CheckedProof) {
@@ -203,6 +244,7 @@ export function workStatus(proof: CheckedProof) {
 }
 
 export async function saveProof(token: string, options: NewItemOptions = {}) {
+  if (options.imageUrl !== undefined) throw new Error('Images cannot be attached to proofs');
   const proof = await checkProof(token);
   const base = newBase({ ...options, source: 'verify' });
   const entry = signed(base, proof);
@@ -217,6 +259,7 @@ export async function saveProof(token: string, options: NewItemOptions = {}) {
 
 function expectedRow(item: Item): Bookmark {
   const { id, addedAt, rooms, schemaVersion, title, creatorLabel, tags, note, source, createdAt, updatedAt, dedupKey, url, proof } = item;
+  if (proof && (url !== undefined || item.imageUrl !== undefined)) throw new Error('Invalid proof bookmark');
   const base = {
     id, addedAt, rooms, schemaVersion,
     ...(title !== undefined ? { title } : {}),
@@ -226,24 +269,60 @@ function expectedRow(item: Item): Bookmark {
   };
   return bookmark(proof
     ? { ...base, workKey: proof.workKey, proofDigest: proof.proofDigest } as Bookmark
-    : { ...base, url: url! } as Bookmark);
+    : { ...base, url: url!, imageUrl: item.imageUrl });
 }
 
-function unchanged(rows: Bookmark[], item: Item): Bookmark {
-  const row = rows.find(r => r.id === item.id);
+function unchanged(row: Bookmark | undefined, item: Item): Bookmark {
   if (!row || JSON.stringify(row) !== JSON.stringify(expectedRow(item))) throw new Error('Stale bookmark');
   return row;
 }
 
 export function removeItem(item: Item) {
-  return access('readwrite', (rows, { bookmarks, proofs }) => {
-    const row = unchanged(rows, item);
-    bookmarks.delete(row.id);
-    if ('proofDigest' in row) proofs.delete(row.proofDigest);
+  return removeItems([item]);
+}
+
+export async function removeItems(items: Item[]): Promise<void> {
+  if (items.length > MAX_ITEMS) throw new Error('Collection too large');
+  await access('readwrite', (rows, { bookmarks, proofs }) => {
+    const byId = new Map(rows.map(row => [row.id, row]));
+    for (const item of items) {
+      const row = unchanged(byId.get(item.id), item);
+      byId.delete(row.id);
+      bookmarks.delete(row.id);
+      if ('proofDigest' in row) proofs.delete(row.proofDigest);
+    }
+  });
+}
+
+export async function restoreItems(items: Item[]): Promise<void> {
+  if (items.length > MAX_ITEMS) throw new Error('Collection too large');
+  const entries: Entry[] = [];
+  for (const item of items) {
+    const row = expectedRow(item);
+    if ('url' in row) {
+      entries.push({ row });
+    } else {
+      const proof = await checkProof(item.proof!.token);
+      if (proof.workKey !== row.workKey || proof.proofDigest !== row.proofDigest) throw new Error('Proof mismatch');
+      entries.push({ row, bytes: base64UrlDecode(proof.token) });
+    }
+  }
+  await access('readwrite', (rows, stores) => {
+    if (rows.length + entries.length > MAX_ITEMS) throw new Error('Collection full');
+    const ids = new Set(rows.map(row => row.id));
+    const keys = new Set(rows.map(row => row.dedupKey));
+    for (const entry of entries) {
+      const { id, dedupKey } = entry.row;
+      if (ids.has(id) || keys.has(dedupKey)) throw new Error('Conflicting bookmark');
+      ids.add(id);
+      keys.add(dedupKey);
+      insert(stores, entry);
+    }
   });
 }
 
 export type ItemPatch = {
+  imageUrl?: string | null;
   title?: string | null;
   creatorLabel?: string | null;
   tags?: string[];
@@ -253,7 +332,7 @@ export type ItemPatch = {
 
 export function updateItem(item: Item, patch: ItemPatch) {
   return access('readwrite', (rows, { bookmarks }) => {
-    const row = unchanged(rows, item);
+    const row = unchanged(rows.find(r => r.id === item.id), item);
     const now = new Date().toISOString();
     const next: Record<string, unknown> = {
       ...row,
@@ -264,6 +343,13 @@ export function updateItem(item: Item, patch: ItemPatch) {
     if (patch.creatorLabel !== undefined) { if (patch.creatorLabel === null || !patch.creatorLabel.trim()) delete next.creatorLabel; else next.creatorLabel = patch.creatorLabel; }
     if (patch.note !== undefined) { if (patch.note === null || !patch.note.trim()) delete next.note; else next.note = patch.note; }
     if (patch.tags !== undefined) next.tags = patch.tags;
+    if (patch.imageUrl !== undefined) {
+      if (!('url' in row)) throw new Error('Images cannot be attached to proofs');
+      const link = linkFields(row.url, patch.imageUrl ?? undefined);
+      if (rows.some(other => other.id !== row.id && other.dedupKey === link.dedupKey)) throw new Error('Duplicate bookmark');
+      delete next.imageUrl;
+      Object.assign(next, link);
+    }
     bookmarks.put(bookmark(next as unknown as Bookmark));
   });
 }
@@ -283,7 +369,7 @@ export async function exportCollection(): Promise<string> {
       ...(creatorLabel !== undefined ? { creatorLabel } : {}),
       tags, ...(note !== undefined ? { note } : {}),
       source, createdAt, updatedAt, dedupKey,
-      ...(proof ? { token: proof.token } : { url: url! }),
+      ...(proof ? { token: proof.token } : { url: url!, imageUrl: item.imageUrl }),
     } as Portable;
   });
   return encodeFile(items);
@@ -307,10 +393,9 @@ async function prepare(record: Portable): Promise<Entry> {
     dedupKey: '',
   };
   if ('url' in record) {
-    const url = pageUrl(record.url);
-    const dedupKey = claimedDedup || url;
-    if (dedupKey !== url) throw new Error('Invalid dedup key');
-    return { row: bookmark({ ...base, dedupKey, url } as Bookmark) };
+    const link = linkFields(record.url, record.imageUrl);
+    if (claimedDedup && claimedDedup !== link.dedupKey) throw new Error('Invalid dedup key');
+    return { row: bookmark({ ...base, ...link }) };
   }
   const proof = await checkProof(record.token);
   const dedupKey = `chm:${proof.workKey}`;

@@ -36,7 +36,7 @@ const SECURITY_HEADERS = {
   'Content-Security-Policy':
     "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; " +
     "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; " +
-    'frame-src https://accounts.google.com/gsi/; img-src \'self\' blob: data:; ' +
+    'frame-src https://accounts.google.com/gsi/; img-src \'self\' blob: data: https:; ' +
     "font-src 'self'; connect-src 'self' blob: wss: https:; worker-src 'self'; " +
     "manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; " +
     "frame-ancestors 'none'",
