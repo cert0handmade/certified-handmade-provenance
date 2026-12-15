@@ -424,6 +424,7 @@ export default function CollectPage() {
   const [url, setUrl] = useState('');
   const [image, setImage] = useState('');
   const [hosts, setHosts] = useState<string[]>([]);
+  const [autoAllow, setAutoAllow] = useState(false);
   const [selection, setSelection] = useState<Item[] | null>(null);
   const [confirmBatch, setConfirmBatch] = useState(false);
   const [removed, setRemoved] = useState<Item[]>([]);
@@ -598,6 +599,11 @@ export default function CollectPage() {
       return Date.parse(b.createdAt) - Date.parse(a.createdAt);
     });
   }, [items, selectedRoom, statusFilter, search, sortOrder]);
+  const allImageHosts = useMemo(
+    () => [...new Set((items ?? []).map(item => hostOf(previewImageFor(item) ?? '')).filter(Boolean))].sort(),
+    [items],
+  );
+  const allowedHosts = autoAllow ? [...new Set([...hosts, ...allImageHosts])] : hosts;
 
   const urlHint = ja
     ? '公開HTTPS URLを入力してください。既知の追跡パラメーターは除去されます。ログイン情報や秘密の値を含めないでください。'
@@ -711,10 +717,29 @@ export default function CollectPage() {
               : !matches.length ? (ja ? '該当する作品はありません。' : 'No matches.') : `${matches.length} / ${items.length}`}
           </p>
           {!items.length && <p className="ga-card p-5 rounded-xl">{ja ? '「作品を追加」で作品ページと画像のURLを入力するか、Chrome版Collectorの画像ボタンで収集できます。保存済みのファイルは下のバックアップ欄から復元できます。' : 'Use Add work to enter a page and image URL, collect images with the Chrome Collector button, or restore a backup below.'}</p>}
-          {hosts.length > 0 && <div className="flex flex-wrap gap-2 items-center">
-            <span>{ja ? 'この画面で許可中' : 'Allowed until you leave'}</span>
-            {hosts.map(host => <button className={button} key={host} onClick={() => setHosts(prev => prev.filter(h => h !== host))}>{host} ×</button>)}
-            <button className={button} onClick={() => setHosts([])}>{ja ? 'すべての画像を停止' : 'Stop all images'}</button>
+          {(allImageHosts.length > 0 || allowedHosts.length > 0) && <div className="space-y-1">
+            <div className="flex flex-wrap gap-2 items-center">
+              {allImageHosts.length > 0 && <label className="inline-flex items-center gap-2 min-h-11 cursor-pointer">
+                <input type="checkbox" className="size-5" checked={autoAllow} onChange={e => {
+                  const checked = e.target.checked;
+                  setAutoAllow(checked);
+                  if (!checked) setHosts([]);
+                }} />
+                {ja ? 'すべてのサムネイルを許可' : 'Allow all thumbnails'}
+              </label>}
+              {allowedHosts.length > 0 && <>
+                <span>{ja ? 'この画面で許可中' : 'Allowed until you leave'}</span>
+                {allowedHosts.map(host => <button className={button} key={host} onClick={() => {
+                  const next = allowedHosts.filter(h => h !== host);
+                  setAutoAllow(false);
+                  setHosts(next);
+                }}>{host} ×</button>)}
+                <button className={button} onClick={() => { setAutoAllow(false); setHosts([]); }}>{ja ? 'すべての画像を停止' : 'Stop all images'}</button>
+              </>}
+            </div>
+            {autoAllow && <p className="ga-text-secondary text-xs">{ja
+              ? 'この画面に表示するすべての画像配信元に接続します。IPアドレス等が相手に伝わります。この画面を離れると解除されます。'
+              : 'Connects to every image host shown here and shares your IP address with it. Cleared when you leave this page.'}</p>}
           </div>}
           {selection && selection.length > 0 && <div className="flex gap-2 items-center flex-wrap">
             {confirmBatch ? <>
@@ -733,7 +758,7 @@ export default function CollectPage() {
             {matches.slice(0, visibleCount).map(item => {
               const host = hostOf(previewImageFor(item) ?? '');
               const selected = selection?.some(work => work.id === item.id);
-              return <CollectionEntry key={item.id} item={item} change={change} allowed={!!host && hosts.includes(host)}
+              return <CollectionEntry key={item.id} item={item} change={change} allowed={!!host && allowedHosts.includes(host)}
                 allow={() => { if (host) setHosts(prev => prev.includes(host) ? prev : [...prev, host]); }}
                 remove={() => remove([item])} selected={selected} toggle={() => {
                   setConfirmBatch(false);

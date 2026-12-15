@@ -33,6 +33,7 @@
    - SNS は、X / Twitter の投稿ページメタデータ、Misskey / Mastodon / Bluesky の公開 API に対応しています。YouTube の動画 URL は公式サムネイル URL を生成します。Instagram / Facebook / Threads / TikTok / Tumblr / Pinterest / Reddit などは、Chrome Collector の「このページのプレビューを保存」でページのメタデータ（`og:image` / `twitter:image` / `image_src` や動画の poster）を収集できる場合があります。ログイン必須・年齢確認・CORS 制限・署名付き URL のサイトは利用できないことがあります。
 2. **外部画像の表示許可**
    - 初期状態では外部画像への通信を行いません。カード上の許可ボタンで配信元ホスト単位に許可すると、その画面を開いている間のみ該当ホストの画像を表示します。「すべての画像を停止」またはホストタグの `×` で即座に表示を止められます。
+   - ギャラリー上部の **「すべてのサムネイルを許可 / Allow all thumbnails」** トグルをオンにすると、その時点で表示対象の全画像配信元を一括許可し、オンにしている間は新しく追加・取得されたサムネイルの配信元も自動で許可します。この設定は画面を離れるとリセットされます。個別ホストの `×` や「すべての画像を停止」を押すとトグルは解除されます。
 3. **Chrome Collector（任意）**
    - 導入と利用方法は [connectors/chrome/README.md](../../connectors/chrome/README.md) を参照してください。正規 `/collect` タブを開くと、拡張の待ち行列にある作品が IndexedDB へ保存され、保存確認（ACK）後に拡張側から消去されます。
 4. **暗号化バックアップと復元**

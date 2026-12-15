@@ -40,6 +40,7 @@ beforeEach(() => {
     if (items.some(item => item.url === value)) return { status: 'existing', id: items[0].id };
     const item = urlItem('2', value, {
       title: options?.title || undefined, tags: options?.tags ?? [], source: options?.source ?? 'manual',
+      ...(options?.imageUrl ? { imageUrl: options.imageUrl } : {}),
     });
     items = [item, ...items];
     return { status: 'saved', id: item.id };
@@ -413,4 +414,30 @@ it('resolves and stores an image preview only after an explicit click', async ()
     'https://x.com/artist/status/123',
     expect.objectContaining({ credentials: 'omit', referrerPolicy: 'no-referrer' }),
   );
+});
+
+it('allows all thumbnail hosts at once and keeps new thumbnail hosts allowed for this visit', async () => {
+  items = [
+    urlItem('a', 'https://example.org/a', { imageUrl: 'https://a.example.org/a.jpg' }),
+    urlItem('b', 'https://example.org/b', { imageUrl: 'https://b.example.org/b.jpg' }),
+  ];
+  show();
+  await screen.findAllByRole('article');
+  expect(document.querySelectorAll('img')).toHaveLength(0);
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Allow all thumbnails' }));
+  await waitFor(() => expect(document.querySelectorAll('img')).toHaveLength(2));
+  expect(screen.getByRole('button', { name: 'a.example.org ×' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'b.example.org ×' })).toBeTruthy();
+
+  fireEvent.click(screen.getByTestId('collect-add-toggle'));
+  fireEvent.change(screen.getByLabelText('Artwork page URL'), { target: { value: 'https://example.org/c' } });
+  fireEvent.change(screen.getByLabelText('Public image URL (optional)'), { target: { value: 'https://c.example.org/c.jpg' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Review' }));
+  fireEvent.click(await screen.findByTestId('collect-confirm-save'));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'c.example.org ×' })).toBeTruthy());
+  expect(document.querySelectorAll('img')).toHaveLength(3);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Stop all images' }));
+  expect(document.querySelectorAll('img')).toHaveLength(0);
+  expect(screen.getByRole('checkbox', { name: 'Allow all thumbnails' })).not.toBeChecked();
 });
