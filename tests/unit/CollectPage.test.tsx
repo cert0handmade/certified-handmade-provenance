@@ -61,6 +61,11 @@ beforeEach(() => {
     } : item);
   });
   window.history.replaceState(null, '', '/collect');
+  if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.showModal) {
+    Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
+      configurable: true, writable: true, value: vi.fn(function (this: HTMLDialogElement) { this.open = true; }),
+    });
+  }
 });
 
 afterEach(() => {
@@ -442,23 +447,29 @@ it('allows all thumbnail hosts at once and keeps new thumbnail hosts allowed for
   expect(screen.getByRole('checkbox', { name: 'Allow all thumbnails' })).not.toBeChecked();
 });
 
-it('shows a play affordance for direct video URLs and renders video after host consent', async () => {
+it('shows a play affordance for direct video URLs and loads the video only after clicking', async () => {
   items = [urlItem('video-1', 'https://example.org/video', { imageUrl: 'https://media.example.org/clip.mp4' })];
   show();
   const card = await screen.findByRole('article');
   fireEvent.click(within(card).getByText(/Allow media.example.org/));
   const play = await within(card).findByRole('button', { name: 'Play video: https://example.org/video' });
-  expect(play.querySelector('video')?.getAttribute('src')).toBe('https://media.example.org/clip.mp4#t=0.1');
+  expect(card.querySelector('video')).toBeNull();
   expect(card.querySelector('img')).toBeNull();
+  fireEvent.click(play);
+  const dialog = screen.getByRole('dialog', { name: 'https://example.org/video' });
+  expect(dialog.querySelector('video')?.getAttribute('src')).toBe('https://media.example.org/clip.mp4');
 });
 
-it('shows a play affordance for animated GIFs and keeps them as images', async () => {
+it('shows a play affordance for animated GIFs and loads the GIF only after clicking', async () => {
   items = [urlItem('gif-1', 'https://example.org/gif', { imageUrl: 'https://media.example.org/animation.gif' })];
   show();
   const card = await screen.findByRole('article');
   fireEvent.click(within(card).getByText(/Allow media.example.org/));
-  const play = await within(card).findByRole('button', { name: 'Open GIF: https://example.org/gif' });
-  expect(play.querySelector('img')?.getAttribute('src')).toBe('https://media.example.org/animation.gif');
+  const play = await within(card).findByRole('button', { name: 'Play GIF: https://example.org/gif' });
+  expect(card.querySelector('img')).toBeNull();
+  fireEvent.click(play);
+  const dialog = screen.getByRole('dialog', { name: 'https://example.org/gif' });
+  expect(dialog.querySelector('img')?.getAttribute('src')).toBe('https://media.example.org/animation.gif');
 });
 
 it('filters works by user tags', async () => {

@@ -19,6 +19,7 @@ export default function ArtworkPreview({ ja, src, title, page, allowed, allow }:
   const media = mediaKind(src);
   const isVideo = media === 'video';
   const isGif = media === 'gif';
+  const isPlayable = isVideo || isGif;
   const button = 'ga-btn-secondary min-h-11 rounded-xl px-3 py-2 cursor-pointer';
   if (!allowed || failed) return (
     <div className="grid justify-items-center content-center min-h-52 p-4 gap-3 bg-current/5 rounded-xl text-center">
@@ -38,21 +39,22 @@ export default function ArtworkPreview({ ja, src, title, page, allowed, allow }:
     </div>
   );
   const action = isVideo ? (ja ? '動画を再生' : 'Play video')
-    : isGif ? (ja ? 'GIFを拡大' : 'Open GIF')
+    : isGif ? (ja ? 'GIFを再生' : 'Play GIF')
       : (ja ? '拡大' : 'Enlarge');
-  const thumbnailSrc = isVideo && !src.includes('#') ? `${src}#t=0.1` : src;
   return <>
     <button className="block relative w-full cursor-zoom-in rounded-xl overflow-hidden bg-current/5" aria-label={`${action}: ${title}`}
       onClick={() => { setExpanded(true); dialog.current?.showModal(); }}>
-      {isVideo ? (
-        <video className="block w-full min-h-36 max-h-[65vh] object-contain" muted playsInline preload="metadata"
-          src={thumbnailSrc} onError={() => setFailed(true)} aria-hidden="true" tabIndex={-1} />
+      {isPlayable ? (
+        <span className="grid place-items-center content-center min-h-40 p-4 gap-2 text-center" aria-hidden="true">
+          <Play className="size-10 fill-current ga-text-accent" />
+          <span className="ga-text-secondary text-xs">{isVideo ? (ja ? '動画を再生' : 'Play video') : (ja ? 'GIFを再生' : 'Play GIF')}</span>
+        </span>
       ) : (
         <img className="block w-full min-h-36 max-h-[65vh] object-contain" alt={title} loading="lazy" decoding="async" referrerPolicy="no-referrer" src={src} onError={() => setFailed(true)} />
       )}
-      <span className="absolute bottom-2 end-2 rounded-lg bg-black/70 text-white p-1 pointer-events-none" aria-hidden="true">
-        {isVideo || isGif ? <Play className="size-5 fill-current" /> : <Maximize2 className="size-5" />}
-      </span>
+      {!isPlayable && <span className="absolute bottom-2 end-2 rounded-lg bg-black/70 text-white p-1 pointer-events-none" aria-hidden="true">
+        <Maximize2 className="size-5" />
+      </span>}
     </button>
     <dialog ref={dialog} aria-label={title} onClose={() => setExpanded(false)} className="m-auto bg-black text-white rounded-xl backdrop:bg-black/80 max-w-[95vw]">
       <div className="flex justify-between gap-3 items-center p-3">
@@ -61,9 +63,9 @@ export default function ArtworkPreview({ ja, src, title, page, allowed, allow }:
       </div>
       {expanded && (isVideo ? (
         // eslint-disable-next-line jsx-a11y/media-has-caption -- User-supplied media has no known caption track; the original post is linked.
-        <video className="mx-auto max-h-[75dvh] object-contain" controls autoPlay playsInline src={src} aria-label={title} />
+        <video className="mx-auto max-h-[75dvh] object-contain" controls autoPlay playsInline src={src} aria-label={title} onError={() => setFailed(true)} />
       ) : (
-        <img className="mx-auto max-h-[75dvh] object-contain" alt={title} decoding="async" referrerPolicy="no-referrer" src={src} />
+        <img className="mx-auto max-h-[75dvh] object-contain" alt={title} decoding="async" referrerPolicy="no-referrer" src={src} onError={() => setFailed(true)} />
       ))}
     </dialog>
   </>;

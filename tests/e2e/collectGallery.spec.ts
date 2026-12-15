@@ -90,6 +90,36 @@ test('different images on one page can be removed and restored together', async 
   await expect(page.locator('article')).toHaveCount(2);
 });
 
+test('GIF thumbnail shows a play placeholder and loads only after clicking', async ({ page }) => {
+  const requests: string[] = [];
+  await page.route('https://media.example.org/anim.gif', route => {
+    requests.push(route.request().url());
+    return route.fulfill({
+      contentType: 'image/gif',
+      body: Buffer.from('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==', 'base64'),
+    });
+  });
+  await page.goto('/collect');
+  await page.getByTestId('collect-add-toggle').click();
+  await page.getByLabel('Artwork page URL').fill('https://artist.example.org/work');
+  await page.getByLabel('Public image, GIF or video URL').fill('https://media.example.org/anim.gif');
+  await page.getByRole('button', { name: 'Review', exact: true }).click();
+  await page.getByLabel('Title (optional)').fill('Animated');
+  await page.getByTestId('collect-confirm-save').click();
+  const card = page.locator('article').filter({ hasText: 'Animated' });
+  await expect(card).toHaveCount(1);
+  await expect(card.getByText('Allow media.example.org')).toBeVisible();
+  expect(requests).toEqual([]);
+  await card.getByText('Allow media.example.org').click();
+  await expect(card.getByRole('button', { name: 'Play GIF: Animated' })).toBeVisible();
+  expect(requests).toEqual([]);
+  await card.getByRole('button', { name: 'Play GIF: Animated' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Animated' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('img')).toBeVisible();
+  await expect.poll(() => requests.length).toBe(1);
+});
+
 test('10k local images: paged render, search and encrypted download', async ({ page, context }) => {
   test.setTimeout(90000);
   await page.goto('/collect');

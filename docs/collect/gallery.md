@@ -28,7 +28,7 @@
    - 「作品を追加」から公開 HTTPS の作品ページ URL と（任意で）画像 URL を入力し、内容を確認して保存します。アカウントや署名は不要です。
    - 画像 URL には作品ページ URL ではなく、画像ファイル自体の URL を入力します。作品ページ URL を画像 URL に指定した場合は保存前にエラーになります。
    - Pixiv の作品ページ（`https://www.pixiv.net/artworks/...`）は、画像 URL を空欄にすると公式の埋め込みプレビュー画像（`embed.pixiv.net`）を表示します。Chrome Collector が取得した `i.pximg.net` の直リンクも、作品ページが Pixiv の場合は同じ公式プレビューへフォールバックします。Pixiv の元画像直リンクは referrer 制限で表示できない場合がありますが、制限は迂回しません。
-   - GIF はそのままアニメーション表示され、▶ バッジが付きます。直接の動画ファイル URL（`.mp4` / `.m4v` / `.webm` / `.mov` / `.ogv` など）はサムネイルに ▶ が表示され、クリック／タップするとライトボックスで再生します。動画のデコード可否やコーデック、ストリーミング（HLS など）はブラウザー依存で、DRM 保護や未対応形式は再生できません。
+   - GIF と直接の動画ファイル URL（`.mp4` / `.m4v` / `.webm` / `.mov` / `.ogv` など）は、サムネイルに ▶ を表示し、**クリック／タップするまでメディア本体を読み込みません**。クリック／タップするとライトボックスが開き、URL 元のリソースを取得して GIF はアニメーション再生、動画は再生します。動画のデコード可否やコーデック、ストリーミング（HLS など）はブラウザー依存で、DRM 保護や未対応形式は再生できません。
    - タグは詳細編集の「タグ（カンマ区切り）」からユーザー側で自由に付与でき、上部の **タグで絞り込む** から絞り込めます。**展示室** はフォルダー相当の概念で、既存の展示室フィルターと詳細編集から整理できます。
    - 画像 URL が空の作品や、作品ページ URL が誤って画像 URL に保存されている作品には「画像プレビューを取得」ボタンが表示されます。クリックすると作品ページまたは公開 API へ直接接続し、取得した画像 URL を保存します（Pixiv は公式 Embed、Misskey / Mastodon / Bluesky は各公開 API、その他は OGP / Twitter Card の `og:image` 等を利用）。
    - 画像プレビュー取得はサイト側の CORS 許可や仕様変更の影響を受けます。ArtStation / DeviantArt / Behance など直接取得できないサイトは、Chrome Collector の「このページのプレビューを保存」でページの画像メタデータ収集を試せます（サイト側の CORS、メタデータの有無、署名付き URL の拒否により取得できない場合があります）。
@@ -49,7 +49,7 @@
 ## 3. 権限・プライバシー・セキュリティ境界
 
 - **CSP と同意ゲート**: 外部画像表示のため `public/_headers` および `scripts/serve-dist.mjs` の `img-src` を `'self' blob: data: https:` へ拡張しています。これは SPA 全体に適用されるため、外部画像通信の抑止はネットワークサンドボックスではなく `/collect` 画面側の同意ゲート（アプリコード）に依存します。
-- **動画・GIF の通信**: 直接動画ファイルを再生するため `media-src` も `'self' blob: data: https:` を許可しています。画像と同じホスト許可（個別または一括トグル）が適用され、許可前は動画 URL へ接続しません。GIF は画像として読み込まれます。外部動画の視聴は配信元へ IP アドレス等を伝えます。
+- **動画・GIF の通信**: 直接動画ファイルを再生するため `media-src` も `'self' blob: data: https:` を許可しています。画像と同じホスト許可（個別または一括トグル）が適用され、許可前は動画・GIF URL へ接続しません。GIF・動画はサムネイルではプレースホルダーのみ表示し、クリック／タップ後にライトボックスで URL 元のリソースを取得します。外部動画の視聴は配信元へ IP アドレス等を伝えます。
 - **通信特性**: 画像リクエストは `referrerPolicy="no-referrer"` を付与しますが、IP アドレス・リクエスト URL・ブラウザの既存 Cookie やリダイレクト先、DNS 変化、ブラウザキャッシュまでは完全には遮断できません。許可解除は以降の表示を止めるものであり、過去の通信は取り消せません。
 - **保存データの平文性**: IndexedDB (`chm-collect-v1`) および Chrome 拡張のローカルキューは平文で保存されます。`.chmsave` が暗号化するのは書き出したバックアップファイルのみです。
 - **画像プレビューの取得通信**: 「画像プレビューを取得」はユーザーが明示的に押したときだけ、作品ページまたは公開 API に接続します。認証情報（Cookie / Credentials）は送らず、リファラーも送りません。取得するのは画像 URL と最小限の公開メタデータで、画像本体は保存しません。ページ側の CORS 制約により取得できないサイトがあります。
@@ -76,7 +76,7 @@
 - **変更前ベースライン**: 91 テストファイル / 560 テスト通過（`52e525c`）
 - **単体・統合テスト (`npm test -- --maxWorkers=2 --testTimeout=20000`)**: 99 テストファイル / 612 テスト通過
 - **型チェック・静的解析 (`npm run typecheck && npm run lint`)**: エラーなし
-- **ブラウザ E2E (`npm run test:e2e -- collect.spec collectGallery.spec --workers=2`)**: 30 テスト通過（Desktop Chromium / Mobile Chromium Pixel 7）
+- **ブラウザ E2E (`npm run test:e2e -- collect.spec collectGallery.spec --workers=2`)**: 32 テスト通過（Desktop Chromium / Mobile Chromium Pixel 7。GIF のクリック後読み込みを含む）
 - **Firefox ギャラリーE2E (`CHM_TEST_FIREFOX=1 npm run test:e2e -- collectGallery.spec --workers=2`)**: 12 テスト通過（Desktop Chromium / Mobile Chromium / Desktop Firefox）
 - **アクセシビリティ監査 (`npm run test:e2e -- a11y.spec --workers=2`)**: 20 テスト通過
 - **Chrome 拡張実ブラウザスモーク (`node tests/collector-chrome.mjs`)**: Unpacked 拡張を Chromium に読み込み、ページプレビューのメタデータ収集、動画 `video` / `source` URL の収集、ポップアップからの `activeTab` 注入、アバター除外、`picture`/`currentSrc` 取得、キーボード操作・Undo、公式 `/collect` への保存と ACK によるキュー消去、想定外リクエストなしを確認
