@@ -1,0 +1,12 @@
+[
+  {
+    "passphrase": " 鍵と星空 é 2026 ",
+    "plaintext": "{\"format\":\"chm-collect\",\"schemaVersion\":1,\"exportedAt\":\"2026-01-01T00:00:00.000Z\",\"items\":[]}",
+    "saveBase64": "Q0hNU0FWRTEAAACieyJjaXBoZXIiOiAiQUVTLTI1Ni1HQ00iLCAiY29tcHJlc3Npb24iOiAiZ3ppcCIsICJpdGVyYXRpb25zIjogNjAwMDAwLCAiaXYiOiAiRUJFU0V4UVZGaGNZR1JvYiIsICJrZGYiOiAiUEJLREYyLVNIQTI1NiIsICJzYWx0IjogIkFBRUNBd1FGQmdjSUNRb0xEQTBPRHciLCAidiI6IDF9Ct1hIzba8khuAfBbaPEAwbiJNlXIYvjkykyn95zjin/Z+JfNRDF7vBjyaGBXa3wA3fxMCHU2U1DTtI0ubzDxQXF4rK09/xDLls3pEUjAC1ojfb9jquGa1A3zUbLS0qBWDdHlSIDtA/TFNYiKvw0LVIG77pPvNYggJg=="
+  },
+  {
+    "passphrase": " 鍵と星空 é 2026 ",
+    "plaintext": "{\"format\":\"chm-collect\",\"schemaVersion\":1,\"exportedAt\":\"2026-01-01T00:00:00.000Z\",\"items\":[{\"id\":\"12345678-1234-4111-8111-123456789abc\",\"addedAt\":1767225600,\"rooms\":[\"絵\"],\"schemaVersion\":1,\"title\":\"星空🌠\",\"tags\":[],\"source\":\"manual\",\"createdAt\":\"2026-01-01T00:00:00.000Z\",\"updatedAt\":\"2026-01-01T00:00:00.000Z\",\"dedupKey\":\"https://example.org/art\",\"url\":\"https://example.org/art\"}]}",
+    "saveBase64": "Q0hNU0FWRTEAAACjeyJjaXBoZXIiOiAiQUVTLTI1Ni1HQ00iLCAiY29tcHJlc3Npb24iOiAiZ3ppcCIsICJpdGVyYXRpb25zIjogMjAwMDAwMCwgIml2IjogIk1ERXlNelExTmpjNE9UbzciLCAia2RmIjogIlBCS0RGMi1TSEEyNTYiLCAic2FsdCI6ICJJQ0VpSXlRbEppY29LU29yTEMwdUx3IiwgInYiOiAxfWB0bO6R3OXRrXnj2sL7Ri5f94/QxshNg7m7SL3M+5Lh7xqnAORhzswWP6h+nsicri5+iG7DfT9j51RBQQzIh13W/g2f0p74TfwCjWLZMF4mgfAYyFRnuSIn6jxzKM37ax7WQjbpkgsLmvQuoNEAAogsRJzN0Wh8f9KY+WfqPeC4b+D/IitD1LFPH1VueiVHpRuZQgFQI43VK2MTxWNsaNV4qzy2Hs1rGZTwAj0bBOMbxCmXj5hzVq/dXJLjTo1wsozyPEYBGYXXtRUQ0GfGqcGCC5tKyRm4sjk5nCOCddPef/Qj/YZ+Z/bIHW8rVYtKC2UrTI/8G8FePvN8VIzzhk1etsParlkRVOkr"
+  }
+]
