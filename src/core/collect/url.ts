@@ -195,3 +195,42 @@ export function pixivEmbedImage(page: string): string | null {
     return null;
   }
 }
+
+const PRIVATE_CHAT_PATHS: Record<string, RegExp[]> = {
+  'chatgpt.com': [/^\/c(?:\/|$)/i, /^\/g\/[^/]+\/c(?:\/|$)/i],
+  'www.chatgpt.com': [/^\/c(?:\/|$)/i, /^\/g\/[^/]+\/c(?:\/|$)/i],
+  'chat.openai.com': [/^\/c(?:\/|$)/i, /^\/g\/[^/]+\/c(?:\/|$)/i],
+  'gemini.google.com': [/^\/app(?:\/|$)/i],
+  'bard.google.com': [/^\/chat(?:\/|$)/i],
+  'claude.ai': [/^\/chat(?:\/|$)/i, /^\/project\/[^/]+\/chat(?:\/|$)/i],
+  'grok.com': [/^\/chat(?:\/|$)/i],
+  'www.grok.com': [/^\/chat(?:\/|$)/i],
+  'x.com': [/^\/i\/grok(?:\/|$)/i],
+  'twitter.com': [/^\/i\/grok(?:\/|$)/i],
+  'chat.deepseek.com': [/^\/a\/chat(?:\/|$)/i, /^\/chat(?:\/|$)/i],
+  'copilot.microsoft.com': [/^\/chats(?:\/|$)/i],
+  'poe.com': [/^\/chat(?:\/|$)/i],
+  'www.poe.com': [/^\/chat(?:\/|$)/i],
+  'perplexity.ai': [/^\/search(?:\/|$)/i],
+  'www.perplexity.ai': [/^\/search(?:\/|$)/i],
+  'you.com': [/^\/chat(?:\/|$)/i],
+  'character.ai': [/^\/chat(?:\/|$)/i],
+  'c.ai': [/^\/chat(?:\/|$)/i],
+  'chat.mistral.ai': [/^\/chat(?:\/|$)/i],
+  'meta.ai': [/^\/chat(?:\/|$)/i],
+};
+
+/**
+ * Known private AI chat URLs are excluded from automatic preview fetching.
+ * Public share paths (/share/...) are intentionally left eligible.
+ */
+export function isPrivateChatUrl(raw: string): boolean {
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return false;
+    const patterns = PRIVATE_CHAT_PATHS[url.hostname.toLowerCase()];
+    return Boolean(patterns?.some(pattern => pattern.test(url.pathname)));
+  } catch {
+    return false;
+  }
+}

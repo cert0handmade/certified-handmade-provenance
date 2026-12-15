@@ -475,3 +475,14 @@ it('filters works by user tags', async () => {
   fireEvent.change(tagSelect, { target: { value: '' } });
   expect(screen.getAllByRole('article')).toHaveLength(2);
 });
+
+it('does not offer preview fetching for private AI chat URLs', async () => {
+  const fetchMock = vi.fn();
+  vi.stubGlobal('fetch', fetchMock);
+  items = [urlItem('chat-1', 'https://chatgpt.com/c/6b21c4f3-9078-83ee-88ec-2939d8c6f969')];
+  show();
+  const card = await screen.findByRole('article');
+  expect(within(card).getByTestId('private-chat-note')).toBeTruthy();
+  expect(within(card).queryByRole('button', { name: 'Fetch image preview' })).toBeNull();
+  expect(fetchMock).not.toHaveBeenCalled();
+});

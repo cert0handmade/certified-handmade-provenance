@@ -8,7 +8,7 @@ import {
 import { fetchNotePreview, parseNoteUrl, type NotePreview } from '../core/collect/preview';
 import { fetchEmbedImage } from '../core/collect/embed';
 import { clearCaptureFragment, parseCaptureHash } from '../core/collect/capture';
-import { capturePageUrl, imageUrl, pixivEmbedImage } from '../core/collect/url';
+import { capturePageUrl, imageUrl, isPrivateChatUrl, pixivEmbedImage } from '../core/collect/url';
 import ArtworkPreview from './ArtworkPreview';
 import { connectCollector } from '../core/collect/bridge';
 import EncryptedBackup from './EncryptedBackup';
@@ -108,7 +108,8 @@ function CollectionEntry({ item, change, allowed, allow, remove, selected, toggl
   const valid = names.length <= 8 && names.every(name => name.length <= 32);
   const verified = verification.status === 'verified';
   const imageSrc = previewImageFor(item);
-  const pageSavedAsImage = Boolean(item.url && item.imageUrl === item.url && !imageSrc);
+  const privateChat = Boolean(item.url && isPrivateChatUrl(item.url));
+  const pageSavedAsImage = Boolean(item.url && item.imageUrl === item.url && !imageSrc && !privateChat);
 
   const openDetails = () => {
     setTitleDraft(item.title ?? '');
@@ -151,7 +152,14 @@ function CollectionEntry({ item, change, allowed, allow, remove, selected, toggl
             : 'The image URL is a saved artwork page URL, not an image file, so it is not loaded. Edit the details to enter a direct image URL or clear it.'}
         </p>
       )}
-      {item.url && !imageSrc && (
+      {privateChat && !imageSrc && (
+        <p className="rounded-xl border ga-border p-3 text-xs ga-text-secondary" data-testid="private-chat-note">
+          {ja
+            ? '非公開チャットのURLは、プライバシー保護のため画像プレビューの取得対象外です。画像を追加する場合は、元のチャットから保存した画像URLを手動で登録してください。'
+            : 'Private chat URLs are excluded from image preview fetching for privacy. To add an image, paste an image URL you saved from the chat manually.'}
+        </p>
+      )}
+      {item.url && !imageSrc && !privateChat && (
         <div className="space-y-2">
           <button type="button" className={button} disabled={imageBusy} onClick={fetchImagePreview}>
             {imageBusy ? (ja ? '画像を取得中…' : 'Fetching image…') : (ja ? '画像プレビューを取得' : 'Fetch image preview')}

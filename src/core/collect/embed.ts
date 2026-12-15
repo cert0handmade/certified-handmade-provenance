@@ -1,5 +1,5 @@
 import { parseNoteUrl } from './preview';
-import { capturePageUrl, imageUrl as normalizeImageUrl, pixivEmbedImage } from './url';
+import { capturePageUrl, imageUrl as normalizeImageUrl, isPrivateChatUrl, pixivEmbedImage } from './url';
 
 const MAX_JSON_BYTES = 256 * 1024;
 const MAX_HTML_BYTES = 512 * 1024;
@@ -203,6 +203,7 @@ function pageMetadataImage(html: string, page: string): string | null {
 export async function fetchEmbedImage(rawUrl: string): Promise<EmbedImage> {
   const page = pageBase(rawUrl);
   if (!page) throw new Error('Invalid Collect URL');
+  if (isPrivateChatUrl(page.href)) throw new Error('Private chat preview disabled');
   const pixiv = pixivEmbedImage(page.href);
   if (pixiv) return { imageUrl: pixiv, provider: 'Pixiv' };
   const youtube = youtubeImage(page);

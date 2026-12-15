@@ -33,6 +33,7 @@
    - 画像 URL が空の作品や、作品ページ URL が誤って画像 URL に保存されている作品には「画像プレビューを取得」ボタンが表示されます。クリックすると作品ページまたは公開 API へ直接接続し、取得した画像 URL を保存します（Pixiv は公式 Embed、Misskey / Mastodon / Bluesky は各公開 API、その他は OGP / Twitter Card の `og:image` 等を利用）。
    - 画像プレビュー取得はサイト側の CORS 許可や仕様変更の影響を受けます。ArtStation / DeviantArt / Behance など直接取得できないサイトは、Chrome Collector の「このページのプレビューを保存」でページの画像メタデータ収集を試せます（サイト側の CORS、メタデータの有無、署名付き URL の拒否により取得できない場合があります）。
    - SNS は、X / Twitter の投稿ページメタデータ、Misskey / Mastodon / Bluesky の公開 API に対応しています。YouTube の動画 URL は公式サムネイル URL を生成します。Instagram / Facebook / Threads / TikTok / Tumblr / Pinterest / Reddit などは、Chrome Collector の「このページのプレビューを保存」でページのメタデータ（`og:image` / `twitter:image` / `image_src` や動画の poster）を収集できる場合があります。ログイン必須・年齢確認・CORS 制限・署名付き URL のサイトは利用できないことがあります。
+   - ChatGPT / Claude / Gemini / Grok / DeepSeek / Copilot / Poe / Perplexity などの**非公開 AI チャット URL** は、プライバシー保護のため画像プレビュー取得の対象外にしています。該当カードには取得ボタンを表示せず、リクエストも送りません。公開共有 URL（`/share/...` など）は対象外にしません。非公開チャットの画像を登録したい場合は、ユーザー自身が保存した画像 URL を手動で入力してください。
 2. **外部画像の表示許可**
    - 初期状態では外部画像への通信を行いません。カード上の許可ボタンで配信元ホスト単位に許可すると、その画面を開いている間のみ該当ホストの画像を表示します。「すべての画像を停止」またはホストタグの `×` で即座に表示を止められます。
    - ギャラリー上部の **「すべてのサムネイルを許可 / Allow all thumbnails」** トグルをオンにすると、その時点で表示対象の全画像配信元を一括許可し、オンにしている間は新しく追加・取得されたサムネイルの配信元も自動で許可します。この設定は画面を離れるとリセットされます。個別ホストの `×` や「すべての画像を停止」を押すとトグルは解除されます。
@@ -52,6 +53,7 @@
 - **通信特性**: 画像リクエストは `referrerPolicy="no-referrer"` を付与しますが、IP アドレス・リクエスト URL・ブラウザの既存 Cookie やリダイレクト先、DNS 変化、ブラウザキャッシュまでは完全には遮断できません。許可解除は以降の表示を止めるものであり、過去の通信は取り消せません。
 - **保存データの平文性**: IndexedDB (`chm-collect-v1`) および Chrome 拡張のローカルキューは平文で保存されます。`.chmsave` が暗号化するのは書き出したバックアップファイルのみです。
 - **画像プレビューの取得通信**: 「画像プレビューを取得」はユーザーが明示的に押したときだけ、作品ページまたは公開 API に接続します。認証情報（Cookie / Credentials）は送らず、リファラーも送りません。取得するのは画像 URL と最小限の公開メタデータで、画像本体は保存しません。ページ側の CORS 制約により取得できないサイトがあります。
+- **非公開 AI チャット**: ChatGPT / Claude / Gemini / Grok / DeepSeek / Copilot / Poe / Perplexity などの非公開チャット URL は、既定でプレビュー取得から除外します。ログインやアクセス制限を回避する処理は実装せず、画像が取れないことを前提にしています。公開共有 URL は通常のページメタデータ取得の対象です。
 - **Chrome Collector のページプレビュー**: 拡張機能の「このページのプレビューを保存」は、開いているページの動画ソース（`video` / `source` の HTTPS URL）、`og:image` / `twitter:image` / `image_src` メタデータ、動画の `poster` を読み、安全な公開メディア URL として検証できた場合にローカルキューへ登録します。検証できない場合は作品ページのみを登録します。ページ全体の HTML やフォーム、Cookie は取得・保存しません。権限は `activeTab` による明示操作時のみで、サイト別の常時権限は自動表示を選んだ場合だけ付与されます。
 - **セルフホストのギャラリー設定**: 拡張機能のポップアップで指定した HTTPS オリジン（またはローカル開発用の `localhost`）だけが、キュー取得と ACK を実行できます。設定変更には初回のホスト許可が必要で、動的コンテンツスクリプトはセルフホストの `/collect` にだけ登録されます。公式ギャラリーと同期的に扱うことはできず、別オリジンの保存データは自動共有されません。セルフホスト Web アプリ側も自身のオリジンでブリッジを実行します。
 - **メディア本体の非保存**: エクスポート・バックアップには URL とメタデータのみを含み、リモート画像・GIF・動画のバイトデータは含みません。動画 URL は既存の `imageUrl` フィールドに保存し、形式バージョンは変更しません。
@@ -72,7 +74,7 @@
 ## 5. 検証結果（開発ブランチ・ローカル環境）
 
 - **変更前ベースライン**: 91 テストファイル / 560 テスト通過（`52e525c`）
-- **単体・統合テスト (`npm test -- --maxWorkers=2 --testTimeout=20000`)**: 99 テストファイル / 610 テスト通過
+- **単体・統合テスト (`npm test -- --maxWorkers=2 --testTimeout=20000`)**: 99 テストファイル / 612 テスト通過
 - **型チェック・静的解析 (`npm run typecheck && npm run lint`)**: エラーなし
 - **ブラウザ E2E (`npm run test:e2e -- collect.spec collectGallery.spec --workers=2`)**: 30 テスト通過（Desktop Chromium / Mobile Chromium Pixel 7）
 - **Firefox ギャラリーE2E (`CHM_TEST_FIREFOX=1 npm run test:e2e -- collectGallery.spec --workers=2`)**: 12 テスト通過（Desktop Chromium / Mobile Chromium / Desktop Firefox）

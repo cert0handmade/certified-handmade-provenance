@@ -1,4 +1,4 @@
-import { capturePageUrl } from './url.js';
+import { capturePageUrl, isPrivateChatUrl } from './url.js';
 import {
   DEFAULT_GALLERY_ORIGIN, galleryContentPattern, galleryHostPermission, normalizeGalleryOrigin,
 } from './gallery.js';
@@ -45,6 +45,10 @@ async function init() {
   const url = new URL(capturePageUrl(tab.url));
   if (url.hostname.includes('*') ||
       (url.pathname === '/collect' && [configuredOrigin, DEFAULT_GALLERY_ORIGIN].includes(url.origin))) throw new Error();
+  if (isPrivateChatUrl(url.href)) {
+    info.textContent = ja ? '非公開チャットはプレビュー取得対象外です。' : 'Private chats are excluded from preview capture.';
+    throw new Error();
+  }
   const id = `chm-${url.hostname}`;
   const matches = [`${url.origin}/*`];
   const [registered] = await chrome.scripting.getRegisteredContentScripts({ ids: [id] });

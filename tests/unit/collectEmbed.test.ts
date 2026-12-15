@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fetchEmbedImage } from '../../src/core/collect/embed';
+import { isPrivateChatUrl } from '../../src/core/collect/url';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -140,6 +141,33 @@ describe('image preview resolution', () => {
 
     await expect(fetchEmbedImage('http://x.com/artist/status/123')).rejects.toThrow('Invalid Collect URL');
     await expect(fetchEmbedImage('https://127.0.0.1/art')).rejects.toThrow('Invalid Collect URL');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('excludes known private AI chats from preview fetching without a network request', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    for (const url of [
+      'https://chatgpt.com/c/6b21c4f3-9078-83ee-88ec-2939d8c6f969',
+      'https://chat.openai.com/c/abc',
+      'https://chatgpt.com/g/g-art/c/abc',
+      'https://claude.ai/chat/abc',
+      'https://gemini.google.com/app/abc',
+      'https://grok.com/chat/abc',
+      'https://chat.deepseek.com/a/chat/s/abc',
+      'https://copilot.microsoft.com/chats/abc',
+      'https://poe.com/chat/123',
+    ]) expect(isPrivateChatUrl(url), url).toBe(true);
+    for (const url of [
+      'https://chatgpt.com/share/abc',
+      'https://claude.ai/share/abc',
+      'https://gemini.google.com/share/abc',
+      'https://grok.com/share/abc',
+      'https://example.org/chats/abc',
+    ]) expect(isPrivateChatUrl(url), url).toBe(false);
+
+    await expect(fetchEmbedImage('https://chatgpt.com/c/6b21c4f3-9078-83ee-88ec-2939d8c6f969'))
+      .rejects.toThrow('Private chat preview disabled');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
