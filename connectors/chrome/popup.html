@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>CHM Collector</title>
+<style>
+  body { width: 280px; margin: 16px; color: #17365a; font: 14px/1.5 system-ui,sans-serif; }
+  h1 { font-size: 18px; margin: 0; }
+  p { overflow-wrap: anywhere; margin: 8px 0; }
+  button { width: 100%; min-height: 44px; padding: 8px; border-radius: 8px; margin-top: 8px; cursor: pointer;
+    color: #074b95; background: white; border: 1px solid #2866a7; font: inherit; font-weight: 600; }
+  button:hover { background: #edf6ff; }
+  #manual { color: white; background: #115caa; }
+  #manual:hover { background: #094985; }
+  :focus-visible { outline: 3px solid #093566; outline-offset: 2px; }
+</style>
+<h1>CHM Collector</h1>
+<p id="info" role="status"></p>
+<section hidden>
+  <button id="manual"></button>
+  <button id="site"></button>
+  <p id="help"></p>
+</section>
+<button id="gallery"></button>
+<script type="module" src="popup.js"></script>
+</html>

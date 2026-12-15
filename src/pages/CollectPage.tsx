@@ -9,6 +9,8 @@ import { fetchNotePreview, parseNoteUrl, type NotePreview } from '../core/collec
 import { clearCaptureFragment, parseCaptureHash } from '../core/collect/capture';
 import { capturePageUrl, imageUrl } from '../core/collect/url';
 import ArtworkPreview from './ArtworkPreview';
+import { connectCollector } from '../core/collect/bridge';
+import EncryptedBackup from './EncryptedBackup';
 import { useI18n } from '../i18n/context';
 
 const field = 'ga-input min-w-0 w-full rounded-xl px-3 py-2 min-h-11';
@@ -365,6 +367,10 @@ export default function CollectPage() {
       .finally(() => { if (active) setBusy(false); });
     return () => { active = false; };
   }, [readError]);
+  useEffect(() => connectCollector(
+    () => { void refresh().catch(() => setError(readError)); },
+    () => setError(ja ? 'Collectorの受信に失敗しました。空き容量を確認してください。' : 'Collector import failed. Check available space.'),
+  ), [refresh, ja, readError]);
 
   const consumeCapture = useCallback((hash: string) => {
     const parsed = parseCaptureHash(hash);
@@ -574,10 +580,10 @@ export default function CollectPage() {
               ['verified', ja ? '検証済み' : 'Verified'],
               ['unverified', ja ? '未確認' : 'Unverified'],
             ] as const).map(([value, label]) => (
-              <button key={value} className={`${button} ${statusFilter === value ? 'ga-btn-primary font-semibold' : ''}`}
+              <button key={value} className={statusFilter === value ? primary : button}
                 aria-pressed={statusFilter === value} onClick={() => { setStatusFilter(value); setVisibleCount(PAGE_SIZE); }}>{label}</button>
             ))}
-            <select className={`${field} w-auto`} aria-label={ja ? '並び替え' : 'Sort'} value={sortOrder}
+            <select className="ga-input w-auto min-w-0 rounded-xl px-3 py-2 min-h-11 sm:ms-auto" aria-label={ja ? '並び替え' : 'Sort'} value={sortOrder}
               onChange={e => { setSortOrder(e.target.value as SortOrder); setVisibleCount(PAGE_SIZE); }}>
               <option value="newest">{ja ? '新しい順' : 'Newest first'}</option>
               <option value="oldest">{ja ? '古い順' : 'Oldest first'}</option>
@@ -637,7 +643,8 @@ export default function CollectPage() {
 
         <section id="collect-backup" className="ga-card rounded-2xl p-4 space-y-3" aria-labelledby="collect-backup-title">
           <h2 id="collect-backup-title" className="font-semibold text-base">{ja ? 'バックアップ・移行' : 'Backup & migrate'}</h2>
-          <h3 className="font-semibold">{ja ? 'インポート' : 'Import'}</h3>
+          <EncryptedBackup ja={ja} onRestored={() => { setRemoved([]); void refresh().catch(() => setError(readError)); }} />
+          <h3 className="font-semibold">{ja ? '従来の形式でインポート（平文）' : 'Import legacy JSON (plaintext)'}</h3>
           <label className="block space-y-2">
             <span>{ja ? 'インポートするファイル' : 'Import file'}</span>
             <input className={`${field} block`} type="file" accept=".chmcollect.json,application/json"

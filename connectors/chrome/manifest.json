@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "minimum_chrome_version": "106",
+  "name": "CHM Collector",
+  "version": "1.0.0",
+  "description": "Collect artwork links in your local Certified Handmade gallery.",
+  "permissions": ["activeTab", "scripting", "storage", "contextMenus"],
+  "optional_host_permissions": ["https://*/*"],
+  "action": { "default_popup": "popup.html", "default_title": "CHM Collector" },
+  "background": { "service_worker": "worker.js", "type": "module" },
+  "content_scripts": [{
+    "matches": ["https://www.certified-handmade.com/collect*"],
+    "js": ["relay.js"],
+    "run_at": "document_start"
+  }]
+}

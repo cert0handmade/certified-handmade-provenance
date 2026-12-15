@@ -1,0 +1,32 @@
+# CHM Collector — Chrome 106+ (Manifest V3)
+
+## 使い方
+
+1. `chrome://extensions` で「デベロッパー モード」をオンにし、「パッケージ化されていない拡張機能を読み込む」でこの `connectors/chrome` フォルダーを選択。ビルド不要です。
+2. 公開 HTTPS 作品ページで拡張機能を開き「このページだけに付箋を表示」。次回以降も自動で表示する場合だけ「このサイトで自動表示」を押し、サイトへのアクセスを許可します。「このサイトで停止」で自動表示と権限を解除できます。
+3. 画像にマウスを置くか Tab キーで移動し、右上の青い付箋をクリック、または Enter。タッチ端末では表示中に直接選択できます。画像を右クリックして「CHMに収集」も可能です（バッジ `+1` はキュー登録、`URL` は投稿のみ、`!` は失敗）。
+4. 「キューに登録」はまだギャラリー保存ではありません。付箋で新規登録した分のみ、ギャラリーへの送出前なら「取り消す」が使えます。ツールバーから「ギャラリーを開く」を押し、同じブラウザープロファイルの [正規ページ](https://www.certified-handmade.com/collect) で反映を確認してください。既存のギャラリー項目は取り消しの対象外です。
+
+## 制約と復旧
+
+- 上位ページの `img`（`picture` 内を含む）が対象です。縦横いずれかが 120 px 未満の画像やアイコン・広告・アバターらしい要素には自動表示しません。CSS 背景、canvas、iframe は対象外です。表示できない場合は右クリックまたはギャラリーの手動登録を利用してください。
+- 保存するのはリンクです。画像本体は読み直さず、フォームや Cookie も読みません。署名・トークンを含むと判定した画像、長すぎる画像 URL、blob/data は投稿 URL のみに切り替えます。投稿自体が非公開 URL と判定された場合や長すぎる場合は登録しません。URL 判定では認証の要否や個人情報をすべて検出できません。公開作品以外には使わないでください。
+- 送信待ちのリンクと操作識別子は暗号化せず拡張機能のローカル領域に保存します（最大 1,000 件、容量制限あり）。拡張機能を削除すると未反映分は失われます。失敗したら空き容量を確認し、付箋の「再試行」またはギャラリーの再読み込みを行ってください。ギャラリー側に対応版が配信されていない場合は反映されません。
+
+## Local protocol and verification
+
+The extension never fetches images or calls a backend. The popup opens the canonical gallery only on request. Manual injection uses `activeTab`; automatic injection requests access for the current HTTPS host. Only a dedicated isolated script on the top-level canonical `/collect` can relay a pull or an ACK. Both sides check the current path, exact origin and source. **This is not protection against same-origin XSS.** No key, token or complete gallery is transferred.
+
+Protocol v1 uses UUIDv4 request IDs. `HELLO` starts or resumes draining. `PULL_CAPTURES` returns `CAPTURE_BATCH` (≤100 entries, ≤256 KiB JSON including envelope). Only after the IndexedDB transaction commits does the page send `ACK_CAPTURES` with the exact ordered IDs. `ERROR`, worker suspension or lost ACK leaves the queue intact. A fresh pull establishes a new document-bound delivery; durable receipts prevent replay from restoring deleted items.
+
+From the repository root after installing dev dependencies:
+
+```sh
+node connectors/chrome/sync-url.mjs  # after editing src/core/collect/url.ts
+npm test -- tests/unit/collector.test.ts tests/unit/collectorBridge.test.ts
+node tests/collector-chrome.mjs      # requires Playwright's full Chromium
+```
+
+The smoke test uses a disposable profile, the real unpacked extension and intercepted HTTPS fixtures. Independently check site permission grant/denial/revocation, context menus and touch on target devices.
+
+Chrome API references: [messaging](https://developer.chrome.com/docs/extensions/develop/concepts/messaging), [scripting](https://developer.chrome.com/docs/extensions/reference/api/scripting), [optional access](https://developer.chrome.com/docs/extensions/reference/api/permissions), [storage](https://developer.chrome.com/docs/extensions/reference/api/storage), [context menus](https://developer.chrome.com/docs/extensions/reference/api/contextMenus).
