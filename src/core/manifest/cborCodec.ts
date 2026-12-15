@@ -513,7 +513,10 @@ function assertCanonicalDecodedString(
   return clean;
 }
 
-export function decodeSignedProofEnvelope(proofBytes: Uint8Array): DecodedProofEnvelope {
+export function decodeSignedProofEnvelope(
+  proofBytes: Uint8Array,
+  options: { rejectTrailingBytes?: boolean } = {},
+): DecodedProofEnvelope {
   if (!(proofBytes instanceof Uint8Array) || proofBytes.length === 0) {
     throw new Error('Proof bytes must be non-empty');
   }
@@ -567,7 +570,7 @@ export function decodeSignedProofEnvelope(proofBytes: Uint8Array): DecodedProofE
     }
     if (compressionFlag === 1) {
       usedDeflate = true;
-      payloadBytes = inflateRawBounded(transportBytes, MAX_V3_DECOMPRESSED_BYTES);
+      payloadBytes = inflateRawBounded(transportBytes, MAX_V3_DECOMPRESSED_BYTES, options.rejectTrailingBytes);
       if (transportBytes.length >= payloadBytes.length) {
         throw new Error('Compressed v3 payload is not strictly smaller than uncompressed payload');
       }

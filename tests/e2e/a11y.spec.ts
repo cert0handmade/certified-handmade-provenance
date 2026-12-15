@@ -5,6 +5,7 @@ const PRIMARY_ROUTES = [
   { path: '/', name: 'Home' },
   { path: '/create', name: 'Create' },
   { path: '/verify', name: 'Verify' },
+  { path: '/collect', name: 'Collect' },
   { path: '/keys', name: 'Keys' },
   { path: '/exchange', name: 'Exchange' },
   { path: '/storage', name: 'Storage' },

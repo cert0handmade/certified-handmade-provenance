@@ -8,6 +8,7 @@ import { PreferencesProvider } from './components/PreferencesContext';
 import { Ps3WaveBackground } from './components/Ps3WaveBackground';
 import { SeoHead } from './components/SeoHead';
 import { SiteUpdateBanner } from './components/SiteUpdateBanner';
+import { collectEnabled } from './core/collect/enabled';
 import { markInteractiveTutorialSeen } from './core/preferences/tutorialState';
 import { resetPwaAndReload } from './core/pwa';
 import {
@@ -23,6 +24,7 @@ import { HomePage } from './pages/HomePage';
 const CreateCertificatePage = lazy(() =>
   import('./pages/CreateCertificatePage').then((m) => ({ default: m.CreateCertificatePage })),
 );
+const CollectPage = lazy(() => import('./pages/CollectPage'));
 const VerifyCertificatePage = lazy(() =>
   import('./pages/VerifyCertificatePage').then((m) => ({ default: m.VerifyCertificatePage })),
 );
@@ -434,6 +436,7 @@ function AppRoutes() {
               <Route path="/create" element={<CreateCertificatePage />} />
               <Route path="/qr-studio" element={<Navigate to="/create?mode=studio" replace />} />
               <Route path="/verify" element={<VerifyCertificatePage />} />
+              {collectEnabled && <Route path="/collect" element={<CollectPage />} />}
               <Route path="/p" element={<VerifyCertificatePage />} />
               <Route path="/v" element={<VerifyCertificatePage />} />
               <Route path="/V" element={<VerifyCertificatePage />} />

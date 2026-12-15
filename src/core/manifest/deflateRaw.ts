@@ -108,6 +108,7 @@ function decodeSymbol(
 export function inflateRawBounded(
   compressed: Uint8Array,
   maxOutputBytes = DEFAULT_MAX_INFLATE_BYTES,
+  rejectTrailingBytes = false,
 ): Uint8Array {
   if (!(compressed instanceof Uint8Array) || compressed.length === 0) {
     throw new Error('Empty compressed DEFLATE payload');
@@ -262,6 +263,9 @@ export function inflateRawBounded(
     }
   } while (!isFinal);
 
+  if (rejectTrailingBytes && reader.pos !== compressed.length) {
+    throw new Error('Trailing bytes after final DEFLATE block');
+  }
   return out.subarray(0, outLen);
 }
 

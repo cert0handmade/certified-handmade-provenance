@@ -68,6 +68,8 @@ import {
 } from '../core/verify/proofInputGuidance';
 import type { ProofInputIssue, ProofFetchFailure } from '../core/verify/proofInputGuidance';
 import { base64UrlEncode, bytesToHex } from '../core/crypto/sha256';
+import { collectEnabled } from '../core/collect/enabled';
+import { CollectAction } from './CollectAction';
 import { getStoredDiscordBinding } from '../core/discord/identityLink';
 import {
   getSampleSignedArtworkFile,
@@ -1913,6 +1915,10 @@ export function VerifyCertificatePage() {
           )}
         </section>
       )}
+      {collectEnabled && !verifyingProof && !workerProgress && result.signatureStatus === 'valid' &&
+        result.integrityStatus !== 'mismatched' && result.proofBytes && result.manifest && (
+          <CollectAction key={base64UrlEncode(result.proofBytes)} token={base64UrlEncode(result.proofBytes)} />
+        )}
       {prioritizeResultsTop && result.manifest && (
         <div
           data-testid="verify-auto-verified-pill"
@@ -3276,6 +3282,9 @@ export function VerifyCertificatePage() {
           <p className="text-xs sm:text-sm ga-text-secondary break-words">
             {!isAdvanced ? t.simple.verify.pageSubtitle : t.minimal.verify.dropHint}
           </p>
+          {collectEnabled && <Link to="/collect" data-testid="collect-open" className="inline-block py-2 text-sm ga-text-accent underline">
+            {locale === 'ja' ? 'コレクションを開く' : 'Open collection'}
+          </Link>}
         </div>
 
         <HelpIconButton
