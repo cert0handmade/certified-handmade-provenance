@@ -80,10 +80,24 @@ registerRoute(
   }),
 );
 
+const navigationFallback = createHandlerBoundToURL('/index.html');
 registerRoute(
-  new NavigationRoute(createHandlerBoundToURL('/index.html'), {
-    denylist: [/^\/assets\//, /^\/lite(?:\.html)?$/],
-  }),
+  new NavigationRoute(
+    async (options) => {
+      // Prefer a fresh app shell online so new routes work immediately after a
+      // deploy; keep the precached shell as the offline fallback.
+      try {
+        const response = await fetch(options.request);
+        if (response.ok) return response;
+      } catch {
+        // Offline or network failure: fall through to the precached shell.
+      }
+      return navigationFallback(options);
+    },
+    {
+      denylist: [/^\/assets\//, /^\/lite(?:\.html)?$/],
+    },
+  ),
 );
 
 (self as unknown as SwGlobalScope).addEventListener('message', (event) => {
