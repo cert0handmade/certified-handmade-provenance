@@ -11,6 +11,11 @@
   button:hover { background: #edf6ff; }
   #manual { color: white; background: #115caa; }
   #manual:hover { background: #094985; }
+  select, input { box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px; border-radius: 8px;
+    border: 1px solid #2866a7; color: #17365a; background: white; font: inherit; }
+  label { display: block; margin-top: 8px; font-weight: 600; }
+  h2 { font-size: 15px; margin: 16px 0 0; }
+  hr { border: 0; border-top: 1px solid #c5d7ed; margin: 16px 0 0; }
   :focus-visible { outline: 3px solid #093566; outline-offset: 2px; }
 </style>
 <h1>CHM Collector</h1>
@@ -22,5 +27,16 @@
   <p id="help"></p>
 </section>
 <button id="gallery"></button>
+<hr>
+<h2 id="gallery-heading"></h2>
+<label for="gallery-mode" id="gallery-mode-label"></label>
+<select id="gallery-mode">
+  <option id="gallery-mode-official" value="official"></option>
+  <option id="gallery-mode-self" value="self"></option>
+</select>
+<label for="gallery-origin" id="gallery-origin-label" hidden></label>
+<input id="gallery-origin" type="url" placeholder="https://gallery.example.com" autocomplete="off" spellcheck="false" hidden>
+<button id="save-gallery"></button>
+<p id="gallery-status" role="status"></p>
 <script type="module" src="popup.js"></script>
 </html>

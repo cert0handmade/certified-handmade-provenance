@@ -2,6 +2,9 @@ import { expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createOutbox } from '../../connectors/chrome/outbox.js';
 import { renderPolicy } from '../../connectors/chrome/sync-url.mjs';
+import {
+  DEFAULT_GALLERY_ORIGIN, galleryContentPattern, galleryHostPermission, normalizeGalleryOrigin,
+} from '../../connectors/chrome/gallery.js';
 
 const origin = 'https://www.certified-handmade.com';
 const gallery = { id: 'chm', origin, frameId: 0, documentId: 'gallery', tab: { id: 3 }, url: `${origin}/collect` };
@@ -9,14 +12,40 @@ const artist = { ...gallery, origin: 'https://art.test', documentId: 'artist', u
 const request = (type: string) => ({ type, requestId: crypto.randomUUID(), protocolVersion: 1 });
 const capture = { ...request('CAPTURE'), imageUrl: 'https://art.test/1.png' };
 
-function setup() {
+function setup(galleryOrigin?: string) {
   let items: unknown[] = [];
-  const restart = () => createOutbox('chm', async () => structuredClone(items), async (rows: unknown[]) => { items = structuredClone(rows); });
+  const restart = () => createOutbox('chm', async () => structuredClone(items),
+    async (rows: unknown[]) => { items = structuredClone(rows); },
+    galleryOrigin ? async () => galleryOrigin : undefined);
   return { send: restart(), restart };
 }
 
 it('keeps the installable extension on the same URL policy as the web app', () => {
   expect(readFileSync('connectors/chrome/url.js', 'utf8')).toBe(renderPolicy());
+});
+
+it('normalizes gallery origins and rejects unsafe ones', () => {
+  expect(DEFAULT_GALLERY_ORIGIN).toBe('https://www.certified-handmade.com');
+  expect(normalizeGalleryOrigin('https://gallery.example.org/')).toBe('https://gallery.example.org');
+  expect(normalizeGalleryOrigin('http://localhost:5173')).toBe('http://localhost:5173');
+  expect(galleryHostPermission('https://gallery.example.org')).toBe('https://gallery.example.org/*');
+  expect(galleryContentPattern('http://localhost:5173')).toBe('http://localhost/collect*');
+  for (const raw of [
+    'http://gallery.example.org', 'https://gallery.example.org/path', 'https://user:pass@gallery.example.org',
+    'javascript:alert(1)', 'https://*.example.org', '',
+  ]) expect(normalizeGalleryOrigin(raw), raw).toBeNull();
+});
+
+it('supports a configured self-hosted gallery origin without accepting captures from it', async () => {
+  const customOrigin = 'https://gallery.example.org';
+  const { send } = setup(customOrigin);
+  const customGallery = { ...gallery, origin: customOrigin, url: `${customOrigin}/collect`, documentId: 'custom-gallery' };
+  const [item] = await Promise.all([send(capture, artist), send(capture, artist)]);
+  expect((await send(request('PULL_CAPTURES'), customGallery)).captures).toHaveLength(1);
+  await expect(send(request('PULL_CAPTURES'), gallery)).rejects.toThrow();
+  await expect(send(capture, customGallery)).rejects.toThrow();
+  await expect(send(capture, { ...artist, origin: customOrigin, url: `${customOrigin}/collect`, documentId: 'bad' })).rejects.toThrow();
+  expect(item.captureId).toBeTruthy();
 });
 
 it('survives worker restarts and concurrent clicks; binds ACKs to document, request and delivered IDs', async () => {

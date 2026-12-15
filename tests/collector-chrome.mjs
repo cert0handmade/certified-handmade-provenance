@@ -11,6 +11,7 @@ const context = await chromium.launchPersistentContext('', {
 });
 try {
   const artist = 'https://art.test/page';
+  const videoPageUrl = 'https://art.test/video';
   const gallery = 'https://www.certified-handmade.com/collect';
   const requests = [];
   const errors = [];
@@ -21,6 +22,8 @@ try {
     if (url === artist) return route.fulfill({ contentType: 'text/html', body:
       '<head><meta property="og:image" content="/a.svg"></head><body>' +
       '<picture><source srcset="/a.svg"><img src="/fallback"></picture><img class="avatar" src="/a.svg"></body>' });
+    if (url === videoPageUrl) return route.fulfill({ contentType: 'text/html', body:
+      '<body><video width="320" height="240" preload="none" src="/clip.mp4"></video></body>' });
     if (url === 'https://art.test/a.svg') return route.fulfill({ contentType: 'image/svg+xml', body:
       '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240"><rect width="320" height="240"/></svg>' });
     if (url === gallery) return route.fulfill({ contentType: 'text/html', body: '<main>Gallery</main>' });
@@ -120,6 +123,33 @@ try {
   assert.equal(rows[0].imageUrl, pending[0].item.imageUrl);
   assert.deepEqual(requests, [artist, 'https://art.test/a.svg', gallery]);
   assert.deepEqual(errors, []);
+  const videoPage = await context.newPage();
+  await videoPage.goto(videoPageUrl, { waitUntil: 'networkidle' });
+  await videoPage.bringToFront();
+  const videoTarget = (await browserSession.send('Target.getTargets', { filter: [{ type: 'tab' }] })).targetInfos
+    .find(t => t.url === videoPageUrl);
+  assert.ok(videoTarget, 'video page target should exist');
+  await browserSession.send('Extensions.triggerAction', { id, targetId: videoTarget.targetId });
+  await expect.poll(popup).toBeTruthy();
+  const videoPopup = await popup();
+  const { sessionId: videoSessionId } = await browserSession.send('Target.attachToTarget', { targetId: videoPopup.targetId });
+  await browserSession.send('Target.sendMessageToTarget', { sessionId: videoSessionId, message: JSON.stringify({
+    id: 1, method: 'Runtime.evaluate', params: { userGesture: true, expression: `
+      (() => {
+        const timer = setInterval(() => {
+          const button = document.querySelector('#page');
+          if (button && !button.disabled && !document.querySelector('section').hidden) {
+            clearInterval(timer);
+            button.click();
+          }
+        }, 50);
+      })()`,
+    },
+  }) });
+  await expect.poll(queue).toHaveLength(1);
+  const videoCapture = await queue();
+  assert.equal(videoCapture[0].item.imageUrl, 'https://art.test/clip.mp4');
+  assert.equal(videoCapture[0].item.pageUrl, videoPageUrl);
   console.log('Unpacked Chrome collector: page preview → activeTab → picture → queue → gallery → IndexedDB → ACK passed');
 } finally {
   await context.close();

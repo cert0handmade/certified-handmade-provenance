@@ -1,5 +1,7 @@
 import { capturePageUrl } from './url.js';
-import { origin } from './outbox.js';
+import {
+  DEFAULT_GALLERY_ORIGIN, galleryContentPattern, galleryHostPermission, normalizeGalleryOrigin,
+} from './gallery.js';
 
 const ja = chrome.i18n.getUILanguage().startsWith('ja');
 document.documentElement.lang = ja ? 'ja' : 'en';
@@ -8,16 +10,41 @@ const manual = document.querySelector('#manual');
 const pageSave = document.querySelector('#page');
 const site = document.querySelector('#site');
 const gallery = document.querySelector('#gallery');
+const galleryHeading = document.querySelector('#gallery-heading');
+const galleryMode = document.querySelector('#gallery-mode');
+const galleryModeLabel = document.querySelector('#gallery-mode-label');
+const galleryOfficial = document.querySelector('#gallery-mode-official');
+const gallerySelf = document.querySelector('#gallery-mode-self');
+const galleryInput = document.querySelector('#gallery-origin');
+const galleryInputLabel = document.querySelector('#gallery-origin-label');
+const saveGallery = document.querySelector('#save-gallery');
+const galleryStatus = document.querySelector('#gallery-status');
 gallery.textContent = ja ? 'ギャラリーを開く' : 'Open gallery';
-gallery.onclick = () => chrome.tabs.create({ url: `${origin}/collect` });
+gallery.onclick = async () => {
+  const galleryOrigin = await readGalleryOrigin();
+  await chrome.tabs.create({ url: `${galleryOrigin}/collect` });
+};
 manual.textContent = ja ? 'このページだけに付箋を表示' : 'Show on this page';
 pageSave.textContent = ja ? 'このページのプレビューを保存' : 'Save page preview';
 document.querySelector('#help').textContent = ja ? '自動表示には、このサイトの読み取り権限が必要です。' : 'Showing buttons automatically requires access to this site.';
+galleryHeading.textContent = ja ? 'ギャラリー設定' : 'Gallery settings';
+galleryModeLabel.textContent = ja ? 'ギャラリーの場所' : 'Gallery location';
+galleryOfficial.textContent = ja ? '公式（certified-handmade.com）' : 'Official (certified-handmade.com)';
+gallerySelf.textContent = ja ? 'セルフホスト' : 'Self-hosted';
+galleryInputLabel.textContent = ja ? 'セルフホストのURL' : 'Self-hosted URL';
+saveGallery.textContent = ja ? 'このギャラリーを使う' : 'Use this gallery';
+
+async function readGalleryOrigin() {
+  const stored = (await chrome.storage.local.get({ galleryOrigin: DEFAULT_GALLERY_ORIGIN })).galleryOrigin;
+  return normalizeGalleryOrigin(stored) ?? DEFAULT_GALLERY_ORIGIN;
+}
 
 async function init() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const configuredOrigin = await readGalleryOrigin();
   const url = new URL(capturePageUrl(tab.url));
-  if (url.origin === origin || url.hostname.includes('*')) throw new Error();
+  if (url.hostname.includes('*') ||
+      (url.pathname === '/collect' && [configuredOrigin, DEFAULT_GALLERY_ORIGIN].includes(url.origin))) throw new Error();
   const id = `chm-${url.hostname}`;
   const matches = [`${url.origin}/*`];
   const [registered] = await chrome.scripting.getRegisteredContentScripts({ ids: [id] });
@@ -40,6 +67,27 @@ async function init() {
       const [injection] = await chrome.scripting.executeScript({
         target: { tabId: tab.id },
         func: () => {
+          let bestVideo = null;
+          for (const video of document.querySelectorAll('video')) {
+            const rect = video.getBoundingClientRect();
+            const area = rect.width * rect.height;
+            if (area < 120 * 120) continue;
+            const sources = [
+              video.currentSrc, video.src,
+              ...[...video.querySelectorAll('source')].map(source => source.src),
+            ];
+            for (const source of sources) {
+              if (typeof source !== 'string' || !source.startsWith('https://')) continue;
+              try {
+                const url = new URL(source);
+                const format = url.searchParams.get('format')?.toLowerCase();
+                if (!/\.(?:mp4|m4v|webm|mov|ogv)$/i.test(url.pathname) &&
+                    !['mp4', 'm4v', 'webm', 'mov', 'ogv'].includes(format)) continue;
+                if (!bestVideo || area > bestVideo.area) bestVideo = { source, area };
+              } catch { /* ignore malformed media URLs */ }
+            }
+          }
+          if (bestVideo) return bestVideo.source;
           const selectors = [
             'meta[property="og:image"]',
             'meta[property="og:image:secure_url"]',
@@ -112,6 +160,66 @@ async function init() {
     } catch { failed(); }
   };
 }
+
+function updateGalleryInputVisibility() {
+  const selfHosted = galleryMode.value === 'self';
+  galleryInput.hidden = !selfHosted;
+  galleryInputLabel.hidden = !selfHosted;
+}
+
+galleryMode.onchange = updateGalleryInputVisibility;
+
+async function loadGallerySettings() {
+  const current = await readGalleryOrigin();
+  galleryMode.value = current === DEFAULT_GALLERY_ORIGIN ? 'official' : 'self';
+  galleryInput.value = current === DEFAULT_GALLERY_ORIGIN ? '' : current;
+  updateGalleryInputVisibility();
+  galleryStatus.textContent = ja ? `現在: ${current}` : `Current: ${current}`;
+}
+
+saveGallery.onclick = async () => {
+  saveGallery.disabled = true;
+  try {
+    const chosen = galleryMode.value === 'official'
+      ? DEFAULT_GALLERY_ORIGIN
+      : normalizeGalleryOrigin(galleryInput.value);
+    if (!chosen) {
+      galleryStatus.textContent = ja
+        ? 'HTTPSのギャラリーURLを入力してください（httpはlocalhostのみ）。'
+        : 'Enter an HTTPS gallery URL (HTTP is allowed only for localhost).';
+      return;
+    }
+    if (chosen !== DEFAULT_GALLERY_ORIGIN) {
+      const permission = galleryHostPermission(chosen);
+      if (!await chrome.permissions.contains({ origins: [permission] }) &&
+          !await chrome.permissions.request({ origins: [permission] })) {
+        galleryStatus.textContent = ja
+          ? 'このドメインへのアクセス許可が必要です。'
+          : 'Access to this domain is required.';
+        return;
+      }
+      await chrome.scripting.unregisterContentScripts({ ids: ['chm-gallery'] }).catch(() => {});
+      await chrome.scripting.registerContentScripts([{
+        id: 'chm-gallery', matches: [galleryContentPattern(chosen)], js: ['relay.js'], runAt: 'document_start',
+      }]);
+    } else {
+      await chrome.scripting.unregisterContentScripts({ ids: ['chm-gallery'] }).catch(() => {});
+    }
+    await chrome.storage.local.set({ galleryOrigin: chosen });
+    galleryMode.value = chosen === DEFAULT_GALLERY_ORIGIN ? 'official' : 'self';
+    galleryInput.value = chosen === DEFAULT_GALLERY_ORIGIN ? '' : chosen;
+    updateGalleryInputVisibility();
+    galleryStatus.textContent = ja ? `保存しました: ${chosen}` : `Saved: ${chosen}`;
+  } catch {
+    galleryStatus.textContent = ja ? 'ギャラリーの設定を保存できませんでした。' : 'Could not save the gallery setting.';
+  } finally {
+    saveGallery.disabled = false;
+  }
+};
+
+loadGallerySettings().catch(() => {
+  galleryStatus.textContent = ja ? 'ギャラリー設定を読み込めませんでした。' : 'Could not load gallery settings.';
+});
 
 init().catch(() => {
   info.textContent = ja ? '公開 HTTPS 作品ページで利用できます。' : 'Available on public HTTPS artwork pages.';

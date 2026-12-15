@@ -14,7 +14,7 @@ test.beforeEach(async ({ context, baseURL }) => {
 async function add(page: Page, name: string) {
   await page.getByTestId('collect-add-toggle').click();
   await page.getByLabel('Artwork page URL').fill('https://artist.example.org/work');
-  await page.getByLabel('Public image URL').fill(`https://media.example.org/${name}.png`);
+  await page.getByLabel('Public image, GIF or video URL').fill(`https://media.example.org/${name}.png`);
   await page.getByRole('button', { name: 'Review', exact: true }).click();
   await page.getByLabel('Title (optional)').fill(name);
   await page.getByTestId('collect-confirm-save').click();

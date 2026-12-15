@@ -1,10 +1,9 @@
 import { importCaptures } from './store';
 import { capturePageUrl, imageUrl } from './url';
 
-const origin = 'https://www.certified-handmade.com';
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const bytes = (s: string) => new TextEncoder().encode(s).length;
-const onGallery = () => window === window.top && location.origin === origin && location.pathname === '/collect';
+const onGallery = () => window === window.top && location.pathname === '/collect';
 
 type Captures = Parameters<typeof importCaptures>[0];
 
@@ -38,7 +37,7 @@ export function connectCollector(onSaved: () => void, onError: () => void): () =
     if (closed || importing || !onGallery()) return;
     clearTimeout(timer);
     pending = crypto.randomUUID();
-    window.postMessage({ type: 'PULL_CAPTURES', protocolVersion: 1, requestId: pending }, origin);
+    window.postMessage({ type: 'PULL_CAPTURES', protocolVersion: 1, requestId: pending }, window.location.origin);
   }
 
   function retry() {
@@ -47,7 +46,7 @@ export function connectCollector(onSaved: () => void, onError: () => void): () =
   }
 
   async function receive(event: MessageEvent) {
-    if (closed || importing || !onGallery() || event.origin !== origin || event.source !== window) return;
+    if (closed || importing || !onGallery() || event.origin !== window.location.origin || event.source !== window) return;
     const data = event.data;
     if (data?.protocolVersion !== 1 || typeof data.requestId !== 'string' || !uuid.test(data.requestId)) return;
     if (data.type === 'HELLO' && Object.keys(data).length === 3) {
@@ -76,7 +75,7 @@ export function connectCollector(onSaved: () => void, onError: () => void): () =
     } finally { importing = false; }
     if (closed || !onGallery()) return;
     window.postMessage({ type: 'ACK_CAPTURES', requestId: data.requestId, protocolVersion: 1,
-      captureIds: data.captures.map(row => row.captureId) }, origin);
+      captureIds: data.captures.map(row => row.captureId) }, window.location.origin);
     retry(); // lost ACK response or suspended service worker
     onSaved();
   }

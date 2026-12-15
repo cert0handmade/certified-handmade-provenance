@@ -1,6 +1,6 @@
 import { capturePageUrl, imageUrl } from './url.js';
+import { DEFAULT_GALLERY_ORIGIN, normalizeGalleryOrigin } from './gallery.js';
 
-export const origin = 'https://www.certified-handmade.com';
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const size = data => new TextEncoder().encode(JSON.stringify(data)).length;
 
@@ -9,9 +9,11 @@ function check(ok) {
 }
 
 // One writer per worker. Never depend on an in-memory queue surviving suspension.
-export function createOutbox(extensionId, read, write) {
+export function createOutbox(extensionId, read, write, getGalleryOrigin = async () => DEFAULT_GALLERY_ORIGIN) {
   const deliveries = new Map();
   async function handle(message, sender) {
+    let galleryOrigin = DEFAULT_GALLERY_ORIGIN;
+    try { galleryOrigin = normalizeGalleryOrigin(await getGalleryOrigin()) ?? DEFAULT_GALLERY_ORIGIN; } catch { /* use the official gallery */ }
     const { type, protocolVersion, requestId } = message;
     check(sender.id === extensionId && sender.frameId === 0 && typeof sender.documentId === 'string' && sender.documentId &&
       Number.isInteger(sender.tab?.id) && sender.tab.id >= 0 && sender.origin === new URL(sender.url).origin);
@@ -20,7 +22,7 @@ export function createOutbox(extensionId, read, write) {
     const length = Object.keys(message).length;
     const doc = sender.documentId;
     if (type === 'CAPTURE' || type === 'UNDO') {
-      check(length === 4 && sender.origin !== origin);
+      check(length === 4 && sender.origin !== galleryOrigin && sender.origin !== DEFAULT_GALLERY_ORIGIN);
       const pageUrl = capturePageUrl(sender.url);
       check(size(pageUrl) <= 3700); // 8 KiB bookmark includes the URLs again in dedupKey
       const rows = await read();
@@ -43,7 +45,7 @@ export function createOutbox(extensionId, read, write) {
       return { ...reply, type: 'QUEUED', captureId: item.captureId, pageOnly: !image, undoable: !existing };
     }
 
-    check(sender.origin === origin && new URL(sender.url).pathname === '/collect');
+    check(sender.origin === galleryOrigin && new URL(sender.url).pathname === '/collect');
     if (type === 'PULL_CAPTURES') {
       check(length === 3);
       const rows = await read();

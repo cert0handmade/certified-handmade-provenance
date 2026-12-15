@@ -137,7 +137,7 @@ function CollectionEntry({ item, change, allowed, allow, remove, selected, toggl
   };
 
   return (
-    <article className="ga-card rounded-2xl p-3 mb-4 break-inside-avoid space-y-3 [overflow-wrap:anywhere]" data-testid="collect-item">
+    <article className="ga-card rounded-2xl p-3 mb-4 break-inside-avoid space-y-3 [overflow-wrap:anywhere] animate-card-fade-in" data-testid="collect-item">
       {selected !== undefined && <label className="flex items-center min-h-11 gap-2 cursor-pointer">
         <input type="checkbox" className="size-5" checked={selected} onChange={toggle} aria-label={`${ja ? '選択' : 'Select'} ${displayTitle(item)}`} />
         {ja ? '選択' : 'Select'}
@@ -286,9 +286,12 @@ function CollectionEntry({ item, change, allowed, allow, remove, selected, toggl
             <input className={field} value={titleDraft} maxLength={200} onChange={e => setTitleDraft(e.target.value)} />
           </label>
           {item.url && <label className="block space-y-1">
-            <span>{ja ? '公開画像URL（任意）' : 'Public image URL (optional)'}</span>
+            <span>{ja ? '公開画像・GIF・動画URL（任意）' : 'Public image, GIF or video URL (optional)'}</span>
             <input type="url" className={field} value={imageDraft} onChange={e => setImageDraft(e.target.value)} />
           </label>}
+          <p className="ga-text-secondary text-xs">{ja
+            ? 'GIFはそのままアニメーション表示され、動画ファイル（.mp4 / .webm など）はサムネイルの▶から再生できます。'
+            : 'GIFs animate in place; video files (such as .mp4 / .webm) play from the thumbnail’s play button.'}</p>
           {editError && <p role="alert" className="ga-status-error border rounded-xl p-3 text-xs">{editError}</p>}
           <label className="block space-y-1">
             <span>{ja ? '作者ラベル（任意・ユーザー入力）' : 'Creator label (optional, user-entered)'}</span>
@@ -413,6 +416,7 @@ export default function CollectPage() {
   const [notice, setNotice] = useState<{ kind: 'saved' | 'existing' | 'error' | 'cancelled'; text: string } | null>(null);
   const [query, setQuery] = useState('');
   const [room, setRoom] = useState('');
+  const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [sortOrder, setSortOrder] = useState<SortOrder>('newest');
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
@@ -566,6 +570,7 @@ export default function CollectPage() {
       setUrl('');
       setQuery('');
       setRoom('');
+      setSelectedTag(null);
       setStatusFilter('all');
       setVisibleCount(PAGE_SIZE);
       try { await refresh(); } catch { setItems(null); setError(readError); }
@@ -582,10 +587,13 @@ export default function CollectPage() {
 
   const search = query.trim().toLowerCase();
   const allRooms = useMemo(() => [...new Set(items?.flatMap(item => item.rooms) ?? [])].sort(), [items]);
+  const allTags = useMemo(() => [...new Set(items?.flatMap(item => item.tags) ?? [])].sort(), [items]);
   const selectedRoom = allRooms.includes(room) ? room : '';
+  const activeTag = selectedTag && allTags.includes(selectedTag) ? selectedTag : '';
   const matches = useMemo(() => {
     const filtered = (items ?? []).filter((item) =>
       (!selectedRoom || item.rooms.includes(selectedRoom)) &&
+      (!activeTag || item.tags.includes(activeTag)) &&
       (statusFilter === 'all' || (statusFilter === 'verified') === (item.verification.status === 'verified')) &&
       (!search || Boolean(item.title?.toLowerCase().includes(search) || item.creatorLabel?.toLowerCase().includes(search) ||
         item.proof?.title.toLowerCase().includes(search) || item.proof?.author.toLowerCase().includes(search) ||
@@ -598,7 +606,7 @@ export default function CollectPage() {
       if (sortOrder === 'creator') return (a.creatorLabel || a.proof?.author || '').localeCompare(b.creatorLabel || b.proof?.author || '');
       return Date.parse(b.createdAt) - Date.parse(a.createdAt);
     });
-  }, [items, selectedRoom, statusFilter, search, sortOrder]);
+  }, [items, selectedRoom, activeTag, statusFilter, search, sortOrder]);
   const allImageHosts = useMemo(
     () => [...new Set((items ?? []).map(item => hostOf(previewImageFor(item) ?? '')).filter(Boolean))].sort(),
     [items],
@@ -639,12 +647,12 @@ export default function CollectPage() {
           </label>
           <p id="collect-hint" className="ga-text-secondary">{urlHint}</p>
           <label className="block space-y-2">
-            <span>{ja ? '公開画像URL（任意）' : 'Public image URL (optional)'}</span>
+            <span>{ja ? '公開画像・GIF・動画URL（任意）' : 'Public image, GIF or video URL (optional)'}</span>
             <input className={field} type="url" autoComplete="off" spellCheck={false} placeholder="https://" value={image} onChange={e => setImage(e.target.value)} />
           </label>
           <p className="ga-text-secondary text-xs">{ja
-            ? '画像URLには作品ページではなく、画像ファイル自体のURLを入力してください。Pixivの作品ページは空欄にすると公式の埋め込みプレビューを使います。'
-            : 'Enter the image file URL, not the artwork page URL. For a Pixiv artwork page, leaving this blank uses Pixiv’s official embed preview.'}</p>
+            ? '画像・GIF・動画URLには作品ページではなく、メディアファイル自体のURLを入力してください。Pixivの作品ページは空欄にすると公式の埋め込みプレビューを使います。'
+            : 'Enter the media file URL, not the artwork page URL. For a Pixiv artwork page, leaving this blank uses Pixiv’s official embed preview.'}</p>
           <button className={primary} type="submit">{ja ? '確認へ' : 'Review'}</button>
         </form>
       )}
@@ -710,6 +718,11 @@ export default function CollectPage() {
             value={selectedRoom} onChange={e => { setRoom(e.target.value); setVisibleCount(PAGE_SIZE); }}>
             <option value="">{ja ? 'すべての展示室' : 'All rooms'}</option>
             {allRooms.map(name => <option key={name} value={name}>{name}</option>)}
+          </select>}
+          {allTags.length > 0 && <select className={field} aria-label={ja ? 'タグで絞り込む' : 'Filter by tag'}
+            value={activeTag} onChange={e => { setSelectedTag(e.target.value || null); setVisibleCount(PAGE_SIZE); }}>
+            <option value="">{ja ? 'すべてのタグ' : 'All tags'}</option>
+            {allTags.map(tag => <option key={tag} value={tag}>#{tag}</option>)}
           </select>}
           <p role="status" className="pb-1 ga-text-secondary">
             {!items.length

@@ -137,7 +137,7 @@ it('rejects an artwork page URL in the image field and uses Pixiv official previ
 
   fireEvent.click(screen.getByTestId('collect-add-toggle'));
   fireEvent.change(screen.getByLabelText('Artwork page URL'), { target: { value: 'https://x.com/artist/status/123' } });
-  fireEvent.change(screen.getByLabelText('Public image URL (optional)'), { target: { value: 'https://x.com/artist/status/123' } });
+  fireEvent.change(screen.getByLabelText('Public image, GIF or video URL (optional)'), { target: { value: 'https://x.com/artist/status/123' } });
   fireEvent.click(screen.getByRole('button', { name: 'Review' }));
   expect(await screen.findByText(/Use the artwork page URL only for the page/i)).toBeTruthy();
   expect(screen.queryByTestId('collect-confirm')).toBeNull();
@@ -431,7 +431,7 @@ it('allows all thumbnail hosts at once and keeps new thumbnail hosts allowed for
 
   fireEvent.click(screen.getByTestId('collect-add-toggle'));
   fireEvent.change(screen.getByLabelText('Artwork page URL'), { target: { value: 'https://example.org/c' } });
-  fireEvent.change(screen.getByLabelText('Public image URL (optional)'), { target: { value: 'https://c.example.org/c.jpg' } });
+  fireEvent.change(screen.getByLabelText('Public image, GIF or video URL (optional)'), { target: { value: 'https://c.example.org/c.jpg' } });
   fireEvent.click(screen.getByRole('button', { name: 'Review' }));
   fireEvent.click(await screen.findByTestId('collect-confirm-save'));
   await waitFor(() => expect(screen.getByRole('button', { name: 'c.example.org ×' })).toBeTruthy());
@@ -440,4 +440,38 @@ it('allows all thumbnail hosts at once and keeps new thumbnail hosts allowed for
   fireEvent.click(screen.getByRole('button', { name: 'Stop all images' }));
   expect(document.querySelectorAll('img')).toHaveLength(0);
   expect(screen.getByRole('checkbox', { name: 'Allow all thumbnails' })).not.toBeChecked();
+});
+
+it('shows a play affordance for direct video URLs and renders video after host consent', async () => {
+  items = [urlItem('video-1', 'https://example.org/video', { imageUrl: 'https://media.example.org/clip.mp4' })];
+  show();
+  const card = await screen.findByRole('article');
+  fireEvent.click(within(card).getByText(/Allow media.example.org/));
+  const play = await within(card).findByRole('button', { name: 'Play video: https://example.org/video' });
+  expect(play.querySelector('video')?.getAttribute('src')).toBe('https://media.example.org/clip.mp4#t=0.1');
+  expect(card.querySelector('img')).toBeNull();
+});
+
+it('shows a play affordance for animated GIFs and keeps them as images', async () => {
+  items = [urlItem('gif-1', 'https://example.org/gif', { imageUrl: 'https://media.example.org/animation.gif' })];
+  show();
+  const card = await screen.findByRole('article');
+  fireEvent.click(within(card).getByText(/Allow media.example.org/));
+  const play = await within(card).findByRole('button', { name: 'Open GIF: https://example.org/gif' });
+  expect(play.querySelector('img')?.getAttribute('src')).toBe('https://media.example.org/animation.gif');
+});
+
+it('filters works by user tags', async () => {
+  items = [
+    urlItem('tag-1', 'https://example.org/a', { tags: ['ケモノ', 'ファンアート'] }),
+    urlItem('tag-2', 'https://example.org/b', { tags: ['ファンタジー'] }),
+  ];
+  show();
+  await screen.findAllByRole('article');
+  const tagSelect = screen.getByRole('combobox', { name: 'Filter by tag' });
+  fireEvent.change(tagSelect, { target: { value: 'ケモノ' } });
+  expect(screen.getAllByRole('article')).toHaveLength(1);
+  expect(screen.getByText('1 / 2')).toBeTruthy();
+  fireEvent.change(tagSelect, { target: { value: '' } });
+  expect(screen.getAllByRole('article')).toHaveLength(2);
 });

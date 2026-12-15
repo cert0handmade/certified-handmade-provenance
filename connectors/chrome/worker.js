@@ -1,11 +1,28 @@
 import { createOutbox } from './outbox.js';
+import { DEFAULT_GALLERY_ORIGIN, galleryContentPattern, normalizeGalleryOrigin } from './gallery.js';
 
 const local = chrome.storage.local;
 const ready = local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
+const readGalleryOrigin = async () => {
+  await ready;
+  const stored = (await local.get({ galleryOrigin: DEFAULT_GALLERY_ORIGIN })).galleryOrigin;
+  return normalizeGalleryOrigin(stored) ?? DEFAULT_GALLERY_ORIGIN;
+};
 const send = createOutbox(chrome.runtime.id, async () => {
   await ready;
   return (await local.get({ queue: [] })).queue;
-}, queue => local.set({ queue }));
+}, queue => local.set({ queue }), readGalleryOrigin);
+
+async function ensureGalleryContentScript() {
+  const origin = await readGalleryOrigin();
+  if (origin === DEFAULT_GALLERY_ORIGIN) return;
+  try {
+    await chrome.scripting.unregisterContentScripts({ ids: ['chm-gallery'] }).catch(() => {});
+    await chrome.scripting.registerContentScripts([{
+      id: 'chm-gallery', matches: [galleryContentPattern(origin)], js: ['relay.js'], runAt: 'document_start',
+    }]);
+  } catch { /* the popup requests host access again when the user saves the gallery */ }
+}
 
 async function queuePage(message) {
   if (message.protocolVersion !== 1 || typeof message.requestId !== 'string' ||
@@ -52,9 +69,11 @@ chrome.storage.onChanged.addListener(({ queue }, area) => {
 });
 
 chrome.runtime.onInstalled.addListener(() => {
-  chrome.contextMenus.create({ id: 'chm', contexts: ['image'], documentUrlPatterns: ['https://*/*'],
+  chrome.contextMenus.create({ id: 'chm', contexts: ['image', 'video'], documentUrlPatterns: ['https://*/*'],
     title: chrome.i18n.getUILanguage().startsWith('ja') ? 'CHMに収集' : 'Collect in CHM' });
+  void ensureGalleryContentScript();
 });
+chrome.runtime.onStartup.addListener(() => { void ensureGalleryContentScript(); });
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   if (info.menuItemId !== 'chm' || info.frameId || !tab?.id || !info.pageUrl) return;
