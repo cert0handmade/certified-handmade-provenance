@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "fragments": [
+    { "id": "valid-v1", "input": "#v=1&add=https%3A%2F%2Fexample.org%2Fartwork%2F123", "valid": true, "url": "https://example.org/artwork/123" },
+    { "id": "valid-query-and-hash", "input": "#v=1&add=https%3A%2F%2Fexample.org%2Fart%3Fx%3D1%26y%3D2%23part-2", "valid": true, "url": "https://example.org/art?x=1&y=2#part-2" },
+    { "id": "valid-legacy-add", "input": "#add=https%3A%2F%2Fexample.org%2Fwork", "valid": true, "url": "https://example.org/work" },
+    { "id": "valid-idn", "input": "#v=1&add=https%3A%2F%2Fb%C3%BCcher.example%2F", "valid": true, "url": "https://xn--bcher-kva.example/" },
+    { "id": "missing-add", "input": "#v=1", "valid": false },
+    { "id": "unsupported-version", "input": "#v=2&add=https%3A%2F%2Fexample.org%2Fwork", "valid": false },
+    { "id": "duplicate-key", "input": "#v=1&add=https%3A%2F%2Fexample.org%2Fa&add=https%3A%2F%2Fexample.org%2Fb", "valid": false },
+    { "id": "unknown-key", "input": "#v=1&add=https%3A%2F%2Fexample.org%2Fa&token=secret", "valid": false },
+    { "id": "http-only", "input": "#v=1&add=http%3A%2F%2Fexample.org%2Fa", "valid": false },
+    { "id": "javascript", "input": "#v=1&add=javascript%3Aalert(1)", "valid": false },
+    { "id": "data-url", "input": "#v=1&add=data%3Atext%2Fhtml%2Chi", "valid": false },
+    { "id": "credentials", "input": "#v=1&add=https%3A%2F%2Fuser%3Apass%40example.org%2F", "valid": false },
+    { "id": "localhost", "input": "#v=1&add=https%3A%2F%2Flocalhost%2Fart", "valid": false },
+    { "id": "loopback-v4", "input": "#v=1&add=https%3A%2F%2F127.0.0.1%2Fart", "valid": false },
+    { "id": "private-v4", "input": "#v=1&add=https%3A%2F%2F10.0.0.1%2Fart", "valid": false },
+    { "id": "loopback-v6", "input": "#v=1&add=https%3A%2F%2F%5B%3A%3A1%5D%2Fart", "valid": false },
+    { "id": "mapped-v6", "input": "#v=1&add=https%3A%2F%2F%5B%3A%3Affff%3A7f00%3A1%5D%2Fart", "valid": false },
+    { "id": "weird-port", "input": "#v=1&add=https%3A%2F%2Fexample.org%3A8443%2Fart", "valid": false }
+  ]
+}

@@ -8,20 +8,41 @@ import CollectPage from '../../src/pages/CollectPage';
 let locale = 'en';
 vi.mock('../../src/i18n/context', () => ({ useI18n: () => ({ locale }) }));
 vi.mock('../../src/core/collect/store', () => ({
-  listItems: vi.fn(), addUrl: vi.fn(), setRooms: vi.fn(), removeItem: vi.fn(),
+  listItems: vi.fn(), addUrl: vi.fn(), setRooms: vi.fn(), removeItem: vi.fn(), updateItem: vi.fn(),
   exportCollection: vi.fn(), previewImport: vi.fn(),
 }));
 
+const now = '2026-12-15T00:00:00.000Z';
 const proof = { title: 'Sunrise', author: 'Aya', workKey: 'wk', proofDigest: 'pd', token: 'Ab_-cd' };
 const url = 'https://example.org/art';
 let items: store.Item[];
 
+function makeItem(overrides: Partial<store.Item> = {}): store.Item {
+  return {
+    id: '1', addedAt: 1, rooms: ['Sea'], schemaVersion: 1, tags: [], source: 'manual',
+    createdAt: now, updatedAt: now, dedupKey: proof.token, proof,
+    verification: { status: 'verified', checkedAt: now, scope: 'signature-only', verifierVersion: '1.21.1' },
+    ...overrides,
+  } as store.Item;
+}
+function urlItem(id: string, value = url, overrides: Partial<store.Item> = {}): store.Item {
+  return makeItem({
+    id, proof: undefined, url: value, title: undefined, creatorLabel: undefined, dedupKey: value,
+    source: 'manual', verification: { status: 'unavailable' }, rooms: [], ...overrides,
+  });
+}
+
 beforeEach(() => {
   locale = 'en';
-  items = [{ id: '1', addedAt: 1, rooms: ['Sea'], proof }];
+  items = [makeItem()];
   vi.mocked(store.listItems).mockImplementation(async () => items);
-  vi.mocked(store.addUrl).mockImplementation(async value => {
-    items = [...items, { id: '2', addedAt: 2, rooms: [], url: value }];
+  vi.mocked(store.addUrl).mockImplementation(async (value, options) => {
+    if (items.some(item => item.url === value)) return { status: 'existing', id: items[0].id };
+    const item = urlItem('2', value, {
+      title: options?.title || undefined, tags: options?.tags ?? [], source: options?.source ?? 'manual',
+    });
+    items = [item, ...items];
+    return { status: 'saved', id: item.id };
   });
   vi.mocked(store.setRooms).mockImplementation(async ({ id }, rooms) => {
     items = items.map(item => item.id === id ? { ...item, rooms } : item);
@@ -29,6 +50,15 @@ beforeEach(() => {
   vi.mocked(store.removeItem).mockImplementation(async ({ id }) => {
     items = items.filter(item => item.id !== id);
   });
+  vi.mocked(store.updateItem).mockImplementation(async ({ id }, patch) => {
+    items = items.map(item => item.id === id ? {
+      ...item,
+      ...(patch.title === null ? { title: undefined } : patch.title !== undefined ? { title: patch.title } : {}),
+      ...(patch.note === null ? { note: undefined } : patch.note !== undefined ? { note: patch.note } : {}),
+      ...(patch.tags !== undefined ? { tags: patch.tags } : {}),
+    } : item);
+  });
+  window.history.replaceState(null, '', '/collect');
 });
 
 afterEach(() => {
@@ -42,25 +72,77 @@ function show() {
   render(<MemoryRouter><CollectPage /></MemoryRouter>);
 }
 
+async function addManualUrl(value: string, title = '') {
+  fireEvent.click(await screen.findByTestId('collect-add-toggle'));
+  fireEvent.change(screen.getByLabelText('Artwork page URL'), { target: { value } });
+  fireEvent.click(screen.getByRole('button', { name: 'Review' }));
+  await screen.findByTestId('collect-confirm');
+  if (title) fireEvent.change(screen.getByLabelText('Title (optional)'), { target: { value: title } });
+  fireEvent.click(screen.getByTestId('collect-confirm-save'));
+}
+
 it('keeps proof tokens in the local Verify fragment and never fetches artwork', async () => {
   vi.stubGlobal('fetch', vi.fn());
   show();
   const link = await screen.findByRole('link', { name: 'Reverify' });
   expect(link.getAttribute('href')).toBe('/verify#proof=Ab_-cd');
   expect(document.body.textContent).not.toContain(proof.token);
-  fireEvent.change(screen.getByLabelText('Artwork URL'), { target: { value: url } });
-  fireEvent.click(screen.getByRole('button', { name: 'Add URL' }));
-  const row = (await screen.findByText(url)).closest('article')!;
+  await addManualUrl(url, 'My title');
+  const row = (await screen.findByText('My title')).closest('article')!;
   expect(within(row).getByText('Unverified')).toBeTruthy();
-  expect(within(row).queryByRole('link')).toBeNull();
+  expect(within(row).getByRole('link', { name: 'Open artwork' }).getAttribute('href')).toBe(url);
+  expect(within(row).getByRole('link', { name: 'Open artwork' }).getAttribute('rel')).toContain('noopener');
   expect(document.querySelector('img')).toBeNull();
   expect(fetch).not.toHaveBeenCalled();
+  expect(store.addUrl).toHaveBeenCalledWith(url, { title: 'My title', source: 'manual' });
 });
 
-it('saves multiple rooms, searches by room and author, and confirms removal', async () => {
+it('shows a confirmation step and cancels without saving', async () => {
+  show();
+  fireEvent.click(await screen.findByTestId('collect-add-toggle'));
+  fireEvent.change(screen.getByLabelText('Artwork page URL'), { target: { value: 'https://example.org/new' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Review' }));
+  expect(await screen.findByTestId('collect-confirm')).toHaveTextContent('example.org');
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(screen.queryByTestId('collect-confirm')).toBeNull();
+  expect(store.addUrl).not.toHaveBeenCalled();
+  expect(screen.getByText(/Cancelled/)).toBeTruthy();
+});
+
+it('handles Capture Protocol v1 fragments: confirm, save, and strip the fragment', async () => {
+  window.history.replaceState(null, '', '/collect#v=1&add=https%3A%2F%2Fexample.org%2Fcaptured');
+  show();
+  const confirm = await screen.findByTestId('collect-confirm');
+  expect(confirm).toHaveTextContent('https://example.org/captured');
+  expect(window.location.hash).toBe('');
+  expect(store.addUrl).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByTestId('collect-confirm-save'));
+  await waitFor(() => expect(store.addUrl).toHaveBeenCalledWith('https://example.org/captured', { title: '', source: 'capture' }));
+  expect(await screen.findByText(/Saved to your collection/)).toBeTruthy();
+});
+
+it('rejects an invalid capture fragment without saving or re-adding on reload', async () => {
+  window.history.replaceState(null, '', '/collect#v=1&add=https%3A%2F%2F127.0.0.1%2Fsecret');
+  show();
+  expect(await screen.findByRole('alert')).toHaveTextContent(/cannot be added/i);
+  expect(store.addUrl).not.toHaveBeenCalled();
+  expect(window.location.hash).toBe('');
+});
+
+it('reports existing URLs without creating duplicate records', async () => {
+  items = [];
+  show();
+  await addManualUrl('https://example.org/dup');
+  await addManualUrl('https://example.org/dup');
+  expect(await screen.findByText(/already in your collection/i)).toBeTruthy();
+  expect(items).toHaveLength(1);
+});
+
+it('saves multiple rooms, searches by room, and confirms removal', async () => {
   locale = 'ja';
   show();
-  fireEvent.click(await screen.findByRole('button', { name: '展示室を編集' }));
+  fireEvent.click(await screen.findByRole('button', { name: '詳細' }));
+  fireEvent.click(screen.getByRole('button', { name: '展示室を編集' }));
   fireEvent.change(screen.getByLabelText('展示室名'), { target: { value: 'Sea\n 夏 \nSea' } });
   fireEvent.click(screen.getByRole('button', { name: '展示室を保存' }));
   expect(await within(screen.getByRole('article')).findByText('夏')).toBeTruthy();
@@ -70,6 +152,8 @@ it('saves multiple rooms, searches by room and author, and confirms removal', as
     fireEvent.change(search, { target: { value } });
     expect(Boolean(screen.queryByText('Sunrise'))).toBe(value !== 'winter');
   }
+  fireEvent.change(search, { target: { value: '' } });
+  fireEvent.click(screen.getByRole('button', { name: '詳細' }));
   fireEvent.click(screen.getByRole('button', { name: '削除' }));
   expect(items).toHaveLength(1);
   fireEvent.click(screen.getByRole('button', { name: '削除を確定' }));
@@ -78,29 +162,64 @@ it('saves multiple rooms, searches by room and author, and confirms removal', as
 });
 
 it('filters exact room memberships and separates proof validity from image checks', async () => {
-  items.push({ id: '2', addedAt: 2, rooms: ['Seaside'], url });
+  items.push(urlItem('2', url, { rooms: ['Seaside'] }));
   show();
   await screen.findByText('Sunrise');
   expect(screen.getByText(/Signature valid · Image not checked/)).toBeTruthy();
+  const cards = screen.getAllByRole('article');
+  const verifiedCard = cards.find(card => card.textContent?.includes('Sunrise'))!;
+  const unverifiedCard = cards.find(card => card.textContent?.includes(url))!;
+  expect(within(verifiedCard).getByText('Verified (signature)')).toBeTruthy();
+  expect(within(unverifiedCard).getByText('Unverified')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Verified' }));
+  expect(screen.queryByText(url)).toBeNull();
+  expect(screen.getByText('Sunrise')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'All' }));
   fireEvent.change(screen.getByLabelText('Filter by room'), { target: { value: 'Sea' } });
   expect(screen.queryByText(url)).toBeNull();
   expect(screen.getByText('Sunrise')).toBeTruthy();
 });
 
-it('keeps existing items and does not echo errors when a URL is rejected', async () => {
-  vi.mocked(store.addUrl).mockRejectedValueOnce(new Error('secret'));
+it('opens details, edits metadata, and preserves unverified status', async () => {
   show();
-  await screen.findByText('Sunrise');
-  fireEvent.change(screen.getByLabelText('Artwork URL'), { target: { value: `${url}#secret` } });
-  fireEvent.click(screen.getByRole('button', { name: 'Add URL' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Details' }));
+  const details = screen.getByTestId('collect-details');
+  expect(details).toHaveTextContent('Signature verified locally');
+  expect(details).toHaveTextContent('Signature only');
+  fireEvent.click(within(details).getByRole('button', { name: 'Edit info' }));
+  fireEvent.change(screen.getByLabelText('Title (optional)'), { target: { value: 'New title' } });
+  fireEvent.change(screen.getByLabelText('Creator label (optional, user-entered)'), { target: { value: 'Someone' } });
+  fireEvent.change(screen.getByLabelText('Tags (comma separated)'), { target: { value: '#ink, paper' } });
+  fireEvent.change(screen.getByLabelText('Note (stored on this device only)'), { target: { value: 'my note' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save info' }));
+  await waitFor(() => expect(store.updateItem).toHaveBeenCalledWith(expect.objectContaining({ id: '1' }), {
+    title: 'New title', creatorLabel: 'Someone', tags: ['ink', 'paper'], note: 'my note',
+  }));
+  expect(await screen.findByText('New title')).toBeTruthy();
+});
+
+it('keeps existing items and does not echo errors when saving fails', async () => {
+  vi.mocked(store.addUrl).mockRejectedValueOnce(new Error('private'));
+  show();
+  await addManualUrl(url);
   const alert = await screen.findByRole('alert');
-  expect(alert.textContent).toMatch(/HTTPS/);
-  expect(alert.textContent).not.toContain('secret');
+  expect(alert.textContent).toMatch(/Could not save/);
+  expect(alert.textContent).not.toContain('private');
   expect(screen.getByText('Sunrise')).toBeTruthy();
 });
 
+it('rejects unsafe manual URLs before confirmation', async () => {
+  show();
+  fireEvent.click(await screen.findByTestId('collect-add-toggle'));
+  fireEvent.change(screen.getByLabelText('Artwork page URL'), { target: { value: 'http://example.org/art' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Review' }));
+  expect((await screen.findByRole('alert')).textContent).toMatch(/HTTPS/);
+  expect(screen.queryByTestId('collect-confirm')).toBeNull();
+  expect(store.addUrl).not.toHaveBeenCalled();
+});
+
 it('downloads plaintext only after explicit consent and requires fresh consent next time', async () => {
-  vi.mocked(store.exportCollection).mockResolvedValue('{"v":1}');
+  vi.mocked(store.exportCollection).mockResolvedValue('{"format":"chm-collect"}');
   const downloads: string[] = [];
   vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
     downloads.push(this.download);
@@ -127,7 +246,7 @@ function selectFile() {
 it('previews the diff and only merges when confirmed', async () => {
   vi.mocked(store.previewImport).mockResolvedValue({
     added: 1, duplicates: 2, conflicts: 0, commit: async () => {
-      items = [...items, { id: '3', addedAt: 1, rooms: [], url }];
+      items = [...items, urlItem('3')];
     },
   });
   show();
@@ -163,7 +282,8 @@ it('does not show a misleading empty collection when storage is unavailable', as
 
 it('rejects oversized room lists and lets the user clear all rooms', async () => {
   show();
-  fireEvent.click(await screen.findByRole('button', { name: 'Edit rooms' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Details' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Edit rooms' }));
   const input = screen.getByLabelText('Room names');
   const save = screen.getByRole('button', { name: 'Save rooms' });
   for (const value of ['a'.repeat(33), '1\n2\n3\n4\n5\n6\n7\n8\n9']) {
@@ -177,7 +297,7 @@ it('rejects oversized room lists and lets the user clear all rooms', async () =>
 });
 
 it('loads a text-only note preview only after the user clicks Embed preview', async () => {
-  items = [{ id: 'note-1', addedAt: 2, rooms: [], url: 'https://misskey.io/notes/aus84r3wx1pv4vw8' }];
+  items = [urlItem('note-1', 'https://misskey.io/notes/aus84r3wx1pv4vw8')];
   const fetchMock = vi.fn(async () => new Response(JSON.stringify({
     id: 'aus84r3wx1pv4vw8', text: 'hello from note', cw: null,
     createdAt: '2026-12-15T12:10:22.652Z',
@@ -202,7 +322,7 @@ it('loads a text-only note preview only after the user clicks Embed preview', as
 });
 
 it('hides content-warning text until revealed and handles preview errors', async () => {
-  items = [{ id: 'note-2', addedAt: 2, rooms: [], url: 'https://misskey.io/notes/aus84r3wx1pv4vw8' }];
+  items = [urlItem('note-2', 'https://misskey.io/notes/aus84r3wx1pv4vw8')];
   const fetchMock = vi.fn(async () => new Response(JSON.stringify({
     id: 'aus84r3wx1pv4vw8', text: 'hidden words', cw: 'spoiler',
     createdAt: '2026-12-15T12:10:22.652Z',
@@ -216,7 +336,6 @@ it('hides content-warning text until revealed and handles preview errors', async
   expect(within(preview).getByText('spoiler')).toBeTruthy();
   fireEvent.click(within(preview).getByRole('button', { name: 'Show content' }));
   expect(within(preview).getByText('hidden words')).toBeTruthy();
-
   fetchMock.mockResolvedValueOnce(new Response('{}', { status: 500 }) as never);
   fireEvent.click(screen.getByTestId('note-preview-button'));
   expect((await screen.findByRole('alert')).textContent).toMatch(/Could not load the preview/);

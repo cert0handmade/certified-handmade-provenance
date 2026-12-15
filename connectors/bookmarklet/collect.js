@@ -1,0 +1,1 @@
+javascript:(()=>{const B='https://www.certified-handmade.com';const u=location.href;if(!/^https:\/\//i.test(u)){alert('CHM Collect: HTTPSページでのみ使用できます');return}window.open(B+'/collect#v=1&add='+encodeURIComponent(u),'_blank','noopener');})()

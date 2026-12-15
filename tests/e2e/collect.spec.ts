@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
 const vectors = JSON.parse(readFileSync('tests/vectors/protocol-vectors.json', 'utf8')).proofVectors;
@@ -13,6 +13,25 @@ test.beforeEach(async ({ context, baseURL }) => {
   await context.route('**/*', route => route.request().url().startsWith(`${baseURL}/`) ? route.continue() : route.abort());
   await context.routeWebSocket(/.*/, socket => socket.close());
 });
+
+async function addUrlViaUi(page: Page, url: string, title = '') {
+  const toggle = page.getByTestId('collect-add-toggle');
+  if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
+  await page.getByLabel('Artwork page URL').fill(url);
+  await page.getByRole('button', { name: 'Review', exact: true }).click();
+  await expect(page.getByTestId('collect-confirm')).toBeVisible();
+  if (title) await page.getByLabel('Title (optional)').fill(title);
+  await page.getByTestId('collect-confirm-save').click();
+  await expect(page.getByTestId('collect-confirm')).toHaveCount(0);
+}
+
+async function openDetails(page: Page, index = 0) {
+  const article = page.locator('article').nth(index);
+  if (await article.getByTestId('collect-details').count() === 0) {
+    await article.getByRole('button', { name: 'Details', exact: true }).click();
+  }
+  return article.getByTestId('collect-details');
+}
 
 test('save, undo and reopen the original proof without duplicating it', async ({ page }) => {
   await page.goto(`/verify#proof=${token}`, { waitUntil: 'networkidle' });
@@ -42,19 +61,24 @@ test('save, undo and reopen the original proof without duplicating it', async ({
       tx.oncomplete = () => {
         resolve({ stores: [...db.objectStoreNames], tokens: proofs.result.map(bytes =>
           btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')),
-          fields: rows.result.map(row => Object.keys(row).sort()) });
+          fields: rows.result.map(row => Object.keys(row).sort()), dedup: rows.result.map(row => row.dedupKey) });
         db.close();
       };
     };
   }));
-  expect(stored).toEqual({ stores: ['bookmarks','proofs'], tokens: [token], fields: [['addedAt','id','proofDigest','rooms','workKey']] });
+  expect(stored).toMatchObject({
+    stores: ['bookmarks', 'proofs'], tokens: [token],
+    fields: [['addedAt', 'createdAt', 'dedupKey', 'id', 'proofDigest', 'rooms', 'schemaVersion', 'source', 'tags', 'updatedAt', 'workKey']],
+  });
+  expect((stored as { dedup: string[] }).dedup[0]).toMatch(/^chm:[a-f0-9]{64}$/);
   await page.getByLabel('I agree to save an unencrypted file').check();
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export plaintext' }).click();
   const backup = await (await download).path();
   const [record] = JSON.parse(readFileSync(backup, 'utf8')).items;
-  expect(Object.keys(record).sort()).toEqual(['addedAt', 'id', 'rooms', 'token']);
+  expect(Object.keys(record).sort()).toEqual(['addedAt', 'createdAt', 'dedupKey', 'id', 'rooms', 'schemaVersion', 'source', 'tags', 'token', 'updatedAt']);
   expect(record.token).toBe(token);
+  await openDetails(page);
   await page.getByRole('button', { name: 'Remove', exact: true }).click();
   await page.getByRole('button', { name: 'Confirm removal' }).click();
   await expect(page.locator('article')).toHaveCount(0);
@@ -67,7 +91,7 @@ test('Collect is reachable from simple, advanced, and footer navigation', async 
   await page.goto('/', { waitUntil: 'networkidle' });
   await page.getByTestId('nav-pillar-collect').click();
   await expect(page).toHaveURL(/\/collect$/);
-  await expect(page.getByRole('heading', { name: 'CHM Collect' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'My Collection' })).toBeVisible();
   await expect(page.getByTestId('footer-collect-link')).toBeVisible();
   await page.getByTestId('header-mode-toggle-advanced').click();
   await expect(page.getByTestId('cockpit-collect-link')).toBeVisible();
@@ -81,7 +105,8 @@ test('stale Undo cannot delete a work edited in a second tab', async ({ page, co
   await expect(page.getByTestId('collect-undo')).toBeVisible();
   const other = await context.newPage();
   await other.goto('/collect');
-  await other.getByRole('button', { name: 'Edit rooms' }).click();
+  const details = await openDetails(other);
+  await details.getByRole('button', { name: 'Edit rooms' }).click();
   await other.getByLabel('Room names').fill('Keep');
   await other.getByRole('button', { name: 'Save rooms' }).click();
   await expect(other.locator('article')).toContainText('Keep');
@@ -117,8 +142,7 @@ test('tampered proofs abort the entire import; duplicate works are not overwritt
 
 test('a failed second store write rolls back all new bookmarks', async ({ page }) => {
   await page.goto('/collect');
-  await page.getByLabel('Artwork URL').fill('https://example.org/kept');
-  await page.getByRole('button', { name: 'Add URL' }).click();
+  await addUrlViaUi(page, 'https://example.org/kept');
   await expect(page.locator('article')).toContainText('kept');
   const items = [
     { id: crypto.randomUUID(), addedAt: 1, rooms: [], url: 'https://example.org/new' },
@@ -147,28 +171,141 @@ test('local edits, export, preview and atomic restore make no network calls', as
   const calls: string[] = [];
   page.on('request', r => { if (/^https?:/.test(r.url())) calls.push(r.resourceType()); });
   page.on('websocket', () => calls.push('websocket'));
-  const click = (name: string) => page.getByRole('button', { name, exact: true }).click();
-  await page.getByLabel('Artwork URL').fill('https://example.org/work');
-  await click('Add URL');
-  await click('Edit rooms');
+  await addUrlViaUi(page, 'https://example.org/work?x=1#frag', 'My work');
+  await expect(page.locator('article')).toContainText('My work');
+  let details = await openDetails(page);
+  await details.getByRole('button', { name: 'Edit rooms' }).click();
   await page.getByLabel('Room names').fill('Ocean');
-  await click('Save rooms');
+  await page.getByRole('button', { name: 'Save rooms' }).click();
   await expect(page.locator('article')).toContainText('Ocean');
   await page.getByLabel('I agree to save an unencrypted file').check();
   const downloaded = page.waitForEvent('download');
-  await click('Export plaintext');
+  await page.getByRole('button', { name: 'Export plaintext' }).click();
   const path = await (await downloaded).path();
-  await click('Remove');
-  await click('Confirm removal');
+  details = await openDetails(page);
+  await details.getByRole('button', { name: 'Remove', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirm removal' }).click();
   await expect(page.locator('article')).toHaveCount(0);
   await page.getByLabel('Import file').setInputFiles(path);
   await expect(page.getByRole('button', { name: 'Confirm import' })).toBeVisible();
   await expect(page.locator('article')).toHaveCount(0);
-  await click('Confirm import');
+  await page.getByRole('button', { name: 'Confirm import' }).click();
   await expect(page.locator('article')).toContainText('Ocean');
+  await expect(page.locator('article')).toContainText('My work');
   expect(calls).toEqual([]);
   await page.reload();
   await expect(page.locator('article')).toContainText('Ocean');
+});
+
+test('Capture Protocol v1 requires confirmation and does not re-add on reload', async ({ page }) => {
+  const captured = 'https://example.org/captured?x=1#part';
+  const hash = `v=1&add=${encodeURIComponent(captured)}`;
+  await page.goto(`/collect#${hash}`, { waitUntil: 'networkidle' });
+  const confirm = page.getByTestId('collect-confirm');
+  await expect(confirm).toContainText('https://example.org/captured?x=1#part');
+  await expect(confirm).toContainText('example.org');
+  await expect(page).toHaveURL(/\/collect$/);
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(page.locator('article')).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('article')).toHaveCount(0);
+
+  await page.goto(`/collect#${hash}`, { waitUntil: 'networkidle' });
+  await page.getByTestId('collect-confirm-save').click();
+  await expect(page.getByText('Saved to your collection.')).toBeVisible();
+  await expect(page.locator('article')).toHaveCount(1);
+  await expect(page.locator('article')).toContainText('https://example.org/captured?x=1#part');
+  await page.reload();
+  await expect(page.locator('article')).toHaveCount(1);
+
+  await page.goto(`/collect#${hash}`, { waitUntil: 'networkidle' });
+  await page.getByTestId('collect-confirm-save').click();
+  await expect(page.getByText('This URL is already in your collection.')).toBeVisible();
+  await expect(page.locator('article')).toHaveCount(1);
+});
+
+test('rejects an unsafe capture URL and invalid manual input without saving', async ({ page }) => {
+  await page.goto('/collect#v=1&add=https%3A%2F%2F127.0.0.1%2Fsecret', { waitUntil: 'networkidle' });
+  await expect(page.getByRole('alert').first()).toContainText(/cannot be added/);
+  await expect(page.locator('article')).toHaveCount(0);
+  await page.getByTestId('collect-add-toggle').click();
+  await page.getByLabel('Artwork page URL').fill('http://example.org/insecure');
+  await page.getByRole('button', { name: 'Review', exact: true }).click();
+  await expect(page.getByRole('alert').first()).toContainText(/HTTPS/);
+  await page.reload();
+  await expect(page.locator('article')).toHaveCount(0);
+});
+
+test('edits title, creator, tags and note in details', async ({ page }) => {
+  await page.goto('/collect');
+  await addUrlViaUi(page, 'https://example.org/details');
+  const details = await openDetails(page);
+  await details.getByRole('button', { name: 'Edit info' }).click();
+  await page.getByLabel('Title (optional)').fill('Artwork title');
+  await page.getByLabel('Creator label (optional, user-entered)').fill('Someone');
+  await page.getByLabel('Tags (comma separated)').fill('#ink, paper');
+  await page.getByLabel('Note (stored on this device only)').fill('private memo');
+  await page.getByRole('button', { name: 'Save info' }).click();
+  await expect(page.locator('article')).toContainText('Artwork title');
+  await expect(page.locator('article')).toContainText('#ink');
+  await expect(page.locator('article')).toContainText('private memo');
+  await page.getByRole('button', { name: 'Verified', exact: true }).click();
+  await expect(page.locator('article')).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('article')).toContainText('Artwork title');
+  await expect(page.locator('article')).toContainText('private memo');
+});
+
+test('migrates v1 bookmarks to v2 without losing existing records', async ({ page }) => {
+  let seeded = false;
+  await page.route('**/collect', async route => {
+    if (!seeded && route.request().resourceType() === 'document') {
+      seeded = true;
+      return route.fulfill({
+        contentType: 'text/html',
+        body: `<!doctype html><meta charset="utf-8"><script>
+          const req = indexedDB.open('chm-collect-v1', 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            const s = db.createObjectStore('bookmarks', { keyPath: 'id' });
+            s.createIndex('workKey', 'workKey', { unique: true });
+            db.createObjectStore('proofs');
+          };
+          req.onsuccess = () => {
+            const db = req.result;
+            const tx = db.transaction(['bookmarks'], 'readwrite');
+            const s = tx.objectStore('bookmarks');
+            s.add({ id: '11111111-1111-4111-8111-111111111111', addedAt: 1700000000, rooms: ['Old room'], url: 'https://example.org/legacy-one' });
+            s.add({ id: '22222222-2222-4222-8222-222222222222', addedAt: 1700000001, rooms: [], url: 'https://example.org/legacy-two' });
+            tx.oncomplete = () => { db.close(); location.replace('/collect'); };
+          };
+        </script>`,
+      });
+    }
+    return route.continue();
+  });
+  await page.goto('/collect', { waitUntil: 'networkidle' });
+  await expect(page.locator('article')).toHaveCount(2);
+  const legacy = page.locator('article').filter({ hasText: 'legacy-one' });
+  await expect(legacy).toContainText('legacy-one');
+  await expect(legacy).toContainText('Old room');
+  const info = await page.evaluate(() => new Promise<{ version: number; rows: Array<Record<string, unknown>> }>((resolve, reject) => {
+    const req = indexedDB.open('chm-collect-v1');
+    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const db = req.result;
+      const tx = db.transaction(['bookmarks']);
+      const rows = tx.objectStore('bookmarks').getAll();
+      tx.oncomplete = () => { resolve({ version: db.version, rows: rows.result }); db.close(); };
+    };
+  }));
+  expect(info.version).toBe(2);
+  expect(info.rows).toHaveLength(2);
+  const one = info.rows.find(row => row.id === '11111111-1111-4111-8111-111111111111')!;
+  expect(one).toMatchObject({
+    rooms: ['Old room'], schemaVersion: 1, source: 'manual', tags: [],
+    dedupKey: 'https://example.org/legacy-one', createdAt: '2023-11-14T22:13:20.000Z',
+  });
 });
 
 test('Embed preview fetches text only after an explicit click and loads no images', async ({ page }) => {
@@ -196,8 +333,7 @@ test('Embed preview fetches text only after an explicit click and loads no image
     });
   });
   await page.goto('/collect', { waitUntil: 'networkidle' });
-  await page.getByLabel('Artwork URL').fill('https://misskey.io/notes/aus84r3wx1pv4vw8');
-  await page.getByRole('button', { name: 'Add URL', exact: true }).click();
+  await addUrlViaUi(page, 'https://misskey.io/notes/aus84r3wx1pv4vw8');
   const previewButton = page.getByTestId('note-preview-button');
   await expect(previewButton).toBeVisible();
   await expect(page.getByTestId('note-preview')).toHaveCount(0);

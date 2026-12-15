@@ -1,15 +1,24 @@
-import { useEffect, useState } from 'react';
-import { BookMarked } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { BookMarked, CheckCircle2, CircleHelp, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { addUrl, exportCollection, listItems, previewImport, removeItem, setRooms, type Item } from '../core/collect/store';
+import {
+  addUrl, exportCollection, listItems, previewImport, removeItem, setRooms, updateItem,
+  type Item, type ItemPatch,
+} from '../core/collect/store';
 import { fetchNotePreview, parseNoteUrl, type NotePreview } from '../core/collect/preview';
+import { clearCaptureFragment, parseCaptureHash } from '../core/collect/capture';
+import { pageUrl } from '../core/collect/url';
 import { useI18n } from '../i18n/context';
 
 const field = 'ga-input min-w-0 w-full rounded-xl px-3 py-2 min-h-11';
 const button = 'ga-btn-secondary rounded-xl px-3 py-2 min-h-11 cursor-pointer disabled:opacity-50';
 const primary = 'ga-btn-primary rounded-xl px-4 py-2 min-h-11 font-semibold cursor-pointer disabled:opacity-50';
+const chip = 'inline-flex items-center gap-1.5 rounded-full border ga-border px-2.5 py-1 text-xs';
+const PAGE_SIZE = 50;
 
 type Change = (action: () => Promise<void>, failure: string) => Promise<boolean>;
+type StatusFilter = 'all' | 'verified' | 'unverified';
+type SortOrder = 'newest' | 'oldest' | 'title';
 
 async function downloadCollection() {
   const json = await exportCollection();
@@ -26,50 +35,194 @@ async function downloadCollection() {
   }
 }
 
+function hostOf(url: string): string {
+  try { return new URL(url).host; } catch { return ''; }
+}
+
+function displayTitle(item: Item): string {
+  if (item.title) return item.title;
+  if (item.proof) return item.proof.title || item.proof.workKey;
+  return item.url ?? '';
+}
+
+function SaveNotice({ notice }: { notice: { kind: 'saved' | 'existing' | 'error' | 'cancelled'; text: string } }) {
+  const cls = notice.kind === 'error' ? 'ga-status-error' : notice.kind === 'saved' ? 'ga-status-success' : 'ga-status-warning';
+  return <p role={notice.kind === 'error' ? 'alert' : 'status'} className={`${cls} border rounded-xl p-3`}>{notice.text}</p>;
+}
+
 function CollectionEntry({ item, change }: { item: Item; change: Change }) {
   const { locale } = useI18n();
   const ja = locale === 'ja';
-  const [mode, setMode] = useState<'edit' | 'remove' | null>(null);
+  const [mode, setMode] = useState<'details' | 'rooms' | 'edit' | 'remove' | null>(null);
   const [draft, setDraft] = useState('');
+  const [titleDraft, setTitleDraft] = useState('');
+  const [creatorDraft, setCreatorDraft] = useState('');
+  const [tagsDraft, setTagsDraft] = useState('');
+  const [noteDraft, setNoteDraft] = useState('');
   const [note, setNote] = useState<NotePreview | null>(null);
   const [previewBusy, setPreviewBusy] = useState(false);
   const [previewError, setPreviewError] = useState(false);
   const [reveal, setReveal] = useState(false);
-  const { proof, rooms } = item;
+  const { proof, rooms, verification } = item;
   const noteTarget = item.url ? parseNoteUrl(item.url) : null;
   const names = [...new Set(draft.split('\n').map(name => name.trim()).filter(Boolean))];
   const valid = names.length <= 8 && names.every(name => name.length <= 32);
+  const verified = verification.status === 'verified';
+
+  const openDetails = () => {
+    setTitleDraft(item.title ?? '');
+    setCreatorDraft(item.creatorLabel ?? '');
+    setTagsDraft(item.tags.join(', '));
+    setNoteDraft(item.note ?? '');
+    setMode(current => current === 'details' ? null : 'details');
+  };
 
   return (
-    <article className="space-y-3 border-t ga-border py-4 [overflow-wrap:anywhere]">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-semibold text-base"><bdi>{proof ? proof.title || proof.workKey : item.url}</bdi></h2>
-        {proof ? (
-          <Link className="ga-text-accent underline py-2" to={`/verify#proof=${encodeURIComponent(proof.token)}`}>
-            {ja ? '再検証' : 'Reverify'}
-          </Link>
-        ) : <span className="ga-text-secondary">{ja ? '未確認' : 'Unverified'}</span>}
+    <article className="space-y-3 border-t ga-border py-4 [overflow-wrap:anywhere]" data-testid="collect-item">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0 space-y-1">
+          <h2 className="font-semibold text-base"><bdi>{displayTitle(item)}</bdi></h2>
+          {item.url && item.title && <p className="ga-text-secondary text-xs"><bdi>{item.url}</bdi></p>}
+          {(item.creatorLabel || proof?.author) && (
+            <p className="ga-text-secondary text-xs"><bdi>{item.creatorLabel || proof?.author}</bdi></p>
+          )}
+          <p className="ga-text-secondary text-xs">
+            {item.url ? <bdi>{hostOf(item.url)}</bdi> : (ja ? '署名付き証明' : 'Signed proof')}
+            {' · '}
+            <time dateTime={item.createdAt}>{item.createdAt.slice(0, 10)}</time>
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={chip} data-testid="collect-status">
+            {verified
+              ? <><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />{ja ? '検証済み（署名）' : 'Verified (signature)'}</>
+              : <><CircleHelp className="h-3.5 w-3.5" aria-hidden="true" />{ja ? '未確認' : 'Unverified'}</>}
+          </span>
+          {item.url && (
+            <a className="ga-text-accent underline py-2" href={item.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">
+              {ja ? '作品を開く' : 'Open artwork'}
+            </a>
+          )}
+          {proof && (
+            <Link className="ga-text-accent underline py-2" to={`/verify#proof=${encodeURIComponent(proof.token)}`}>
+              {ja ? '再検証' : 'Reverify'}
+            </Link>
+          )}
+        </div>
       </div>
-      {proof && <p className="ga-text-secondary">
-        {proof.author && <bdi className="block">{proof.author}</bdi>}
+      {proof && <p className="ga-text-secondary text-xs">
         {ja ? '署名有効 · 画像の一致は未確認' : 'Signature valid · Image not checked'}
       </p>}
+      {item.tags.length > 0 && (
+        <ul aria-label={ja ? 'タグ' : 'Tags'} className="flex flex-wrap gap-1.5">
+          {item.tags.map(tag => <li key={tag} className="border ga-border rounded-lg px-2 py-0.5 text-xs"><bdi>#{tag}</bdi></li>)}
+        </ul>
+      )}
       {rooms.length > 0 && (
         <ul aria-label={ja ? '展示室' : 'Rooms'} className="flex flex-wrap gap-2">
           {rooms.map(room => <li className="border ga-border rounded-lg px-2 py-1" key={room}><bdi>{room}</bdi></li>)}
         </ul>
       )}
-      {mode === 'edit' && (
-        <label className="block space-y-2">
-          <span>{ja ? '展示室名' : 'Room names'}</span>
-          <textarea className={field} rows={3} value={draft} onChange={e => setDraft(e.target.value)}
-            aria-invalid={!valid} aria-describedby={`rooms-${item.id}`} />
-        </label>
+      {item.note && (
+        <p className="whitespace-pre-wrap text-xs ga-text-secondary" data-testid="collect-note"><bdi>{item.note}</bdi></p>
       )}
-      {mode === 'edit' && <p id={`rooms-${item.id}`} className="ga-text-secondary">
-        {ja ? '1行に1件、各32文字まで。最大8件です。' : 'One per line. Up to 8 rooms, 32 characters each.'}
-      </p>}
-      {mode === 'remove' && <p>{ja ? 'この作品をコレクションから削除しますか？' : 'Remove this work from your collection?'}</p>}
+
+      {mode === 'details' && (
+        <section className="border ga-border rounded-xl p-3 space-y-2 text-xs" data-testid="collect-details">
+          {item.url && <p><span className="ga-text-secondary">{ja ? 'URL: ' : 'URL: '}</span><bdi>{item.url}</bdi></p>}
+          <p>
+            <span className="ga-text-secondary">{ja ? '検証状態: ' : 'Verification: '}</span>
+            {verified
+              ? (ja ? '署名を端末内で検証済み' : 'Signature verified locally')
+              : (ja ? '未確認（証明は未検証）' : 'Unverified (no proof checked)')}
+          </p>
+          {verification.checkedAt && (
+            <p><span className="ga-text-secondary">{ja ? '最終検証: ' : 'Last verified: '}</span><time dateTime={verification.checkedAt}>{verification.checkedAt}</time></p>
+          )}
+          {verification.scope && (
+            <p><span className="ga-text-secondary">{ja ? '検証範囲: ' : 'Scope: '}</span>{ja ? '署名のみ。作品画像・本人性・制作方法は未確認。' : 'Signature only. Artwork pixels, identity and creation method are not checked.'}</p>
+          )}
+          <div className="flex flex-wrap gap-2 pt-1">
+            <button className={button} onClick={() => { setDraft(rooms.join('\n')); setMode('rooms'); }}>
+              {ja ? '展示室を編集' : 'Edit rooms'}
+            </button>
+            <button className={button} onClick={() => {
+              setTitleDraft(item.title ?? ''); setCreatorDraft(item.creatorLabel ?? '');
+              setTagsDraft(item.tags.join(', ')); setNoteDraft(item.note ?? '');
+              setMode('edit');
+            }}>{ja ? '情報を編集' : 'Edit info'}</button>
+            <button className={button} onClick={() => setMode('remove')}>{ja ? '削除' : 'Remove'}</button>
+          </div>
+        </section>
+      )}
+
+      {mode === 'edit' && (
+        <form className="border ga-border rounded-xl p-3 space-y-3" onSubmit={async (e) => {
+          e.preventDefault();
+          const patch: ItemPatch = {
+            title: titleDraft.trim() || null,
+            creatorLabel: creatorDraft.trim() || null,
+            tags: [...new Set(tagsDraft.split(/[,\n]/).map(t => t.trim().replace(/^#+/, '')).filter(Boolean))],
+            note: noteDraft.trim() || null,
+          };
+          if (await change(() => updateItem(item, patch), ja ? '情報を保存できません。再読み込みしてください。' : 'Could not save details. Reload and try again.')) {
+            setMode('details');
+          }
+        }}>
+          <label className="block space-y-1">
+            <span>{ja ? 'タイトル（任意）' : 'Title (optional)'}</span>
+            <input className={field} value={titleDraft} maxLength={200} onChange={e => setTitleDraft(e.target.value)} />
+          </label>
+          <label className="block space-y-1">
+            <span>{ja ? '作者ラベル（任意・ユーザー入力）' : 'Creator label (optional, user-entered)'}</span>
+            <input className={field} value={creatorDraft} maxLength={120} onChange={e => setCreatorDraft(e.target.value)} />
+          </label>
+          <label className="block space-y-1">
+            <span>{ja ? 'タグ（カンマ区切り）' : 'Tags (comma separated)'}</span>
+            <input className={field} value={tagsDraft} onChange={e => setTagsDraft(e.target.value)} />
+          </label>
+          <label className="block space-y-1">
+            <span>{ja ? 'メモ（この端末にのみ保存）' : 'Note (stored on this device only)'}</span>
+            <textarea className={field} rows={3} value={noteDraft} maxLength={1000} onChange={e => setNoteDraft(e.target.value)} />
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <button className={primary} type="submit">{ja ? '情報を保存' : 'Save info'}</button>
+            <button className={button} type="button" onClick={() => setMode('details')}>{ja ? 'キャンセル' : 'Cancel'}</button>
+          </div>
+        </form>
+      )}
+
+      {mode === 'rooms' && (
+        <div className="space-y-2">
+          <label className="block space-y-2">
+            <span>{ja ? '展示室名' : 'Room names'}</span>
+            <textarea className={field} rows={3} value={draft} onChange={e => setDraft(e.target.value)}
+              aria-invalid={!valid} aria-describedby={`rooms-${item.id}`} />
+          </label>
+          <p id={`rooms-${item.id}`} className="ga-text-secondary">
+            {ja ? '1行に1件、各32文字まで。最大8件です。' : 'One per line. Up to 8 rooms, 32 characters each.'}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button className={primary} disabled={!valid} onClick={async () => {
+              if (await change(() => setRooms(item, names), ja ? '展示室を保存できません。再読み込みしてください。' : 'Could not save rooms. Reload and try again.')) setMode('details');
+            }}>{ja ? '展示室を保存' : 'Save rooms'}</button>
+            <button className={button} onClick={() => setMode('details')}>{ja ? 'キャンセル' : 'Cancel'}</button>
+          </div>
+        </div>
+      )}
+
+      {mode === 'remove' && (
+        <div className="space-y-2">
+          <p>{ja ? 'この作品をコレクションから削除しますか？' : 'Remove this work from your collection?'}</p>
+          <div className="flex flex-wrap gap-2">
+            <button className={button} onClick={() =>
+              change(() => removeItem(item), ja ? '削除できません。再読み込みしてください。' : 'Could not remove the work. Reload and try again.')
+            }>{ja ? '削除を確定' : 'Confirm removal'}</button>
+            <button className={button} onClick={() => setMode(null)}>{ja ? 'キャンセル' : 'Cancel'}</button>
+          </div>
+        </div>
+      )}
+
       {note && (
         <div className="border ga-border rounded-xl p-3 space-y-2" data-testid="note-preview">
           <p className="ga-text-secondary text-xs">
@@ -98,8 +251,12 @@ function CollectionEntry({ item, change }: { item: Item; change: Change }) {
           {ja ? 'プレビューを取得できませんでした。' : 'Could not load the preview.'}
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
-        {!mode && <>
+
+      {mode === null && (
+        <div className="flex flex-wrap gap-2">
+          <button className={button} onClick={openDetails} aria-expanded={mode === 'details'}>
+            {ja ? '詳細' : 'Details'}
+          </button>
           {item.url && noteTarget && (
             <button className={button} data-testid="note-preview-button" disabled={previewBusy}
               onClick={async () => {
@@ -119,20 +276,9 @@ function CollectionEntry({ item, change }: { item: Item; change: Change }) {
                 : note ? (ja ? '再取得' : 'Refresh preview') : (ja ? 'Embedプレビュー' : 'Embed preview')}
             </button>
           )}
-          <button className={button} onClick={() => { setDraft(rooms.join('\n')); setMode('edit'); }}>
-            {ja ? '展示室を編集' : 'Edit rooms'}
-          </button>
-          <button className={button} onClick={() => setMode('remove')}>{ja ? '削除' : 'Remove'}</button>
-        </>}
-        {mode === 'edit' && <button className={primary} disabled={!valid} onClick={async () => {
-          if (await change(() => setRooms(item, names), ja ? '展示室を保存できません。再読み込みしてください。' : 'Could not save rooms. Reload and try again.')) setMode(null);
-        }}>{ja ? '展示室を保存' : 'Save rooms'}</button>}
-        {mode === 'remove' && <button className={button} onClick={() =>
-          change(() => removeItem(item), ja ? '削除できません。再読み込みしてください。' : 'Could not remove the work. Reload and try again.')
-        }>{ja ? '削除を確定' : 'Confirm removal'}</button>}
-        {mode && <button className={button} onClick={() => setMode(null)}>{ja ? 'キャンセル' : 'Cancel'}</button>}
-      </div>
-      {item.url && noteTarget && !note && (
+        </div>
+      )}
+      {mode === null && item.url && noteTarget && !note && (
         <p className="ga-text-secondary text-xs">
           {ja
             ? `押すと ${noteTarget.host} に直接接続して、テキストのみ表示します。画像は読み込みません。`
@@ -149,13 +295,40 @@ export default function CollectPage() {
   const [items, setItems] = useState<Item[] | null>(null);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState<{ kind: 'saved' | 'existing' | 'error' | 'cancelled'; text: string } | null>(null);
   const [query, setQuery] = useState('');
   const [room, setRoom] = useState('');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [sortOrder, setSortOrder] = useState<SortOrder>('newest');
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [initialCapture] = useState(() => {
+    if (typeof window === 'undefined') return parseCaptureHash('');
+    return parseCaptureHash(window.location.hash);
+  });
+  const [addOpen, setAddOpen] = useState(false);
   const [url, setUrl] = useState('');
+  const [addError, setAddError] = useState(() => {
+    if (initialCapture.status !== 'invalid') return '';
+    return ja
+      ? '共有されたURLを追加できません。HTTPSの安全なURLか確認してください。'
+      : 'The captured URL cannot be added. Check that it is a safe HTTPS URL.';
+  });
+  const [pending, setPending] = useState<{ url: string; title: string; source: 'manual' | 'capture' } | null>(
+    () => initialCapture.status === 'valid'
+      ? { url: initialCapture.url, title: '', source: 'capture' }
+      : null,
+  );
   const [consent, setConsent] = useState(false);
   const [preview, setPreview] = useState<Awaited<ReturnType<typeof previewImport>> | null>(null);
   const [imported, setImported] = useState(false);
-  const readError = ja ? 'コレクションを読み込めません。ブラウザーの保存設定を確認し、再読み込みしてください。' : 'Could not load your collection. Check browser storage settings and reload.';
+  const readError = ja
+    ? 'コレクションを読み込めません。ブラウザーの保存設定を確認し、再読み込みしてください。'
+    : 'Could not load your collection. Check browser storage settings and reload.';
+
+  const refresh = useCallback(async () => {
+    const result = await listItems();
+    setItems(result);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -165,17 +338,45 @@ export default function CollectPage() {
     return () => { active = false; };
   }, [readError]);
 
-  async function run(action: () => Promise<void>, failure: string, refresh = false) {
+  const consumeCapture = useCallback((hash: string) => {
+    const parsed = parseCaptureHash(hash);
+    if (parsed.status === 'none') return;
+    // Remove the capture fragment immediately so a reload cannot re-add the URL.
+    try { window.history.replaceState(null, '', clearCaptureFragment(window.location.href)); } catch { /* keep going */ }
+    if (parsed.status === 'valid') {
+      setPending({ url: parsed.url, title: '', source: 'capture' });
+      setAddOpen(false);
+      setAddError('');
+      setNotice(null);
+    } else {
+      setAddError(ja
+        ? '共有されたURLを追加できません。HTTPSの安全なURLか確認してください。'
+        : 'The captured URL cannot be added. Check that it is a safe HTTPS URL.');
+    }
+  }, [ja]);
+
+  useEffect(() => {
+    if (initialCapture.status === 'none') return;
+    try { window.history.replaceState(null, '', clearCaptureFragment(window.location.href)); } catch { /* keep going */ }
+  }, [initialCapture.status]);
+
+  useEffect(() => {
+    const onHash = () => consumeCapture(window.location.hash);
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, [consumeCapture]);
+
+  async function run(action: () => Promise<void>, failure: string, refreshList = false) {
     setBusy(true);
     setError('');
     setImported(false);
     try {
       await action();
-      if (refresh) {
+      if (refreshList) {
         setPreview(null);
         setConsent(false);
         try {
-          setItems(await listItems());
+          await refresh();
         } catch {
           setItems(null);
           setError(readError);
@@ -192,59 +393,172 @@ export default function CollectPage() {
 
   const change: Change = (action, failure) => run(action, failure, true);
 
+  const startConfirm = () => {
+    setAddError('');
+    setNotice(null);
+    try {
+      setPending({ url: pageUrl(url.trim()), title: '', source: 'manual' });
+      setAddOpen(false);
+    } catch {
+      setAddError(ja
+        ? 'HTTPSの作品ページURLを入力してください（認証情報・クエリ以外は可、ローカル/プライベートIPは不可）。'
+        : 'Enter a public HTTPS artwork page URL (no credentials; query and fragment allowed; no local/private hosts).');
+    }
+  };
+
+  const confirmSave = async () => {
+    if (!pending) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const result = await addUrl(pending.url, { title: pending.title, source: pending.source });
+      setPending(null);
+      setUrl('');
+      setQuery('');
+      setRoom('');
+      setStatusFilter('all');
+      setVisibleCount(PAGE_SIZE);
+      try { await refresh(); } catch { setItems(null); setError(readError); }
+      setNotice(result.status === 'saved'
+        ? { kind: 'saved', text: ja ? 'コレクションに保存しました。' : 'Saved to your collection.' }
+        : { kind: 'existing', text: ja ? 'このURLはすでにコレクションにあります。' : 'This URL is already in your collection.' });
+    } catch {
+      setPending(null);
+      setNotice({ kind: 'error', text: ja ? '保存できませんでした。再読み込みして確認してください。' : 'Could not save. Reload and check your collection.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const search = query.trim().toLowerCase();
-  const allRooms = [...new Set(items?.flatMap(item => item.rooms))].sort();
+  const allRooms = useMemo(() => [...new Set(items?.flatMap(item => item.rooms) ?? [])].sort(), [items]);
   const selectedRoom = allRooms.includes(room) ? room : '';
-  const matches = items?.filter(({ proof, url, rooms }) =>
-    (!selectedRoom || rooms.includes(selectedRoom)) &&
-    [proof?.title, proof?.author, proof?.workKey, url, ...rooms].some(text => text?.toLowerCase().includes(search)),
-  );
-  const urlHint = ja ? '認証情報・クエリ・フラグメントを含まないHTTPSのURLを入力してください。' : 'Use an HTTPS URL without credentials, a query or a fragment.';
+  const matches = useMemo(() => {
+    const filtered = (items ?? []).filter((item) =>
+      (!selectedRoom || item.rooms.includes(selectedRoom)) &&
+      (statusFilter === 'all' || (statusFilter === 'verified') === (item.verification.status === 'verified')) &&
+      (!search || Boolean(item.title?.toLowerCase().includes(search) || item.creatorLabel?.toLowerCase().includes(search) ||
+        item.proof?.title.toLowerCase().includes(search) || item.proof?.author.toLowerCase().includes(search) ||
+        item.url?.toLowerCase().includes(search) || item.tags.some(tag => tag.toLowerCase().includes(search)) ||
+        item.rooms.some(name => name.toLowerCase().includes(search)))),
+    );
+    return filtered.sort((a, b) => {
+      if (sortOrder === 'oldest') return Date.parse(a.createdAt) - Date.parse(b.createdAt);
+      if (sortOrder === 'title') return displayTitle(a).localeCompare(displayTitle(b));
+      return Date.parse(b.createdAt) - Date.parse(a.createdAt);
+    });
+  }, [items, selectedRoom, statusFilter, search, sortOrder]);
+
+  const urlHint = ja
+    ? 'HTTPSの作品ページURL。クエリ・フラグメントも保存できます。ログイン情報や秘密の値が含まれるURLは保存しないでください。'
+    : 'Public HTTPS artwork page URL. Query strings and fragments are kept. Do not save URLs containing login credentials or secret values.';
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto w-full min-w-0 ga-text text-sm" data-testid="collect-page">
       <header className="space-y-2 border-b ga-border pb-4">
-        <h1 className="text-lg sm:text-2xl lg:text-3xl font-semibold flex items-center gap-2.5">
-          <BookMarked className="ga-text-accent" aria-hidden="true" />CHM Collect
-        </h1>
-        <p className="ga-text-secondary">{ja ? 'このブラウザーに作品の参照を保存します。画像の取得や外部との同期は行いません。' : 'Save artwork references in this browser. No images are fetched and nothing is synced.'}</p>
-      </header>
-      {error && <p role="alert" className="ga-status-error border rounded-xl p-3">{error}</p>}
-      {!items && busy && <p role="status">{ja ? '読み込み中…' : 'Loading…'}</p>}
-      {items && <fieldset disabled={busy} className="space-y-4 min-w-0">
-        <form className="space-y-2" onSubmit={async e => {
-          e.preventDefault();
-          if (await change(() => addUrl(url.trim()), `${ja ? '追加できませんでした。' : 'Could not add URL. '}${urlHint}`)) {
-            setUrl('');
-            setQuery('');
-            setRoom('');
-          }
-        }}>
-          <label htmlFor="collect-url">{ja ? '作品URL' : 'Artwork URL'}</label>
-          <div className="flex flex-wrap gap-2">
-            <input className={`${field} flex-1 basis-56`} type="url" id="collect-url" required autoComplete="off" spellCheck={false}
-              aria-describedby="collect-hint" placeholder="https://" value={url} onChange={e => setUrl(e.target.value)} />
-            <button className={primary} type="submit">{ja ? 'URLを追加' : 'Add URL'}</button>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <h1 className="text-lg sm:text-2xl lg:text-3xl font-semibold flex items-center gap-2.5">
+              <BookMarked className="ga-text-accent" aria-hidden="true" />{ja ? 'マイコレクション' : 'My Collection'}
+            </h1>
+            <p className="ga-text-secondary text-xs sm:text-sm">CHM Collect · {ja
+              ? `このブラウザの保存領域（${window.location.origin}）に保存されています。画像の取得や同期は行いません。`
+              : `Saved in this browser's storage (${window.location.origin}). No images are fetched and nothing is synced.`}</p>
           </div>
+          <button className={primary} onClick={() => { setAddOpen(v => !v); setPending(null); setAddError(''); }} aria-expanded={addOpen} data-testid="collect-add-toggle">
+            <Plus className="inline h-4 w-4" aria-hidden="true" /> {ja ? '作品を追加' : 'Add work'}
+          </button>
+        </div>
+      </header>
+
+      {error && <p role="alert" className="ga-status-error border rounded-xl p-3">{error}</p>}
+      {notice && <SaveNotice notice={notice} />}
+
+      {addOpen && (
+        <form className="ga-card rounded-2xl p-4 space-y-2" onSubmit={(e) => { e.preventDefault(); startConfirm(); }}>
+          <label className="block space-y-2">
+            <span>{ja ? '作品ページのURL' : 'Artwork page URL'}</span>
+            <input className={field} type="url" id="collect-url" required autoComplete="off" spellCheck={false}
+              aria-describedby="collect-hint" placeholder="https://" value={url} onChange={e => setUrl(e.target.value)} />
+          </label>
           <p id="collect-hint" className="ga-text-secondary">{urlHint}</p>
+          <button className={primary} type="submit">{ja ? '確認へ' : 'Review'}</button>
         </form>
+      )}
+
+      {pending && (
+        <section className="ga-card rounded-2xl p-4 space-y-3 border ga-border-strong" data-testid="collect-confirm" aria-live="polite">
+          <h2 className="font-semibold text-base">{ja ? 'この作品を保存しますか？' : 'Save this work?'}</h2>
+          <p className="ga-text-secondary text-xs">{ja ? '保存先のホスト' : 'Destination host'}: <bdi>{hostOf(pending.url)}</bdi></p>
+          <p className="text-xs"><bdi>{pending.url}</bdi></p>
+          {pending.source === 'capture' && <p className="ga-text-secondary text-xs">{ja
+            ? '共有されたURLです。確認してから保存してください。自動では保存しません。'
+            : 'This URL was shared with Collect. Review it before saving; nothing is saved automatically.'}</p>}
+          <label className="block space-y-1">
+            <span>{ja ? 'タイトル（任意）' : 'Title (optional)'}</span>
+            <input className={field} value={pending.title} maxLength={200}
+              onChange={e => setPending({ ...pending, title: e.target.value })} />
+          </label>
+          <p className="ga-status-warning border rounded-xl p-3 text-xs">{ja
+            ? 'URLやメモには私的な情報が含まれる場合があります。この端末内にのみ保存され、バックアップは暗号化されません。'
+            : 'URLs and notes may contain private information. They stay on this device, and backups are not encrypted.'}</p>
+          <div className="flex flex-wrap gap-2">
+            <button className={primary} disabled={busy} onClick={confirmSave} data-testid="collect-confirm-save">
+              {ja ? '保存する' : 'Save'}
+            </button>
+            <button className={button} disabled={busy} onClick={() => {
+              setPending(null);
+              setNotice({ kind: 'cancelled', text: ja ? 'キャンセルしました。保存していません。' : 'Cancelled. Nothing was saved.' });
+            }}>{ja ? 'キャンセル' : 'Cancel'}</button>
+          </div>
+        </section>
+      )}
+
+      {addError && <p role="alert" className="ga-status-error border rounded-xl p-3">{addError}</p>}
+      {!items && busy && <p role="status">{ja ? '読み込み中…' : 'Loading…'}</p>}
+
+      {items && <fieldset disabled={busy} className="space-y-4 min-w-0">
         <div className="ga-card rounded-2xl px-4 pt-4 space-y-3 min-w-0">
+          <input className={field} type="search" aria-label={ja ? '検索' : 'Search'} value={query}
+            placeholder={ja ? 'タイトル・作者・タグ・展示室・URLで検索' : 'Search title, creator, tag, room or URL'}
+            onChange={e => { setQuery(e.target.value); setVisibleCount(PAGE_SIZE); }} />
+          <div className="flex flex-wrap items-center gap-2">
+            {([
+              ['all', ja ? 'すべて' : 'All'],
+              ['verified', ja ? '検証済み' : 'Verified'],
+              ['unverified', ja ? '未確認' : 'Unverified'],
+            ] as const).map(([value, label]) => (
+              <button key={value} className={`${button} ${statusFilter === value ? 'ga-btn-primary font-semibold' : ''}`}
+                aria-pressed={statusFilter === value} onClick={() => { setStatusFilter(value); setVisibleCount(PAGE_SIZE); }}>{label}</button>
+            ))}
+            <select className={`${field} w-auto`} aria-label={ja ? '並び替え' : 'Sort'} value={sortOrder}
+              onChange={e => { setSortOrder(e.target.value as SortOrder); setVisibleCount(PAGE_SIZE); }}>
+              <option value="newest">{ja ? '新しい順' : 'Newest first'}</option>
+              <option value="oldest">{ja ? '古い順' : 'Oldest first'}</option>
+              <option value="title">{ja ? 'タイトル順' : 'Title A–Z'}</option>
+            </select>
+          </div>
           {allRooms.length > 0 && <select className={field} aria-label={ja ? '展示室で絞り込む' : 'Filter by room'}
-            value={selectedRoom} onChange={e => setRoom(e.target.value)}>
+            value={selectedRoom} onChange={e => { setRoom(e.target.value); setVisibleCount(PAGE_SIZE); }}>
             <option value="">{ja ? 'すべての展示室' : 'All rooms'}</option>
             {allRooms.map(name => <option key={name} value={name}>{name}</option>)}
           </select>}
-          <input className={field} type="search" aria-label={ja ? '検索' : 'Search'} value={query}
-            placeholder={ja ? '作品名・作者・展示室・URLで検索' : 'Search title, author, room or URL'}
-            onChange={e => setQuery(e.target.value)} />
-          <p role="status" className="pb-3 ga-text-secondary">
-            {!items.length ? (ja ? '検証画面から作品を保存するか、未確認のURLを追加してください。' : 'Save a work from Verify or add an unverified URL.')
-              : !matches?.length ? (ja ? '該当する作品はありません。' : 'No matches.') : `${matches.length} / ${items.length}`}
+          <p role="status" className="pb-1 ga-text-secondary">
+            {!items.length
+              ? (ja ? '作品ページを保存して、自分だけのライブラリを作れます。CHM未対応の作品もURLとして保存できます。' : 'Save artwork pages to build your own library. Works without a CHM proof can be saved as URLs too.')
+              : !matches.length ? (ja ? '該当する作品はありません。' : 'No matches.') : `${matches.length} / ${items.length}`}
           </p>
-          {matches?.map(item => <CollectionEntry key={item.id} item={item} change={change} />)}
+          {matches.slice(0, visibleCount).map(item => <CollectionEntry key={item.id} item={item} change={change} />)}
+          {matches.length > visibleCount && (
+            <button className={button} onClick={() => setVisibleCount(n => n + PAGE_SIZE)}>
+              {ja ? 'さらに表示' : 'Show more'}
+            </button>
+          )}
         </div>
-        <section className="ga-card rounded-2xl p-4 space-y-3">
-          <h2 className="font-semibold text-base">{ja ? 'インポート' : 'Import'}</h2>
+
+        <section id="collect-backup" className="ga-card rounded-2xl p-4 space-y-3" aria-labelledby="collect-backup-title">
+          <h2 id="collect-backup-title" className="font-semibold text-base">{ja ? 'バックアップ・移行' : 'Backup & migrate'}</h2>
+          <h3 className="font-semibold">{ja ? 'インポート' : 'Import'}</h3>
           <label className="block space-y-2">
             <span>{ja ? 'インポートするファイル' : 'Import file'}</span>
             <input className={`${field} block`} type="file" accept=".chmcollect.json,application/json"
@@ -257,12 +571,20 @@ export default function CollectPage() {
               }} />
           </label>
           {preview && <>
-            <p role="status">{ja ? `追加: ${preview.added}件 / 重複: ${preview.duplicates}件` : `New: ${preview.added} / Duplicates: ${preview.duplicates}`}</p>
-            {preview.conflicts > 0 && <p>{ja ? `競合: ${preview.conflicts}件。証明または展示室が異なります。先の内容を維持します。` : `Conflicts: ${preview.conflicts}. Proofs or rooms differ. The first entry is kept.`}</p>}
+            <p role="status">{ja
+              ? `追加: ${preview.added}件 / 重複: ${preview.duplicates}件 / 競合: ${preview.conflicts}件`
+              : `New: ${preview.added} / Duplicates: ${preview.duplicates} / Conflicts: ${preview.conflicts}`}</p>
+            {preview.conflicts > 0 && <p className="ga-text-secondary text-xs">{ja
+              ? '競合は既存データを上書きしません。必要な場合はエクスポートで退避してから個別に編集してください。'
+              : 'Conflicts leave existing data untouched. Export a backup and edit them individually if needed.'}</p>}
+            <p className="ga-text-secondary text-xs">{ja
+              ? '取り込んだ証明は端末内で再検証します。過去の検証表示は信用しません。'
+              : 'Imported proofs are re-verified locally. Previous verification claims are not trusted.'}</p>
             <div className="flex flex-wrap gap-2">
               <button className={primary} disabled={!preview.added} onClick={async () => {
+                const commit = preview.commit;
                 setPreview(null);
-                if (await change(preview.commit, ja ? 'インポートできません。ファイルを選び直してください。' : 'Import failed. Select the file again.')) {
+                if (await change(() => commit(), ja ? 'インポートできません。ファイルを選び直してください。' : 'Import failed. Select the file again.')) {
                   setQuery('');
                   setRoom('');
                   setImported(true);
@@ -272,9 +594,9 @@ export default function CollectPage() {
             </div>
           </>}
           {imported && <p role="status">{ja ? 'インポートしました。' : 'Import complete.'}</p>}
-          <h2 className="border-t ga-border pt-4 font-semibold text-base">{ja ? 'エクスポート' : 'Export'}</h2>
-          <p id="collect-warning" className="ga-status-warning rounded-xl p-3 border">
-            {ja ? 'ファイルは暗号化されません。ファイルを持つ人は誰でも作品URL・Proof・展示室名を読めます。公開せず、安全に保管してください。' : 'This file is not encrypted. Anyone with the file can read artwork URLs, proofs and room names. Keep it private.'}
+          <h3 className="border-t ga-border pt-3 font-semibold">{ja ? 'エクスポート' : 'Export'}</h3>
+          <p id="collect-warning" className="ga-status-warning rounded-xl p-3 border text-xs">
+            {ja ? 'ファイルは暗号化されません。ファイルを持つ人は誰でも作品URL・Proof・メモ・展示室名を読めます。公開せず、安全に保管してください。' : 'This file is not encrypted. Anyone with the file can read artwork URLs, proofs, notes and room names. Keep it private.'}
           </p>
           <label className="flex items-center gap-2 min-h-11">
             <input type="checkbox" className="size-4 shrink-0" aria-describedby="collect-warning" checked={consent} onChange={e => setConsent(e.target.checked)} />

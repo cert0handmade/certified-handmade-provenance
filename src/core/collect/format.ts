@@ -1,67 +1,319 @@
 import { encode } from 'cborg';
+import { pageUrl } from './url';
 
-export const maxItems = 1000;
-export const maxBytes = 4 * 1024 * 1024;
-const bytes = (s: string) => new TextEncoder().encode(s).length;
+export const MAX_ITEMS = 10000;
+export const MAX_FILE_BYTES = 20 * 1024 * 1024;
+export const MAX_BOOKMARK_BYTES = 8 * 1024;
+export const MAX_TITLE_BYTES = 512;
+export const MAX_NOTE_BYTES = 4096;
+export const MAX_CREATOR_BYTES = 256;
+export const MAX_TAGS = 16;
+export const MAX_TAG_BYTES = 64;
+export const MAX_ROOMS = 8;
+export const MAX_ROOM_CHARS = 32;
 
+export const SOURCES = ['manual', 'capture', 'verify', 'import', 'share'] as const;
+export type Source = (typeof SOURCES)[number];
+
+const utf8 = new TextEncoder();
+const bytes = (s: string) => utf8.encode(s).length;
+
+export type Meta = {
+  schemaVersion: 1;
+  title?: string;
+  creatorLabel?: string;
+  tags: string[];
+  note?: string;
+  source: Source;
+  createdAt: string;
+  updatedAt: string;
+  dedupKey: string;
+};
 export type Base = { id: string; addedAt: number; rooms: string[] };
-export type Bookmark = Base & ({ url: string } | { workKey: string; proofDigest: string });
-export type Portable = Base & ({ url: string } | { token: string });
+export type Bookmark = Base & Meta & ({ url: string } | { workKey: string; proofDigest: string });
+export type Portable = Base & Partial<Omit<Meta, 'schemaVersion' | 'source' | 'createdAt' | 'updatedAt' | 'tags' | 'dedupKey'>> & {
+  schemaVersion?: 1;
+  source?: Source;
+  createdAt?: string;
+  updatedAt?: string;
+  tags?: string[];
+  dedupKey?: string;
+} & ({ url: string } | { token: string });
 
 function requireValid(ok: unknown): asserts ok {
   if (!ok) throw new Error('Invalid Collect record');
 }
 
-export function pageUrl(raw: string): string {
-  requireValid(typeof raw === 'string' && raw.length <= 768 && /^https:\/\/[^/]/i.test(raw));
-  requireValid(!/[\s\\?#@\p{Cc}\p{Cf}]|%(?:23|3f|40|25)/iu.test(raw));
-  const url = new URL(raw);
-  requireValid(!url.username && !url.password && url.href.length <= 768);
-  return url.href;
-}
+const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 
-function fields(value: unknown): Base {
-  requireValid(value && typeof value === 'object' && !Array.isArray(value));
-  const { id, addedAt, rooms } = value as Base;
-  requireValid(typeof id === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(id));
-  requireValid(Number.isSafeInteger(addedAt) && addedAt >= 0 && addedAt <= 253402300799);
-  requireValid(Array.isArray(rooms) && rooms.length <= 8 && new Set(rooms).size === rooms.length);
-  for (const name of rooms) {
-    requireValid(typeof name === 'string' && name.trim() === name && name.length > 0 && name.length <= 32);
-    requireValid(!/[\p{Cc}\p{Cf}\p{Cs}]|:\/\/|data:|nsec1/iu.test(name));
+function hasControls(value: string, allowWhitespace = false): boolean {
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (allowWhitespace && (code === 9 || code === 10 || code === 13)) continue;
+    if (code <= 0x1f || (code >= 0x7f && code <= 0x9f)) return true;
   }
-  return { id, addedAt, rooms };
+  return false;
 }
 
+function validIsoDate(value: unknown): value is string {
+  if (typeof value !== 'string' || value.length > 40) return false;
+  const t = Date.parse(value);
+  return Number.isFinite(t) && new Date(t).toISOString() === value;
+}
+
+export function normalizeTitle(value: unknown): string | undefined {
+  if (value === undefined) return undefined;
+  requireValid(typeof value === 'string');
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  requireValid(!hasControls(trimmed) && bytes(trimmed) <= MAX_TITLE_BYTES);
+  return trimmed;
+}
+
+export function normalizeCreator(value: unknown): string | undefined {
+  if (value === undefined) return undefined;
+  requireValid(typeof value === 'string');
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  requireValid(!hasControls(trimmed) && bytes(trimmed) <= MAX_CREATOR_BYTES);
+  return trimmed;
+}
+
+export function normalizeNote(value: unknown): string | undefined {
+  if (value === undefined) return undefined;
+  requireValid(typeof value === 'string');
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  requireValid(!hasControls(trimmed, true) && bytes(trimmed) <= MAX_NOTE_BYTES);
+  return trimmed;
+}
+
+export function normalizeTags(value: unknown): string[] {
+  if (value === undefined) return [];
+  requireValid(Array.isArray(value) && value.length <= MAX_TAGS);
+  const out = value.map((raw) => {
+    requireValid(typeof raw === 'string');
+    const tag = raw.trim().replace(/^#+/, '');
+    requireValid(tag.length > 0 && !hasControls(tag) && bytes(tag) <= MAX_TAG_BYTES);
+    return tag;
+  });
+  requireValid(new Set(out).size === out.length);
+  return out;
+}
+
+export function normalizeRooms(value: unknown): string[] {
+  requireValid(Array.isArray(value) && value.length <= MAX_ROOMS);
+  const rooms = value.map((raw) => {
+    requireValid(typeof raw === 'string');
+    const name = raw.trim();
+    requireValid(name.length > 0 && name.length <= MAX_ROOM_CHARS && !hasControls(name));
+    requireValid(!/:\/\/|data:|nsec1/iu.test(name));
+    return name;
+  });
+  requireValid(new Set(rooms).size === rooms.length);
+  return rooms;
+}
+
+export { pageUrl };
+
+function baseFields(value: unknown): Base {
+  requireValid(value && typeof value === 'object' && !Array.isArray(value));
+  const { id, addedAt, rooms } = value as { id: unknown; addedAt: unknown; rooms: unknown };
+  requireValid(typeof id === 'string' && UUID.test(id));
+  requireValid(Number.isSafeInteger(addedAt) && (addedAt as number) >= 0 && (addedAt as number) <= 253402300799);
+  return { id, addedAt: addedAt as number, rooms: normalizeRooms(rooms ?? []) };
+}
+
+function metaFields(value: Record<string, unknown>, base: Base): Meta {
+  requireValid(value.schemaVersion === undefined || value.schemaVersion === 1);
+  const source = (value.source ?? 'manual') as Source;
+  requireValid((SOURCES as readonly string[]).includes(source));
+  const fallback = new Date(base.addedAt * 1000).toISOString();
+  const createdAt = value.createdAt ?? fallback;
+  const updatedAt = value.updatedAt ?? createdAt;
+  requireValid(validIsoDate(createdAt) && validIsoDate(updatedAt));
+  requireValid(typeof updatedAt === 'string' && typeof createdAt === 'string' && Date.parse(updatedAt) >= Date.parse(createdAt));
+  const title = normalizeTitle(value.title);
+  const creatorLabel = normalizeCreator(value.creatorLabel);
+  const tags = normalizeTags(value.tags);
+  const note = normalizeNote(value.note);
+  if (value.dedupKey !== undefined) requireValid(typeof value.dedupKey === 'string' && bytes(value.dedupKey) <= 4096 && value.dedupKey.length > 0);
+  return {
+    schemaVersion: 1,
+    ...(title !== undefined ? { title } : {}),
+    ...(creatorLabel !== undefined ? { creatorLabel } : {}),
+    tags,
+    ...(note !== undefined ? { note } : {}),
+    source,
+    createdAt: createdAt as string,
+    updatedAt: updatedAt as string,
+    dedupKey: typeof value.dedupKey === 'string' ? value.dedupKey : '',
+  };
+}
+
+/** Validates and canonicalizes a stored bookmark row. */
 export function bookmark(value: Bookmark): Bookmark {
-  const base = fields(value);
+  requireValid(value && typeof value === 'object');
+  const base = baseFields(value);
+  const meta = metaFields(value as unknown as Record<string, unknown>, base);
   let row: Bookmark;
-  if ('url' in value) row = { ...base, url: pageUrl(value.url) };
-  else {
+  if ('url' in value) {
+    const url = pageUrl(value.url);
+    row = { ...base, ...meta, dedupKey: meta.dedupKey || url, url };
+    requireValid(row.dedupKey === url);
+    requireValid(!hasControls(row.dedupKey));
+  } else {
     for (const key of [value.workKey, value.proofDigest]) {
       requireValid(typeof key === 'string' && /^[a-f0-9]{64}$/.test(key));
     }
-    row = { ...base, workKey: value.workKey, proofDigest: value.proofDigest };
+    row = { ...base, ...meta, dedupKey: meta.dedupKey || `chm:${value.workKey}`, workKey: value.workKey, proofDigest: value.proofDigest };
+    requireValid(row.dedupKey === `chm:${row.workKey}`);
   }
-  requireValid(bytes(JSON.stringify(row)) <= 1024 && encode(row).length <= 1024);
+  requireValid(bytes(JSON.stringify(row)) <= MAX_BOOKMARK_BYTES && encode(row).length <= MAX_BOOKMARK_BYTES);
   return row;
 }
 
-// The local interchange format is intentionally compact JSON. Re-encoding catches
-// duplicate keys (including escaped names), unknown fields and noncanonical input.
-export function decodeFile(text: string): Portable[] {
-  requireValid(bytes(text) <= maxBytes);
-  const file = JSON.parse(text);
-  requireValid(file?.version === 1 && Array.isArray(file.items) && file.items.length <= maxItems);
-  const seen = new Set<string>();
-  const items = file.items.map((value: Portable) => {
-    const base = fields(value);
-    requireValid(!seen.has(base.id));
-    seen.add(base.id);
-    if ('url' in value) return { ...base, url: pageUrl(value.url) };
-    requireValid(typeof value.token === 'string' && /^[A-Za-z0-9_-]{1,2731}$/.test(value.token));
-    return { ...base, token: value.token };
+export function makeMeta(input: Partial<Meta> & { source: Source; now?: string }): Meta {
+  const now = input.now ?? new Date().toISOString();
+  const createdAt = input.createdAt ?? now;
+  return {
+    schemaVersion: 1,
+    ...(normalizeTitle(input.title) !== undefined ? { title: normalizeTitle(input.title) } : {}),
+    ...(normalizeCreator(input.creatorLabel) !== undefined ? { creatorLabel: normalizeCreator(input.creatorLabel) } : {}),
+    tags: normalizeTags(input.tags),
+    ...(normalizeNote(input.note) !== undefined ? { note: normalizeNote(input.note) } : {}),
+    source: input.source,
+    createdAt,
+    updatedAt: input.updatedAt ?? now,
+    dedupKey: input.dedupKey ?? '',
+  };
+}
+
+export type DecodedFile = {
+  format: 'chm-collect' | 'legacy';
+  exportedAt?: string;
+  items: Portable[];
+};
+
+function canonicalItemForCompare(
+  base: Base,
+  meta: Partial<Meta> | null,
+  kind: { url: string } | { token: string },
+): Record<string, unknown> {
+  if (!meta) return { id: base.id, addedAt: base.addedAt, rooms: base.rooms, ...kind };
+  const out: Record<string, unknown> = {
+    id: base.id,
+    addedAt: base.addedAt,
+    rooms: base.rooms,
+    schemaVersion: 1,
+    ...(meta.title !== undefined ? { title: meta.title } : {}),
+    ...(meta.creatorLabel !== undefined ? { creatorLabel: meta.creatorLabel } : {}),
+    tags: meta.tags,
+    ...(meta.note !== undefined ? { note: meta.note } : {}),
+    source: meta.source,
+    createdAt: meta.createdAt,
+    updatedAt: meta.updatedAt,
+    dedupKey: meta.dedupKey,
+    ...kind,
+  };
+  return out;
+}
+
+// The local interchange format is strict JSON. Re-encoding catches duplicate
+// keys, unknown fields and non-canonical input; legacy v1 files remain readable.
+export function decodeFile(text: string): DecodedFile {
+  requireValid(bytes(text) <= MAX_FILE_BYTES);
+  const file = JSON.parse(text) as Record<string, unknown>;
+  requireValid(file && typeof file === 'object' && !Array.isArray(file));
+
+  const legacy = file.version === 1 && !('format' in file);
+  if (legacy) {
+    requireValid(Object.keys(file).sort().join(',') === 'items,version' && Array.isArray(file.items));
+  } else {
+    requireValid(file.format === 'chm-collect' && file.schemaVersion === 1 && Array.isArray(file.items));
+    requireValid(Object.keys(file).every((key) => ['format', 'schemaVersion', 'exportedAt', 'items'].includes(key)));
+    requireValid(validIsoDate(file.exportedAt));
+  }
+  const rawItems = file.items as unknown[];
+  requireValid(rawItems.length <= MAX_ITEMS);
+  const seenIds = new Set<string>();
+  const seenDedup = new Set<string>();
+  const items: Portable[] = [];
+  const canonical: Record<string, unknown>[] = [];
+
+  for (const raw of rawItems) {
+    requireValid(raw && typeof raw === 'object' && !Array.isArray(raw));
+    const value = raw as Record<string, unknown>;
+    const base = baseFields(value);
+    requireValid(!seenIds.has(base.id));
+    seenIds.add(base.id);
+
+    const allowed = ['id', 'addedAt', 'rooms', 'url', 'token', 'workKey', 'proofDigest',
+      'schemaVersion', 'title', 'creatorLabel', 'tags', 'note', 'source', 'createdAt', 'updatedAt', 'dedupKey'];
+    for (const key of Object.keys(value)) requireValid(allowed.includes(key) && key !== 'workKey' && key !== 'proofDigest');
+
+    let kind: { url: string } | { token: string };
+    let normalizedUrl: string | undefined;
+    if ('url' in value) {
+      requireValid(!('token' in value));
+      normalizedUrl = pageUrl(value.url as string);
+      kind = { url: normalizedUrl };
+    } else {
+      requireValid(typeof value.token === 'string' && /^[A-Za-z0-9_-]{1,2731}$/.test(value.token));
+      kind = { token: value.token };
+    }
+
+    if (legacy) {
+      requireValid(Object.keys(value).sort().join(',') === (normalizedUrl ? 'addedAt,id,rooms,url' : 'addedAt,id,rooms,token'));
+      const fallback = new Date(base.addedAt * 1000).toISOString();
+      items.push({
+        ...base, ...kind, schemaVersion: 1, source: 'import', tags: [], createdAt: fallback, updatedAt: fallback,
+        ...(normalizedUrl ? { dedupKey: normalizedUrl } : {}),
+      });
+      canonical.push(canonicalItemForCompare(base, null, kind));
+      continue;
+    }
+
+    const meta = metaFields(value, base);
+    const dedupKey = meta.dedupKey || (normalizedUrl ?? '');
+    if (normalizedUrl) requireValid(dedupKey === normalizedUrl);
+    if (dedupKey) requireValid(!seenDedup.has(dedupKey));
+    if (dedupKey) seenDedup.add(dedupKey);
+    const item: Portable = {
+      id: base.id, addedAt: base.addedAt, rooms: base.rooms, ...kind,
+      schemaVersion: 1,
+      ...(meta.title !== undefined ? { title: meta.title } : {}),
+      ...(meta.creatorLabel !== undefined ? { creatorLabel: meta.creatorLabel } : {}),
+      tags: meta.tags,
+      ...(meta.note !== undefined ? { note: meta.note } : {}),
+      source: meta.source,
+      createdAt: meta.createdAt, updatedAt: meta.updatedAt,
+      ...(dedupKey ? { dedupKey } : {}),
+    };
+    items.push(item);
+    canonical.push(canonicalItemForCompare(base, { ...meta, dedupKey }, kind));
+  }
+
+  const expected = legacy
+    ? JSON.stringify({ version: 1, items: canonical })
+    : JSON.stringify({ format: 'chm-collect', schemaVersion: 1, exportedAt: file.exportedAt, items: canonical });
+  requireValid(expected === text);
+  return legacy ? { format: 'legacy', items } : { format: 'chm-collect', exportedAt: file.exportedAt as string, items };
+}
+
+export function encodeFile(items: Portable[], exportedAt = new Date().toISOString()): string {
+  const encoded = items.map((item) => {
+    const base = baseFields(item);
+    const meta = metaFields(item, base);
+    const kind = 'url' in item ? { url: pageUrl(item.url) } : { token: item.token };
+    const dedupKey = meta.dedupKey || ('url' in item ? pageUrl(item.url) : '');
+    const canonical = canonicalItemForCompare(base, { ...meta, dedupKey }, kind);
+    const itemObj: Record<string, unknown> = {};
+    for (const key of Object.keys(canonical)) {
+      const v = canonical[key];
+      if (v !== undefined) itemObj[key] = v;
+    }
+    return itemObj;
   });
-  requireValid(JSON.stringify({ version: 1, items }) === text);
-  return items;
+  return JSON.stringify({ format: 'chm-collect', schemaVersion: 1, exportedAt, items: encoded });
 }
