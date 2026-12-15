@@ -20,7 +20,7 @@
 - IndexedDB は MVP に必要な `bookmarks`・`proofs` の2ストアのみ。`refs`・`collections`・`memberships`・`privateNotes`・`locatorCache`・`syncOps`・`tombstones`・`syncState` は未実装。展示室は bookmark 内の `rooms`（最大8件）で表現する。
 - 暗号化バックアップ・パスフレーズ管理は未実装。平文exportは警告と毎回の同意を必須にした。
 - 外部同期・公開・追跡・作者目録はなし。個人収集は端末内のみ。
-- 機能フラグ：`VITE_CHM_COLLECT=1` で強制有効、`VITE_CHM_COLLECT` 未定義時は `localhost`／`127.0.0.1`／`[::1]` のみ有効。ホスト配布ビルドでは既定オフ。オフでも既存機能は不変、Collectデータは削除しない。
+- 機能フラグ：本番公開にあたり既定で有効へ変更した。`VITE_CHM_COLLECT=0` を指定したビルドでは `/collect` と Collect ボタンが無効になる。オフでも既存機能は不変、Collectデータは削除しない。
 - Collect 専用の再検証で、v3 圧縮 Proof の未使用末尾バイトを拒否するオプションを `inflateRawBounded`／`decodeSignedProofEnvelope` に追加した。既存 Verify の挙動は変更していない（既定オフ）。
 - 独立レビューで指摘された2点を修正済み：別タブ編集後の古いUndo／部屋編集による上書き（トランザクション内で既存行と一致を確認し、不一致は拒否）、取り込み時の展示室・Proof改訂の差分を「競合」として表示し、先の内容を維持（黙って上書きしない）。
 
@@ -67,7 +67,7 @@
 
 - 既存の v1/v2/v3 Proof・旧QR・Hydra・Gallery Deck・Vault・CHM-SYNC-v1 は未変更。`decodeSignedProofEnvelope` の新オプションは既定 false で、旧呼び出しの挙動は不変。
 - 移行：既存ユーザーに手動操作は不要。新規 IndexedDB は初回利用時に自動作成される。既存データは触らない。
-- ロールバック：`VITE_CHM_COLLECT` を外す（またはホストビルドへ戻す）と `/collect` と Collect ボタンは無効になる。Collectデータは端末内に残る。完全撤去する場合は `chm-collect-v1` を IndexedDB から削除する。既存の他ストアには影響しない。
+- ロールバック：`VITE_CHM_COLLECT=0` でビルドするか、Collectコミットをrevertすると `/collect` と Collect ボタンが無効になる。Collectデータは端末内に残る。完全撤去する場合は `chm-collect-v1` を IndexedDB から削除する。既存の他ストアには影響しない。
 - Collect データの持ち出しは平文 `.chmcollect.json` の export/import のみ（警告と同意付き）。
 
 ## 7. 操作手順
