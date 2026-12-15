@@ -5,6 +5,7 @@ export const en = {
     home: 'Home',
     create: 'Create Certificate',
     verify: 'Verify',
+    collect: 'Collect',
     keys: 'Identity / Keys',
     exchange: 'Exchange',
     docs: 'Docs',

@@ -2,6 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   Archive,
+  BookMarked,
   BookOpen,
   Cloud,
   ExternalLink,
@@ -24,6 +25,7 @@ import {
 import { listAuthorKeys } from '../core/storage/keyStore';
 import type { AuthorKeyRecord } from '../core/storage/keyStore';
 import { isLowBandwidthMode, setLowBandwidthPreference } from '../core/network/lowBandwidth';
+import { collectEnabled } from '../core/collect/enabled';
 import { useAccessibleModal } from '../hooks/useAccessibleModal';
 import { LOCALE_OPTIONS, useI18n } from '../i18n/context';
 import type { Locale } from '../i18n/context';
@@ -130,6 +132,7 @@ export function Layout({
     { to: '/keys', label: t.minimal.nav.myKeysItem, icon: KeyRound, testId: 'cockpit-keys-link' },
     { to: '/create', label: t.minimal.nav.createShort, icon: FileSignature, testId: 'cockpit-create-link' },
     { to: '/verify', label: t.minimal.nav.verifyShort, icon: ShieldCheck, testId: 'cockpit-verify-link' },
+    ...(collectEnabled ? [{ to: '/collect', label: t.nav.collect, icon: BookMarked, testId: 'cockpit-collect-link' }] : []),
     { to: '/scanner', label: t.a11y.navScanner, icon: ScanSearch, testId: 'cockpit-scanner-link' },
     { to: '/exchange', label: t.minimal.nav.keyExchangeItem, icon: Share2, testId: 'cockpit-exchange-link' },
     { to: '/storage', label: t.nextGen.navStorage, icon: Cloud, testId: 'cockpit-storage-link' },
@@ -291,6 +294,12 @@ export function Layout({
                 <ShieldCheck className="h-3.5 w-3.5 text-[var(--ga-accent)] shrink-0" aria-hidden="true" />
                 <span>{t.a11y.navVerify}</span>
               </NavLink>
+              {collectEnabled && (
+                <NavLink to="/collect" className={cockpitLinkClass} data-testid="nav-pillar-collect">
+                  <BookMarked className="h-3.5 w-3.5 text-[var(--ga-accent)] shrink-0" aria-hidden="true" />
+                  <span>{t.nav.collect}</span>
+                </NavLink>
+              )}
               <NavLink to="/keys" className={cockpitLinkClass} data-testid="nav-pillar-keys-exchange">
                 <KeyRound className="h-3.5 w-3.5 text-[var(--ga-accent)] shrink-0" aria-hidden="true" />
                 <span>{t.a11y.navKeysExchange}</span>
@@ -316,7 +325,7 @@ export function Layout({
                     Every destination is always rendered and wraps instead of
                     hiding behind a scroll edge: a hidden link with no overflow
                     cue is worse than a second row, and wrapping keeps all
-                    eleven reachable by pointer and keyboard at any width.
+                    destinations reachable by pointer and keyboard at any width.
                   */}
                   {cockpitNavItems.map((item) => {
                     const Icon = item.icon;
@@ -451,6 +460,17 @@ export function Layout({
                     {t.nextGen.navStorage}
                   </Link>
                 </li>
+                {collectEnabled && (
+                  <li>
+                    <Link
+                      to="/collect"
+                      data-testid="footer-collect-link"
+                      className="inline-flex min-h-[38px] items-center py-0.5 transition-colors hover:text-[var(--ga-text)]"
+                    >
+                      {t.nav.collect}
+                    </Link>
+                  </li>
+                )}
                 <li>
                   <Link
                     to="/docs"

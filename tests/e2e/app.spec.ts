@@ -1022,13 +1022,14 @@ test.describe('Certified Handmade E2E suite', () => {
     await enableAdvancedMode(page);
     await expect(page.getByTestId('advanced-cockpit-bar')).toBeVisible();
 
-    // All eleven destinations are rendered and reachable — no scroll-only or
+    // All destinations are rendered and reachable — no scroll-only or
     // expand-only links that a pointer user cannot see.
     for (const id of [
       'cockpit-gallerydeck-link',
       'cockpit-keys-link',
       'cockpit-create-link',
       'cockpit-verify-link',
+      'cockpit-collect-link',
       'cockpit-scanner-link',
       'cockpit-exchange-link',
       'cockpit-storage-link',

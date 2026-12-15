@@ -7,6 +7,7 @@ export const ja: Translations = {
     home: 'ホーム',
     create: '証明書を作成',
     verify: '検証',
+    collect: 'コレクション',
     keys: '鍵管理',
     exchange: '公開鍵交換',
     docs: 'ドキュメント',

@@ -63,6 +63,18 @@ test('save, undo and reopen the original proof without duplicating it', async ({
   await expect(page.locator('article a')).toHaveAttribute('href', `/verify#proof=${token}`);
 });
 
+test('Collect is reachable from simple, advanced, and footer navigation', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'networkidle' });
+  await page.getByTestId('nav-pillar-collect').click();
+  await expect(page).toHaveURL(/\/collect$/);
+  await expect(page.getByRole('heading', { name: 'CHM Collect' })).toBeVisible();
+  await expect(page.getByTestId('footer-collect-link')).toBeVisible();
+  await page.getByTestId('header-mode-toggle-advanced').click();
+  await expect(page.getByTestId('cockpit-collect-link')).toBeVisible();
+  await page.getByTestId('cockpit-collect-link').click();
+  await expect(page).toHaveURL(/\/collect$/);
+});
+
 test('stale Undo cannot delete a work edited in a second tab', async ({ page, context }) => {
   await page.goto(`/verify#proof=${token}`);
   await page.getByTestId('collect-save').click();
