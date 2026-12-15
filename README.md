@@ -1,5 +1,11 @@
 # Certified Handmade
 
+**Collect gallery (development branch)** — Open `/collect` → Add work, paste a public HTTPS post and optionally an image URL, then review and save. No proof or account required. Images stay off until you allow a host; a saved link is not a saved copy. For migration, use **Backup & migrate → Export encrypted** and keep the passphrase separately. This is independent of the local GalleryDeck vault and its Drive settings.
+
+**マイコレクション** — 「作品を追加」で投稿と画像のURLを確認して保存。画像は配信元ごとに許可できます。端末移行には「バックアップ・移行」の暗号化ファイルを使ってください。画像本体は含みません。
+
+[Setup, migration and verification / 操作・移行・検証](docs/collect/gallery.md) · [Optional Chrome Collector](connectors/chrome/README.md) · [Encrypted format and recovery](docs/collect/chmsave.md)
+
 [![CI](https://github.com/cert0handmade/certified-handmade-provenance/actions/workflows/ci.yml/badge.svg)](https://github.com/cert0handmade/certified-handmade-provenance/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 

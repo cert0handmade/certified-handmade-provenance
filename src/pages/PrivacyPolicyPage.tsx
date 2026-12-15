@@ -59,6 +59,9 @@ export function PrivacyPolicyPage({
             : 'Change log (2026-12-12): Added unified "Never Sent vs. Optional Outbound Data" inventory and clarified local QR generation.'}
         </p>
         <h1 className="text-2xl sm:text-3xl font-semibold ga-text break-words">{t.privacyPolicy.title}</h1>
+        <p className="text-sm leading-relaxed max-w-3xl">{isJa
+          ? 'コレクションのURL、メモ、証明、受信記録はブラウザー内に平文で保存されます。任意のChrome拡張は送信待ちの情報を端末に保存し、このサイトのコレクション画面へ渡します。画像は初期状態で読み込みません。許可後は画像配信元に直接アクセスし、IP、画像URL、ブラウザー設定に応じてCookie等が伝わります。参照元は送りません。許可は画面を離れると解除されます。暗号化されるのは .chmsave ファイルのみです。'
+          : 'Collection URLs, notes, proofs and receipts are stored unencrypted in this browser. The optional Chrome extension queues metadata locally for handoff to the collection page. Images are off by default. Allowing a site contacts the image host directly, exposing your IP, the image URL and possibly cookies depending on browser settings, without a referrer. Permission ends when you leave the gallery. Only .chmsave backups are encrypted.'}</p>
         <p className="text-sm sm:text-base ga-text-secondary leading-relaxed max-w-3xl break-words">
           {t.privacyPolicy.subtitle}
         </p>

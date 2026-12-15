@@ -10,6 +10,12 @@
 
 ---
 
+### `/collect` local gallery and optional Collector
+
+- IndexedDB holds unencrypted URLs, notes, labels, rooms, proof bytes and local capture receipts. The optional Chrome extension queues pending URLs and delivery information locally until acknowledgement. The canonical gallery receives pending captures in the browser; no collection upload, analytics, GalleryDeck vault sync or Drive integration is performed. Same-origin scripts are part of the trust boundary. Uninstalling the extension loses its pending queue; clearing site data loses the gallery.
+- No external image requests by default. Granting a host permission applies to **all** its gallery images, including newly added ones, until revoked or the page unmounts. Direct HTTPS requests omit the referrer, not your IP, URL or necessarily cookies. Hosts may redirect and DNS may change. Browser caching can outlive permission. Revocation stops further display; it cannot retract prior requests. No proxy, app-managed remote image cache or hotlink bypass. The shared SPA CSP allows HTTPS images across routes; the consent gate is application code, not a network sandbox.
+- Exported JSON is plaintext. `.chmsave` encrypts only the exported file, not the live database or any prior plaintext exports. Neither export contains remote pixels, extension delivery information or signing keys. See [recovery](collect/chmsave.md).
+
 ## 2. Sync & Vault Metadata Minimization
 
 | Data Location | What Is Stored / Sent | What Is Explicitly Excluded |
