@@ -17,6 +17,11 @@ export default defineConfig({
     trace: 'on-first-retry',
   },
   projects: [
+    ...(process.env.CHM_TEST_FIREFOX === '1' ? [{
+      name: 'gallery-firefox',
+      testMatch: '**/collectGallery.spec.ts',
+      use: { ...devices['Desktop Firefox'] },
+    }] : []),
     {
       name: 'desktop-chromium',
       use: { ...devices['Desktop Chrome'] },
