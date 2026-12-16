@@ -3,14 +3,16 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import * as store from '../../src/core/collect/store';
+import { verifyCollectImage } from '../../src/core/collect/verifyImage';
 import CollectPage from '../../src/pages/CollectPage';
 
 let locale = 'en';
 vi.mock('../../src/i18n/context', () => ({ useI18n: () => ({ locale }) }));
 vi.mock('../../src/core/collect/store', () => ({
   listItems: vi.fn(), addUrl: vi.fn(), setRooms: vi.fn(), removeItem: vi.fn(), updateItem: vi.fn(),
-  exportCollection: vi.fn(), previewImport: vi.fn(),
+  exportCollection: vi.fn(), previewImport: vi.fn(), setVerification: vi.fn(),
 }));
+vi.mock('../../src/core/collect/verifyImage', () => ({ verifyCollectImage: vi.fn() }));
 
 const now = '2026-12-15T00:00:00.000Z';
 const proof = { title: 'Sunrise', author: 'Aya', workKey: 'wk', proofDigest: 'pd', token: 'Ab_-cd' };
@@ -60,6 +62,10 @@ beforeEach(() => {
       ...(patch.imageUrl === null ? { imageUrl: undefined } : patch.imageUrl !== undefined ? { imageUrl: patch.imageUrl } : {}),
     } : item);
   });
+  vi.mocked(store.setVerification).mockImplementation(async (id, verification) => {
+    items = items.map(item => item.id === id ? { ...item, verification } : item);
+  });
+  vi.mocked(verifyCollectImage).mockResolvedValue({ status: 'unavailable' });
   window.history.replaceState(null, '', '/collect');
   if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.showModal) {
     Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
@@ -496,4 +502,20 @@ it('does not offer preview fetching for private AI chat URLs', async () => {
   expect(within(card).getByTestId('private-chat-note')).toBeTruthy();
   expect(within(card).queryByRole('button', { name: 'Fetch image preview' })).toBeNull();
   expect(fetchMock).not.toHaveBeenCalled();
+});
+
+it('automatically verifies an embedded CHM QR/Hydra image and marks it verified', async () => {
+  items = [urlItem('qr-1', 'https://example.org/art', { imageUrl: 'https://media.example.org/art.png' })];
+  vi.mocked(verifyCollectImage).mockResolvedValue({
+    status: 'verified', checkedAt: now, verifierVersion: '1.21.1', scope: 'embedded-qr-or-hydra',
+    method: 'qr', integrityStatus: 'matched', signatureStatus: 'valid',
+  });
+  show();
+  const card = await screen.findByRole('article');
+  fireEvent.click(within(card).getByText(/Allow media.example.org/));
+  fireEvent.load(await within(card).findByRole('img'));
+  await waitFor(() => expect(store.setVerification).toHaveBeenCalledWith(
+    'qr-1', expect.objectContaining({ status: 'verified', scope: 'embedded-qr-or-hydra' }),
+  ));
+  expect(await within(card).findByText('Verified (QR/Hydra)')).toBeTruthy();
 });

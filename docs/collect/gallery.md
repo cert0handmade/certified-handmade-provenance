@@ -13,7 +13,7 @@
 | 領域 | 状態 | 内容・備考 |
 |---|---|---|
 | 既存の検索・展示室・署名再検証・平文 JSON 復元 | 既存維持 | 既存の `chm-collect-v1` データ、署名検証、鍵管理、GalleryDeck Vault を非破壊で維持 |
-| `/collect` 画像ギャラリー UI | 実装済み | レスポンシブカード組版、ホスト別画像許可（初期は全遮断）と一括許可、全停止、`no-referrer` + lazy/async 読み込み、失敗時フォールバック・再試行、ネイティブ `<dialog>` ライトボックス、GIF・動画の再生表示、タグ／展示室フィルター、作者順並び替え、詳細編集、手動 URL 確認、複数選択削除＋Undo、カードの控えめなフェードイン（日英対応） |
+| `/collect` 画像ギャラリー UI | 実装済み | レスポンシブカード組版、ホスト別画像許可（初期は全遮断）と一括許可、全停止、`no-referrer` + lazy/async 読み込み、失敗時フォールバック・再試行、ネイティブ `<dialog>` ライトボックス、GIF・動画の再生表示、埋め込み CHM QR/Hydra Shield の自動検証、タグ／展示室フィルター、作者順並び替え、詳細編集、手動 URL 確認、複数選択削除＋Undo、カードの控えめなフェードイン（日英対応） |
 | 保存層 (`chm-collect-v1` DB v3) | 実装済み | `imageUrl` 任意追加（URL 行限定、機密 URL 拒否）、`pageUrl + imageUrl` 重複判定、UUIDv4 キャプチャ受領レシート、`importCaptures` / `removeItems` / `restoreItems` の原子的トランザクション |
 | Chrome Collector 拡張 (`connectors/chrome/`) | 実装済み（ローカル検証） | MV3 最小権限、`activeTab` によるページ単位注入、サイト別オプトイン登録/解除、アバター除外、`picture`/`currentSrc` 優先、動画ソース収集、ローカルキュー保持、設定した `/collect` での保存完了 ACK によるキュー消去、公式／セルフホストのギャラリー切替、URL ポリシー自動同期とドリフト検知テスト |
 | 暗号化バックアップ (`.chmsave`) | 実装済み | Web Crypto (PBKDF2-SHA256 + AES-256-GCM) + gzip 圧縮、固定テストベクター（Python 独立生成 2 件）検証、復元前プレビュー＋非破壊マージ（既存項目を上書きしない）。展開後上限 20 MiB、暗号文上限 64 MiB、ヘッダ上限 4 KiB |
@@ -34,6 +34,7 @@
    - 画像プレビュー取得はサイト側の CORS 許可や仕様変更の影響を受けます。ArtStation / DeviantArt / Behance など直接取得できないサイトは、Chrome Collector の「このページのプレビューを保存」でページの画像メタデータ収集を試せます（サイト側の CORS、メタデータの有無、署名付き URL の拒否により取得できない場合があります）。
    - SNS は、X / Twitter の投稿ページメタデータ、Misskey / Mastodon / Bluesky の公開 API に対応しています。YouTube の動画 URL は公式サムネイル URL を生成します。Instagram / Facebook / Threads / TikTok / Tumblr / Pinterest / Reddit などは、Chrome Collector の「このページのプレビューを保存」でページのメタデータ（`og:image` / `twitter:image` / `image_src` や動画の poster）を収集できる場合があります。ログイン必須・年齢確認・CORS 制限・署名付き URL のサイトは利用できないことがあります。
    - ChatGPT / Claude / Gemini / Grok / DeepSeek / Copilot / Poe / Perplexity などの**非公開 AI チャット URL** は、プライバシー保護のため画像プレビュー取得の対象外にしています。該当カードには取得ボタンを表示せず、リクエストも送りません。公開共有 URL（`/share/...` など）は対象外にしません。非公開チャットの画像を登録したい場合は、ユーザー自身が保存した画像 URL を手動で入力してください。
+   - 画像の配信元を許可すると、その画像に埋め込まれた **CHM の QR コードまたは Hydra Shield** を自動検証します。既存の CHM 検証器で署名が有効かつ作品画像のハッシュが一致した場合だけ **「検証済み（QR/Hydra）」** と表示します。任意の QR コードや CHM 以外のデータは Verified になりません。画像を CORS で読み取れないサイトでは未確認のままです。知覚ハッシュによる公開ミラー探索（`allowPerceptualDiscovery`）は自動検証では無効です。
 2. **外部画像の表示許可**
    - 初期状態では外部画像への通信を行いません。カード上の許可ボタンで配信元ホスト単位に許可すると、その画面を開いている間のみ該当ホストの画像を表示します。「すべての画像を停止」またはホストタグの `×` で即座に表示を止められます。
    - ギャラリー上部の **「すべてのサムネイルを許可 / Allow all thumbnails」** トグルをオンにすると、その時点で表示対象の全画像配信元を一括許可し、オンにしている間は新しく追加・取得されたサムネイルの配信元も自動で許可します。この設定は画面を離れるとリセットされます。個別ホストの `×` や「すべての画像を停止」を押すとトグルは解除されます。
@@ -53,6 +54,7 @@
 - **通信特性**: 画像リクエストは `referrerPolicy="no-referrer"` を付与しますが、IP アドレス・リクエスト URL・ブラウザの既存 Cookie やリダイレクト先、DNS 変化、ブラウザキャッシュまでは完全には遮断できません。許可解除は以降の表示を止めるものであり、過去の通信は取り消せません。
 - **保存データの平文性**: IndexedDB (`chm-collect-v1`) および Chrome 拡張のローカルキューは平文で保存されます。`.chmsave` が暗号化するのは書き出したバックアップファイルのみです。
 - **画像プレビューの取得通信**: 「画像プレビューを取得」はユーザーが明示的に押したときだけ、作品ページまたは公開 API に接続します。認証情報（Cookie / Credentials）は送らず、リファラーも送りません。取得するのは画像 URL と最小限の公開メタデータで、画像本体は保存しません。ページ側の CORS 制約により取得できないサイトがあります。
+- **埋め込み CHM データの自動検証**: 画像ホストを許可した後、画像バイトを取得して既存の CHM 検証器（QR / Hydra Shield）を実行します。検証結果はローカルのブックマーク行に保存しますが、エクスポート／バックアップには含めません（復元後に再検証）。オンライン証明 URL の場合は既存の Nostr / IPFS 経路で証明データを取得することがあります。知覚ハッシュ探索は無効で、画像のアップロードや外部サービスへの送信は行いません。CORS 制限で画像を読み取れない場合は未確認のままです。
 - **非公開 AI チャット**: ChatGPT / Claude / Gemini / Grok / DeepSeek / Copilot / Poe / Perplexity などの非公開チャット URL は、既定でプレビュー取得から除外します。ログインやアクセス制限を回避する処理は実装せず、画像が取れないことを前提にしています。公開共有 URL は通常のページメタデータ取得の対象です。
 - **Chrome Collector のページプレビュー**: 拡張機能の「このページのプレビューを保存」は、開いているページの動画ソース（`video` / `source` の HTTPS URL）、`og:image` / `twitter:image` / `image_src` メタデータ、動画の `poster` を読み、安全な公開メディア URL として検証できた場合にローカルキューへ登録します。検証できない場合は作品ページのみを登録します。ページ全体の HTML やフォーム、Cookie は取得・保存しません。権限は `activeTab` による明示操作時のみで、サイト別の常時権限は自動表示を選んだ場合だけ付与されます。
 - **セルフホストのギャラリー設定**: 拡張機能のポップアップで指定した HTTPS オリジン（またはローカル開発用の `localhost`）だけが、キュー取得と ACK を実行できます。設定変更には初回のホスト許可が必要で、動的コンテンツスクリプトはセルフホストの `/collect` にだけ登録されます。公式ギャラリーと同期的に扱うことはできず、別オリジンの保存データは自動共有されません。セルフホスト Web アプリ側も自身のオリジンでブリッジを実行します。
@@ -74,10 +76,10 @@
 ## 5. 検証結果（開発ブランチ・ローカル環境）
 
 - **変更前ベースライン**: 91 テストファイル / 560 テスト通過（`52e525c`）
-- **単体・統合テスト (`npm test -- --maxWorkers=2 --testTimeout=20000`)**: 99 テストファイル / 612 テスト通過
+- **単体・統合テスト (`npm test -- --maxWorkers=2 --testTimeout=20000`)**: 101 テストファイル / 619 テスト通過
 - **型チェック・静的解析 (`npm run typecheck && npm run lint`)**: エラーなし
 - **ブラウザ E2E (`npm run test:e2e -- collect.spec collectGallery.spec --workers=2`)**: 32 テスト通過（Desktop Chromium / Mobile Chromium Pixel 7。GIF のクリック後読み込みを含む）
-- **Firefox ギャラリーE2E (`CHM_TEST_FIREFOX=1 npm run test:e2e -- collectGallery.spec --workers=2`)**: 12 テスト通過（Desktop Chromium / Mobile Chromium / Desktop Firefox）
+- **Firefox ギャラリーE2E (`CHM_TEST_FIREFOX=1 npm run test:e2e -- collectGallery.spec --workers=2`)**: 15 テスト通過（Desktop Chromium / Mobile Chromium / Desktop Firefox）
 - **アクセシビリティ監査 (`npm run test:e2e -- a11y.spec --workers=2`)**: 20 テスト通過
 - **Chrome 拡張実ブラウザスモーク (`node tests/collector-chrome.mjs`)**: Unpacked 拡張を Chromium に読み込み、ページプレビューのメタデータ収集、動画 `video` / `source` URL の収集、ポップアップからの `activeTab` 注入、アバター除外、`picture`/`currentSrc` 取得、キーボード操作・Undo、公式 `/collect` への保存と ACK によるキュー消去、想定外リクエストなしを確認
 - **再起動・ACK 欠損リプレイ検証**: 永続プロファイルで 6 件の合成キューを投入し、再起動 1 回目で `ACK_CAPTURES` を意図的に欠損させた際にギャラリー 6 件・キュー 6 件残留、再起動 2 回目のリプレイで ACK 受理・キュー 0 件・重複なし（6 件維持）を確認

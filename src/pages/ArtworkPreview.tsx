@@ -9,9 +9,10 @@ interface Props {
   page: string;
   allowed: boolean;
   allow: () => void;
+  onLoad?: () => void;
 }
 
-export default function ArtworkPreview({ ja, src, title, page, allowed, allow }: Props) {
+export default function ArtworkPreview({ ja, src, title, page, allowed, allow, onLoad }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [failed, setFailed] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -50,7 +51,7 @@ export default function ArtworkPreview({ ja, src, title, page, allowed, allow }:
           <span className="ga-text-secondary text-xs">{isVideo ? (ja ? '動画を再生' : 'Play video') : (ja ? 'GIFを再生' : 'Play GIF')}</span>
         </span>
       ) : (
-        <img className="block w-full min-h-36 max-h-[65vh] object-contain" alt={title} loading="lazy" decoding="async" referrerPolicy="no-referrer" src={src} onError={() => setFailed(true)} />
+        <img className="block w-full min-h-36 max-h-[65vh] object-contain" alt={title} loading="lazy" decoding="async" referrerPolicy="no-referrer" src={src} onLoad={onLoad} onError={() => setFailed(true)} />
       )}
       {!isPlayable && <span className="absolute bottom-2 end-2 rounded-lg bg-black/70 text-white p-1 pointer-events-none" aria-hidden="true">
         <Maximize2 className="size-5" />

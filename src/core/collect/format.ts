@@ -30,7 +30,16 @@ export type Meta = {
   dedupKey: string;
 };
 export type Base = { id: string; addedAt: number; rooms: string[] };
-type Link = { url: string; imageUrl?: string };
+export type StoredVerification = {
+  status: 'proof_available' | 'verified' | 'failed' | 'unavailable';
+  checkedAt?: string;
+  verifierVersion?: string;
+  scope?: string;
+  method?: string;
+  integrityStatus?: string;
+  signatureStatus?: string;
+};
+type Link = { url: string; imageUrl?: string; verification?: StoredVerification };
 export type Bookmark = Base & Meta & (Link | { workKey: string; proofDigest: string });
 export type Portable = Base & Partial<Omit<Meta, 'schemaVersion' | 'source' | 'createdAt' | 'updatedAt' | 'tags' | 'dedupKey'>> & {
   schemaVersion?: 1;
@@ -115,6 +124,28 @@ export function normalizeRooms(value: unknown): string[] {
   return rooms;
 }
 
+function normalizeVerification(value: unknown): StoredVerification | undefined {
+  if (value === undefined) return undefined;
+  requireValid(value && typeof value === 'object' && !Array.isArray(value));
+  const raw = value as Record<string, unknown>;
+  const allowed = ['status', 'checkedAt', 'verifierVersion', 'scope', 'method', 'integrityStatus', 'signatureStatus'];
+  requireValid(Object.keys(raw).every(key => allowed.includes(key)));
+  requireValid(['proof_available', 'verified', 'failed', 'unavailable'].includes(raw.status as string));
+  const out: StoredVerification = { status: raw.status as StoredVerification['status'] };
+  if (raw.checkedAt !== undefined) {
+    requireValid(validIsoDate(raw.checkedAt));
+    out.checkedAt = raw.checkedAt;
+  }
+  for (const key of ['verifierVersion', 'scope', 'method', 'integrityStatus', 'signatureStatus'] as const) {
+    const item = raw[key];
+    if (item !== undefined) {
+      requireValid(typeof item === 'string' && !hasControls(item) && bytes(item) <= 256);
+      out[key] = item;
+    }
+  }
+  return out;
+}
+
 export { pageUrl };
 
 export function linkFields(raw: string, image?: string): Link & { dedupKey: string } {
@@ -169,10 +200,14 @@ export function bookmark(value: Bookmark): Bookmark {
   let row: Bookmark;
   if ('url' in value) {
     requireValid(!('workKey' in value || 'proofDigest' in value || 'token' in value));
-    row = { ...base, ...meta, ...linkFields(value.url, value.imageUrl) };
+    const verification = normalizeVerification((value as unknown as Record<string, unknown>).verification);
+    row = {
+      ...base, ...meta, ...linkFields(value.url, value.imageUrl),
+      ...(verification && verification.status !== 'unavailable' ? { verification } : {}),
+    };
     requireValid(!meta.dedupKey || meta.dedupKey === row.dedupKey);
   } else {
-    requireValid(!('imageUrl' in value));
+    requireValid(!('imageUrl' in value) && !('verification' in value));
     for (const key of [value.workKey, value.proofDigest]) {
       requireValid(typeof key === 'string' && /^[a-f0-9]{64}$/.test(key));
     }

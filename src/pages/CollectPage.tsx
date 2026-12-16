@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BookMarked, CheckCircle2, CircleHelp, Plus } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BookMarked, CheckCircle2, CircleHelp, CircleX, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
-  addUrl, exportCollection, listItems, previewImport, removeItem, removeItems, restoreItems, setRooms, updateItem,
+  addUrl, exportCollection, listItems, previewImport, removeItem, removeItems, restoreItems, setRooms, setVerification, updateItem,
   type Item, type ItemPatch,
 } from '../core/collect/store';
 import { fetchNotePreview, parseNoteUrl, type NotePreview } from '../core/collect/preview';
 import { fetchEmbedImage } from '../core/collect/embed';
+import { mediaKind } from '../core/collect/media';
+import { verifyCollectImage } from '../core/collect/verifyImage';
 import { clearCaptureFragment, parseCaptureHash } from '../core/collect/capture';
 import { capturePageUrl, imageUrl, isPrivateChatUrl, pixivEmbedImage } from '../core/collect/url';
 import ArtworkPreview from './ArtworkPreview';
@@ -101,12 +103,17 @@ function CollectionEntry({ item, change, allowed, allow, remove, selected, toggl
   const [previewError, setPreviewError] = useState(false);
   const [imageBusy, setImageBusy] = useState(false);
   const [imageError, setImageError] = useState(false);
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+  const verifyAttempted = useRef<string | null>(null);
+  const changeRef = useRef(change);
   const [reveal, setReveal] = useState(false);
   const { proof, rooms, verification } = item;
   const noteTarget = item.url ? parseNoteUrl(item.url) : null;
   const names = [...new Set(draft.split('\n').map(name => name.trim()).filter(Boolean))];
   const valid = names.length <= 8 && names.every(name => name.length <= 32);
   const verified = verification.status === 'verified';
+  const verificationFailed = verification.status === 'failed';
+  const embeddedVerified = verified && verification.scope === 'embedded-qr-or-hydra';
   const imageSrc = previewImageFor(item);
   const privateChat = Boolean(item.url && isPrivateChatUrl(item.url));
   const pageSavedAsImage = Boolean(item.url && item.imageUrl === item.url && !imageSrc && !privateChat);
@@ -137,6 +144,25 @@ function CollectionEntry({ item, change, allowed, allow, remove, selected, toggl
     }
   };
 
+  useEffect(() => {
+    changeRef.current = change;
+  }, [change]);
+
+  useEffect(() => {
+    if (!allowed || !imageSrc || loadedSrc !== imageSrc || imageSrc !== item.imageUrl || mediaKind(imageSrc) !== 'image' ||
+        verification.status !== 'unavailable' || verifyAttempted.current === imageSrc) return;
+    verifyAttempted.current = imageSrc;
+    let active = true;
+    void verifyCollectImage(imageSrc).then(async result => {
+      if (!active || (result.status !== 'verified' && result.status !== 'failed')) return;
+      await changeRef.current(
+        () => setVerification(item.id, result),
+        ja ? '検証結果を保存できませんでした。再読み込みしてください。' : 'Could not save the verification result. Reload and try again.',
+      );
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [allowed, imageSrc, loadedSrc, item.id, item.imageUrl, verification.status, ja]);
+
   return (
     <article className="ga-card rounded-2xl p-3 mb-4 break-inside-avoid space-y-3 [overflow-wrap:anywhere] animate-card-fade-in" data-testid="collect-item">
       {selected !== undefined && <label className="flex items-center min-h-11 gap-2 cursor-pointer">
@@ -144,7 +170,7 @@ function CollectionEntry({ item, change, allowed, allow, remove, selected, toggl
         {ja ? '選択' : 'Select'}
       </label>}
       {imageSrc && item.url && <ArtworkPreview key={imageSrc} ja={ja} src={imageSrc} page={item.url}
-        title={displayTitle(item)} allowed={allowed} allow={allow} />}
+        title={displayTitle(item)} allowed={allowed} allow={allow} onLoad={() => setLoadedSrc(imageSrc)} />}
       {pageSavedAsImage && (
         <p className="rounded-xl border ga-border p-3 text-xs ga-text-secondary">
           {ja
@@ -187,8 +213,12 @@ function CollectionEntry({ item, change, allowed, allow, remove, selected, toggl
         <div className="flex flex-wrap items-center gap-2">
           <span className={chip} data-testid="collect-status">
             {verified
-              ? <><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />{ja ? '検証済み（署名）' : 'Verified (signature)'}</>
-              : <><CircleHelp className="h-3.5 w-3.5" aria-hidden="true" />{ja ? '未確認' : 'Unverified'}</>}
+              ? <><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />{embeddedVerified
+                ? (ja ? '検証済み（QR/Hydra）' : 'Verified (QR/Hydra)')
+                : (ja ? '検証済み（署名）' : 'Verified (signature)')}</>
+              : verificationFailed
+                ? <><CircleX className="h-3.5 w-3.5" aria-hidden="true" />{ja ? '検証失敗' : 'Verification failed'}</>
+                : <><CircleHelp className="h-3.5 w-3.5" aria-hidden="true" />{ja ? '未確認' : 'Unverified'}</>}
           </span>
           {item.url && (
             <a className="ga-text-accent underline py-2" href={item.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">
@@ -227,14 +257,24 @@ function CollectionEntry({ item, change, allowed, allow, remove, selected, toggl
           <p>
             <span className="ga-text-secondary">{ja ? '検証状態: ' : 'Verification: '}</span>
             {verified
-              ? (ja ? '署名を端末内で検証済み' : 'Signature verified locally')
-              : (ja ? '未確認（証明は未検証）' : 'Unverified (no proof checked)')}
+              ? (embeddedVerified
+                ? (ja ? '埋め込みQR/Hydra Shieldを端末内で検証済み' : 'Embedded QR/Hydra Shield verified locally')
+                : (ja ? '署名を端末内で検証済み' : 'Signature verified locally'))
+              : verificationFailed
+                ? (ja ? '検証に失敗（CHMデータが一致しません）' : 'Verification failed (CHM data did not match)')
+                : (ja ? '未確認（証明は未検証）' : 'Unverified (no proof checked)')}
           </p>
+          {embeddedVerified && verification.method && (
+            <p><span className="ga-text-secondary">{ja ? '検証方法: ' : 'Method: '}</span>
+              {verification.method.includes('hydra') ? 'Hydra Shield' : (ja ? '埋め込みQR' : 'Embedded QR')}</p>
+          )}
           {verification.checkedAt && (
             <p><span className="ga-text-secondary">{ja ? '最終検証: ' : 'Last verified: '}</span><time dateTime={verification.checkedAt}>{verification.checkedAt}</time></p>
           )}
           {verification.scope && (
-            <p><span className="ga-text-secondary">{ja ? '検証範囲: ' : 'Scope: '}</span>{ja ? '署名のみ。作品画像・本人性・制作方法は未確認。' : 'Signature only. Artwork pixels, identity and creation method are not checked.'}</p>
+            <p><span className="ga-text-secondary">{ja ? '検証範囲: ' : 'Scope: '}</span>{embeddedVerified
+              ? (ja ? '埋め込みCHMデータの署名と作品画像の一致を確認。本人性・制作方法は未確認。' : 'Embedded CHM signature and artwork match checked. Identity and creation method are not checked.')
+              : (ja ? '署名のみ。作品画像・本人性・制作方法は未確認。' : 'Signature only. Artwork pixels, identity and creation method are not checked.')}</p>
           )}
           <div className="flex flex-wrap gap-2 pt-1">
             <button className={button} onClick={() => { setDraft(rooms.join('\n')); setMode('rooms'); }}>

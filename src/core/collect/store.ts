@@ -1,17 +1,12 @@
 import { base64UrlDecode, base64UrlEncode } from '../crypto/sha256';
 import {
   bookmark, decodeFile, encodeFile, linkFields, makeMeta, MAX_FILE_BYTES, MAX_ITEMS, normalizeRooms, UUID,
-  type Base, type Bookmark, type Meta, type Portable, type Source,
+  type Base, type Bookmark, type Meta, type Portable, type Source, type StoredVerification,
 } from './format';
 import { checkProof, type CheckedProof } from './proof';
 import { capturePageUrl } from './url';
 
-export type VerificationRecord = {
-  status: 'proof_available' | 'verified' | 'failed' | 'unavailable';
-  checkedAt?: string;
-  verifierVersion?: string;
-  scope?: string;
-};
+export type VerificationRecord = StoredVerification;
 
 export type Item = Base & Meta & {
   proof?: CheckedProof;
@@ -141,7 +136,7 @@ function itemFromRow(row: Bookmark, proof?: CheckedProof): Item {
     source, createdAt, updatedAt, dedupKey,
   };
   if ('url' in row) {
-    return { ...row, verification: { status: 'unavailable' } };
+    return { ...row, verification: row.verification ?? { status: 'unavailable' } };
   }
   return {
     id, addedAt, rooms, ...meta, proof,
@@ -258,7 +253,7 @@ export async function saveProof(token: string, options: NewItemOptions = {}) {
 }
 
 function expectedRow(item: Item): Bookmark {
-  const { id, addedAt, rooms, schemaVersion, title, creatorLabel, tags, note, source, createdAt, updatedAt, dedupKey, url, proof } = item;
+  const { id, addedAt, rooms, schemaVersion, title, creatorLabel, tags, note, source, createdAt, updatedAt, dedupKey, url, proof, verification } = item;
   if (proof && (url !== undefined || item.imageUrl !== undefined)) throw new Error('Invalid proof bookmark');
   const base = {
     id, addedAt, rooms, schemaVersion,
@@ -269,7 +264,10 @@ function expectedRow(item: Item): Bookmark {
   };
   return bookmark(proof
     ? { ...base, workKey: proof.workKey, proofDigest: proof.proofDigest } as Bookmark
-    : { ...base, url: url!, imageUrl: item.imageUrl });
+    : {
+        ...base, url: url!, imageUrl: item.imageUrl,
+        ...(verification && verification.status !== 'unavailable' ? { verification } : {}),
+      });
 }
 
 function unchanged(row: Bookmark | undefined, item: Item): Bookmark {
@@ -328,6 +326,7 @@ export type ItemPatch = {
   tags?: string[];
   note?: string | null;
   rooms?: string[];
+  verification?: StoredVerification;
 };
 
 export function updateItem(item: Item, patch: ItemPatch) {
@@ -343,13 +342,27 @@ export function updateItem(item: Item, patch: ItemPatch) {
     if (patch.creatorLabel !== undefined) { if (patch.creatorLabel === null || !patch.creatorLabel.trim()) delete next.creatorLabel; else next.creatorLabel = patch.creatorLabel; }
     if (patch.note !== undefined) { if (patch.note === null || !patch.note.trim()) delete next.note; else next.note = patch.note; }
     if (patch.tags !== undefined) next.tags = patch.tags;
+    if (patch.verification !== undefined) {
+      if (!('url' in row)) throw new Error('Verification cannot be attached to proofs');
+      next.verification = patch.verification;
+    }
     if (patch.imageUrl !== undefined) {
       if (!('url' in row)) throw new Error('Images cannot be attached to proofs');
       const link = linkFields(row.url, patch.imageUrl ?? undefined);
       if (rows.some(other => other.id !== row.id && other.dedupKey === link.dedupKey)) throw new Error('Duplicate bookmark');
       delete next.imageUrl;
+      delete next.verification;
       Object.assign(next, link);
     }
+    bookmarks.put(bookmark(next as unknown as Bookmark));
+  });
+}
+
+export function setVerification(itemId: string, verification: StoredVerification) {
+  return access('readwrite', (rows, { bookmarks }) => {
+    const row = rows.find(r => r.id === itemId);
+    if (!row || !('url' in row)) return;
+    const next = { ...row, verification, updatedAt: new Date().toISOString() };
     bookmarks.put(bookmark(next as unknown as Bookmark));
   });
 }
