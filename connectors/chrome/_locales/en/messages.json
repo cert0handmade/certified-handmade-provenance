@@ -1,0 +1,132 @@
+{
+  "extensionName": {
+    "message": "CHM Collector"
+  },
+  "extensionDescription": {
+    "message": "Collect artwork links in your local Certified Handmade gallery."
+  },
+  "actionTitle": {
+    "message": "CHM Collector"
+  },
+  "contextMenuTitle": {
+    "message": "Collect in CHM"
+  },
+  "openGallery": {
+    "message": "Open gallery"
+  },
+  "showOnPage": {
+    "message": "Show on this page"
+  },
+  "savePagePreview": {
+    "message": "Save page preview"
+  },
+  "help": {
+    "message": "Adds a temporary overlay to images on this page. No site-wide access is requested."
+  },
+  "gallerySettings": {
+    "message": "Gallery settings"
+  },
+  "galleryLocation": {
+    "message": "Gallery location"
+  },
+  "galleryModeOfficial": {
+    "message": "Official (certified-handmade.com)"
+  },
+  "galleryModeSelf": {
+    "message": "Self-hosted"
+  },
+  "gallerySelfUrl": {
+    "message": "Self-hosted URL"
+  },
+  "useGallery": {
+    "message": "Use this gallery"
+  },
+  "galleryNote": {
+    "message": "After opening the gallery, click this extension icon on the gallery tab to sync queued links."
+  },
+  "sync": {
+    "message": "Sync this gallery"
+  },
+  "syncHelp": {
+    "message": "Imports queued links into this gallery."
+  },
+  "syncStatus": {
+    "message": "Syncing with the gallery…"
+  },
+  "syncFailed": {
+    "message": "Could not sync with the gallery. Reload the page and try again."
+  },
+  "galleryNotConfigured": {
+    "message": "This gallery is not the configured gallery. Change Gallery settings to sync here."
+  },
+  "galleryStatusCurrent": {
+    "message": "Current: $url$",
+    "placeholders": {
+      "url": {
+        "content": "$1"
+      }
+    }
+  },
+  "galleryStatusSaved": {
+    "message": "Saved: $url$",
+    "placeholders": {
+      "url": {
+        "content": "$1"
+      }
+    }
+  },
+  "galleryStatusInvalid": {
+    "message": "Enter an HTTPS gallery URL (HTTP is allowed only for localhost)."
+  },
+  "galleryStatusSaveFailed": {
+    "message": "Could not save the gallery setting."
+  },
+  "galleryStatusLoadFailed": {
+    "message": "Could not load gallery settings."
+  },
+  "infoUnavailable": {
+    "message": "Available on public HTTPS artwork pages."
+  },
+  "privateChat": {
+    "message": "Private chats are excluded from preview capture."
+  },
+  "failedAccess": {
+    "message": "Check site access and try again."
+  },
+  "noPreview": {
+    "message": "No preview image found on this page."
+  },
+  "pageOnlyQueued": {
+    "message": "The image URL was not stored as a safe public URL; only the artwork page was queued."
+  },
+  "queued": {
+    "message": "Queued. Open the gallery to save it."
+  },
+  "previewFailed": {
+    "message": "Could not save the page preview."
+  },
+  "overlayBusy": {
+    "message": "Saving…"
+  },
+  "overlayQueued": {
+    "message": "Queued"
+  },
+  "overlayPage": {
+    "message": "Page link queued"
+  },
+  "overlaySaved": {
+    "message": "Saved in gallery"
+  },
+  "overlayRetry": {
+    "message": "Retry"
+  },
+  "overlayUndo": {
+    "message": "Undo"
+  },
+  "localeCode": {
+    "message": "en"
+  },
+  "textDirection": {
+    "message": "ltr"
+  }
+}

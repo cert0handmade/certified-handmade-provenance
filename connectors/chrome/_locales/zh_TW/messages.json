@@ -1,0 +1,132 @@
+{
+  "extensionName": {
+    "message": "CHM Collector"
+  },
+  "extensionDescription": {
+    "message": "將作品連結收集到本機的 Certified Handmade 畫廊。"
+  },
+  "actionTitle": {
+    "message": "CHM Collector"
+  },
+  "contextMenuTitle": {
+    "message": "收集到 CHM"
+  },
+  "openGallery": {
+    "message": "開啟畫廊"
+  },
+  "showOnPage": {
+    "message": "僅在此頁面顯示標記"
+  },
+  "savePagePreview": {
+    "message": "儲存頁面預覽"
+  },
+  "help": {
+    "message": "在此頁面的圖片上顯示暫時標記。不會要求整個網站的存取權限。"
+  },
+  "gallerySettings": {
+    "message": "畫廊設定"
+  },
+  "galleryLocation": {
+    "message": "畫廊位置"
+  },
+  "galleryModeOfficial": {
+    "message": "官方（certified-handmade.com）"
+  },
+  "galleryModeSelf": {
+    "message": "自架"
+  },
+  "gallerySelfUrl": {
+    "message": "自架 URL"
+  },
+  "useGallery": {
+    "message": "使用此畫廊"
+  },
+  "galleryNote": {
+    "message": "開啟畫廊後，請在該分頁點擊此擴充功能圖示以同步佇列中的連結。"
+  },
+  "sync": {
+    "message": "同步此畫廊"
+  },
+  "syncHelp": {
+    "message": "將佇列中的連結匯入此畫廊。"
+  },
+  "syncStatus": {
+    "message": "正在與畫廊同步…"
+  },
+  "syncFailed": {
+    "message": "無法與畫廊同步。請重新載入頁面後再試一次。"
+  },
+  "galleryNotConfigured": {
+    "message": "此畫廊不是已設定的畫廊。請變更畫廊設定。"
+  },
+  "galleryStatusCurrent": {
+    "message": "目前: $url$",
+    "placeholders": {
+      "url": {
+        "content": "$1"
+      }
+    }
+  },
+  "galleryStatusSaved": {
+    "message": "已儲存: $url$",
+    "placeholders": {
+      "url": {
+        "content": "$1"
+      }
+    }
+  },
+  "galleryStatusInvalid": {
+    "message": "請輸入 HTTPS 畫廊 URL（僅 localhost 允許 HTTP）。"
+  },
+  "galleryStatusSaveFailed": {
+    "message": "無法儲存畫廊設定。"
+  },
+  "galleryStatusLoadFailed": {
+    "message": "無法載入畫廊設定。"
+  },
+  "infoUnavailable": {
+    "message": "可在公開的 HTTPS 作品頁面使用。"
+  },
+  "privateChat": {
+    "message": "私人聊天不列入預覽擷取。"
+  },
+  "failedAccess": {
+    "message": "無法顯示。請重新載入頁面後再試一次。"
+  },
+  "noPreview": {
+    "message": "此頁面找不到預覽圖片。"
+  },
+  "pageOnlyQueued": {
+    "message": "圖片 URL 無法作為安全的公開 URL 儲存；僅已將作品頁面加入佇列。"
+  },
+  "queued": {
+    "message": "已加入佇列。開啟畫廊以儲存。"
+  },
+  "previewFailed": {
+    "message": "無法儲存頁面預覽。"
+  },
+  "overlayBusy": {
+    "message": "儲存中…"
+  },
+  "overlayQueued": {
+    "message": "已加入佇列"
+  },
+  "overlayPage": {
+    "message": "僅加入頁面連結"
+  },
+  "overlaySaved": {
+    "message": "已儲存到畫廊"
+  },
+  "overlayRetry": {
+    "message": "重試"
+  },
+  "overlayUndo": {
+    "message": "復原"
+  },
+  "localeCode": {
+    "message": "zh-TW"
+  },
+  "textDirection": {
+    "message": "ltr"
+  }
+}

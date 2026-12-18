@@ -1,4 +1,4 @@
-import { capturePageUrl, imageUrl } from './url.js';
+import { capturePageUrl, imageUrl, isPrivateChatUrl } from './url.js';
 import { DEFAULT_GALLERY_ORIGIN, normalizeGalleryOrigin } from './gallery.js';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -24,6 +24,7 @@ export function createOutbox(extensionId, read, write, getGalleryOrigin = async 
     if (type === 'CAPTURE' || type === 'UNDO') {
       check(length === 4 && sender.origin !== galleryOrigin && sender.origin !== DEFAULT_GALLERY_ORIGIN);
       const pageUrl = capturePageUrl(sender.url);
+      check(!isPrivateChatUrl(pageUrl));
       check(size(pageUrl) <= 3700); // 8 KiB bookmark includes the URLs again in dedupKey
       const rows = await read();
       if (type === 'UNDO') {

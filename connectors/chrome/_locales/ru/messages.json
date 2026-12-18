@@ -1,0 +1,132 @@
+{
+  "extensionName": {
+    "message": "CHM Collector"
+  },
+  "extensionDescription": {
+    "message": "Собирайте ссылки на работы в локальную галерею Certified Handmade."
+  },
+  "actionTitle": {
+    "message": "CHM Collector"
+  },
+  "contextMenuTitle": {
+    "message": "Собрать в CHM"
+  },
+  "openGallery": {
+    "message": "Открыть галерею"
+  },
+  "showOnPage": {
+    "message": "Показать на этой странице"
+  },
+  "savePagePreview": {
+    "message": "Сохранить превью страницы"
+  },
+  "help": {
+    "message": "Добавляет временную метку к изображениям на этой странице. Доступ ко всему сайту не запрашивается."
+  },
+  "gallerySettings": {
+    "message": "Настройки галереи"
+  },
+  "galleryLocation": {
+    "message": "Расположение галереи"
+  },
+  "galleryModeOfficial": {
+    "message": "Официальная (certified-handmade.com)"
+  },
+  "galleryModeSelf": {
+    "message": "Собственный хостинг"
+  },
+  "gallerySelfUrl": {
+    "message": "URL собственной галереи"
+  },
+  "useGallery": {
+    "message": "Использовать эту галерею"
+  },
+  "galleryNote": {
+    "message": "После открытия галереи нажмите значок расширения на вкладке галереи, чтобы синхронизировать очередь."
+  },
+  "sync": {
+    "message": "Синхронизировать галерею"
+  },
+  "syncHelp": {
+    "message": "Импортирует ссылки из очереди в эту галерею."
+  },
+  "syncStatus": {
+    "message": "Синхронизация с галереей…"
+  },
+  "syncFailed": {
+    "message": "Не удалось синхронизироваться с галереей. Перезагрузите страницу и повторите попытку."
+  },
+  "galleryNotConfigured": {
+    "message": "Эта галерея не является настроенной. Измените настройки галереи."
+  },
+  "galleryStatusCurrent": {
+    "message": "Текущая: $url$",
+    "placeholders": {
+      "url": {
+        "content": "$1"
+      }
+    }
+  },
+  "galleryStatusSaved": {
+    "message": "Сохранено: $url$",
+    "placeholders": {
+      "url": {
+        "content": "$1"
+      }
+    }
+  },
+  "galleryStatusInvalid": {
+    "message": "Введите HTTPS-URL галереи (HTTP разрешён только для localhost)."
+  },
+  "galleryStatusSaveFailed": {
+    "message": "Не удалось сохранить настройки галереи."
+  },
+  "galleryStatusLoadFailed": {
+    "message": "Не удалось загрузить настройки галереи."
+  },
+  "infoUnavailable": {
+    "message": "Доступно на публичных HTTPS-страницах работ."
+  },
+  "privateChat": {
+    "message": "Личные чаты исключены из захвата превью."
+  },
+  "failedAccess": {
+    "message": "Не удалось отобразить. Перезагрузите страницу и повторите попытку."
+  },
+  "noPreview": {
+    "message": "На этой странице не найдено изображение для превью."
+  },
+  "pageOnlyQueued": {
+    "message": "URL изображения не сохранён как безопасный публичный URL; в очередь добавлена только страница работы."
+  },
+  "queued": {
+    "message": "Добавлено в очередь. Откройте галерею, чтобы сохранить."
+  },
+  "previewFailed": {
+    "message": "Не удалось сохранить превью страницы."
+  },
+  "overlayBusy": {
+    "message": "Сохранение…"
+  },
+  "overlayQueued": {
+    "message": "В очереди"
+  },
+  "overlayPage": {
+    "message": "Добавлена только ссылка на страницу"
+  },
+  "overlaySaved": {
+    "message": "Сохранено в галерее"
+  },
+  "overlayRetry": {
+    "message": "Повторить"
+  },
+  "overlayUndo": {
+    "message": "Отменить"
+  },
+  "localeCode": {
+    "message": "ru"
+  },
+  "textDirection": {
+    "message": "ltr"
+  }
+}

@@ -1,0 +1,132 @@
+{
+  "extensionName": {
+    "message": "CHM Collector"
+  },
+  "extensionDescription": {
+    "message": "将作品链接收集到本地的 Certified Handmade 画廊。"
+  },
+  "actionTitle": {
+    "message": "CHM Collector"
+  },
+  "contextMenuTitle": {
+    "message": "收集到 CHM"
+  },
+  "openGallery": {
+    "message": "打开画廊"
+  },
+  "showOnPage": {
+    "message": "仅在此页面显示标记"
+  },
+  "savePagePreview": {
+    "message": "保存页面预览"
+  },
+  "help": {
+    "message": "在此页面的图片上显示临时标记。不会请求整个网站的访问权限。"
+  },
+  "gallerySettings": {
+    "message": "画廊设置"
+  },
+  "galleryLocation": {
+    "message": "画廊位置"
+  },
+  "galleryModeOfficial": {
+    "message": "官方（certified-handmade.com）"
+  },
+  "galleryModeSelf": {
+    "message": "自托管"
+  },
+  "gallerySelfUrl": {
+    "message": "自托管 URL"
+  },
+  "useGallery": {
+    "message": "使用此画廊"
+  },
+  "galleryNote": {
+    "message": "打开画廊后，请在该标签页点击此扩展图标以同步队列中的链接。"
+  },
+  "sync": {
+    "message": "同步此画廊"
+  },
+  "syncHelp": {
+    "message": "将队列中的链接导入此画廊。"
+  },
+  "syncStatus": {
+    "message": "正在与画廊同步…"
+  },
+  "syncFailed": {
+    "message": "无法与画廊同步。请重新加载页面后重试。"
+  },
+  "galleryNotConfigured": {
+    "message": "此画廊不是已配置的画廊。请更改画廊设置。"
+  },
+  "galleryStatusCurrent": {
+    "message": "当前: $url$",
+    "placeholders": {
+      "url": {
+        "content": "$1"
+      }
+    }
+  },
+  "galleryStatusSaved": {
+    "message": "已保存: $url$",
+    "placeholders": {
+      "url": {
+        "content": "$1"
+      }
+    }
+  },
+  "galleryStatusInvalid": {
+    "message": "请输入 HTTPS 画廊 URL（仅 localhost 允许 HTTP）。"
+  },
+  "galleryStatusSaveFailed": {
+    "message": "无法保存画廊设置。"
+  },
+  "galleryStatusLoadFailed": {
+    "message": "无法加载画廊设置。"
+  },
+  "infoUnavailable": {
+    "message": "可在公开的 HTTPS 作品页面上使用。"
+  },
+  "privateChat": {
+    "message": "私密聊天不参与预览捕获。"
+  },
+  "failedAccess": {
+    "message": "无法显示。请重新加载页面后重试。"
+  },
+  "noPreview": {
+    "message": "此页面未找到预览图片。"
+  },
+  "pageOnlyQueued": {
+    "message": "图片 URL 无法作为安全的公开 URL 保存；仅已将作品页面加入队列。"
+  },
+  "queued": {
+    "message": "已加入队列。打开画廊以保存。"
+  },
+  "previewFailed": {
+    "message": "无法保存页面预览。"
+  },
+  "overlayBusy": {
+    "message": "保存中…"
+  },
+  "overlayQueued": {
+    "message": "已加入队列"
+  },
+  "overlayPage": {
+    "message": "仅加入页面链接"
+  },
+  "overlaySaved": {
+    "message": "已保存到画廊"
+  },
+  "overlayRetry": {
+    "message": "重试"
+  },
+  "overlayUndo": {
+    "message": "撤销"
+  },
+  "localeCode": {
+    "message": "zh-CN"
+  },
+  "textDirection": {
+    "message": "ltr"
+  }
+}

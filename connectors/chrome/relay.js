@@ -1,9 +1,11 @@
 // The page can ask for pending captures or acknowledge a delivery, nothing else.
 (() => {
+  if (globalThis.__chmRelay) return;
   const origin = location.origin;
   const allowed = () => window.top === window && location.pathname === '/collect';
   const uuid = value => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value);
   if (!allowed()) return;
+  globalThis.__chmRelay = true;
   window.addEventListener('message', async event => {
     if (event.source !== window || event.origin !== origin || !allowed()) return;
     const data = event.data;

@@ -1,14 +1,13 @@
 (() => {
   if (window !== top || location.protocol !== 'https:' || location.port || globalThis.chmOverlay) return;
   globalThis.chmOverlay = true; // isolated world; no state on the page's window
-  const ja = chrome.i18n.getUILanguage().startsWith('ja');
-  const labels = ja ? {
-    add: 'CHMに収集', busy: '保存中…', queued: 'キューに登録', page: '投稿URLのみ登録',
-    saved: 'ギャラリーに保存済み', retry: '再試行', undo: '取り消す',
-  } : {
-    add: 'Collect in CHM', busy: 'Saving…', queued: 'Queued', page: 'Page link queued',
-    saved: 'Saved in gallery', retry: 'Retry', undo: 'Undo',
+  const msg = (key, substitutions) => chrome.i18n.getMessage(key, substitutions) || key;
+  const labels = {
+    add: msg('contextMenuTitle'), busy: msg('overlayBusy'), queued: msg('overlayQueued'),
+    page: msg('overlayPage'), saved: msg('overlaySaved'), retry: msg('overlayRetry'),
+    undo: msg('overlayUndo'),
   };
+  const rtl = msg('textDirection') === 'rtl';
   const near = new Set();
   const controls = new Map();
   const states = new WeakMap();
@@ -36,6 +35,7 @@
         clip-path:polygon(0 0,100% 0,100% 100%,50% 74%,0 100%,0 0,15% 12%,15% 80%,50% 61%,85% 80%,85% 12%,15% 12%); }
     `;
     const box = document.createElement('section');
+    box.dir = rtl ? 'rtl' : 'ltr';
     const button = document.createElement('button');
     const undo = document.createElement('button');
     button.setAttribute('aria-live', 'polite');

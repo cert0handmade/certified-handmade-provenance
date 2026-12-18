@@ -21,13 +21,3 @@ export function normalizeGalleryOrigin(raw) {
   if (!url.hostname || url.hostname.includes('*')) return null;
   return url.origin;
 }
-
-export function galleryHostPermission(origin) {
-  const url = new URL(origin);
-  return `${url.protocol}//${url.hostname}/*`;
-}
-
-export function galleryContentPattern(origin) {
-  const url = new URL(origin);
-  return `${url.protocol}//${url.hostname}/collect*`;
-}

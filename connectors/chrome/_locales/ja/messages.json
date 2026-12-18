@@ -1,0 +1,132 @@
+{
+  "extensionName": {
+    "message": "CHM Collector"
+  },
+  "extensionDescription": {
+    "message": "ローカルの Certified Handmade ギャラリーに作品リンクを収集します。"
+  },
+  "actionTitle": {
+    "message": "CHM Collector"
+  },
+  "contextMenuTitle": {
+    "message": "CHMに収集"
+  },
+  "openGallery": {
+    "message": "ギャラリーを開く"
+  },
+  "showOnPage": {
+    "message": "このページだけに付箋を表示"
+  },
+  "savePagePreview": {
+    "message": "このページのプレビューを保存"
+  },
+  "help": {
+    "message": "このページの画像に一時的な付箋を表示します。サイト全体へのアクセス権限は要求しません。"
+  },
+  "gallerySettings": {
+    "message": "ギャラリー設定"
+  },
+  "galleryLocation": {
+    "message": "ギャラリーの場所"
+  },
+  "galleryModeOfficial": {
+    "message": "公式（certified-handmade.com）"
+  },
+  "galleryModeSelf": {
+    "message": "セルフホスト"
+  },
+  "gallerySelfUrl": {
+    "message": "セルフホストのURL"
+  },
+  "useGallery": {
+    "message": "このギャラリーを使う"
+  },
+  "galleryNote": {
+    "message": "ギャラリーを開いたら、そのタブでこの拡張機能のアイコンをクリックしてキューを同期します。"
+  },
+  "sync": {
+    "message": "このギャラリーと同期"
+  },
+  "syncHelp": {
+    "message": "キューにあるリンクをこのギャラリーへ取り込みます。"
+  },
+  "syncStatus": {
+    "message": "ギャラリーと同期しています…"
+  },
+  "syncFailed": {
+    "message": "ギャラリーと同期できませんでした。ページを再読み込みして再試行してください。"
+  },
+  "galleryNotConfigured": {
+    "message": "このギャラリーは設定されたギャラリーではありません。ギャラリー設定を変更してください。"
+  },
+  "galleryStatusCurrent": {
+    "message": "現在: $url$",
+    "placeholders": {
+      "url": {
+        "content": "$1"
+      }
+    }
+  },
+  "galleryStatusSaved": {
+    "message": "保存しました: $url$",
+    "placeholders": {
+      "url": {
+        "content": "$1"
+      }
+    }
+  },
+  "galleryStatusInvalid": {
+    "message": "HTTPSのギャラリーURLを入力してください（httpはlocalhostのみ）。"
+  },
+  "galleryStatusSaveFailed": {
+    "message": "ギャラリーの設定を保存できませんでした。"
+  },
+  "galleryStatusLoadFailed": {
+    "message": "ギャラリー設定を読み込めませんでした。"
+  },
+  "infoUnavailable": {
+    "message": "公開 HTTPS 作品ページで利用できます。"
+  },
+  "privateChat": {
+    "message": "非公開チャットはプレビュー取得対象外です。"
+  },
+  "failedAccess": {
+    "message": "表示できません。ページを再読み込みして再試行してください。"
+  },
+  "noPreview": {
+    "message": "このページにプレビュー画像が見つかりません。"
+  },
+  "pageOnlyQueued": {
+    "message": "画像URLは安全な公開URLとして保存できませんでした。作品ページのみ登録しました。"
+  },
+  "queued": {
+    "message": "キューに登録しました。ギャラリーを開いて保存してください。"
+  },
+  "previewFailed": {
+    "message": "ページのプレビューを保存できませんでした。"
+  },
+  "overlayBusy": {
+    "message": "保存中…"
+  },
+  "overlayQueued": {
+    "message": "キューに登録"
+  },
+  "overlayPage": {
+    "message": "投稿URLのみ登録"
+  },
+  "overlaySaved": {
+    "message": "ギャラリーに保存済み"
+  },
+  "overlayRetry": {
+    "message": "再試行"
+  },
+  "overlayUndo": {
+    "message": "取り消す"
+  },
+  "localeCode": {
+    "message": "ja"
+  },
+  "textDirection": {
+    "message": "ltr"
+  }
+}

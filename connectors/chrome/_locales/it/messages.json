@@ -1,0 +1,132 @@
+{
+  "extensionName": {
+    "message": "CHM Collector"
+  },
+  "extensionDescription": {
+    "message": "Raccogli i link delle opere nella tua galleria locale di Certified Handmade."
+  },
+  "actionTitle": {
+    "message": "CHM Collector"
+  },
+  "contextMenuTitle": {
+    "message": "Raccogli in CHM"
+  },
+  "openGallery": {
+    "message": "Apri galleria"
+  },
+  "showOnPage": {
+    "message": "Mostra solo su questa pagina"
+  },
+  "savePagePreview": {
+    "message": "Salva anteprima della pagina"
+  },
+  "help": {
+    "message": "Aggiunge un indicatore temporaneo alle immagini di questa pagina. Non viene richiesto l'accesso all'intero sito."
+  },
+  "gallerySettings": {
+    "message": "Impostazioni galleria"
+  },
+  "galleryLocation": {
+    "message": "Posizione galleria"
+  },
+  "galleryModeOfficial": {
+    "message": "Ufficiale (certified-handmade.com)"
+  },
+  "galleryModeSelf": {
+    "message": "Self-hosted"
+  },
+  "gallerySelfUrl": {
+    "message": "URL self-hosted"
+  },
+  "useGallery": {
+    "message": "Usa questa galleria"
+  },
+  "galleryNote": {
+    "message": "Dopo aver aperto la galleria, fai clic sull'icona dell'estensione in quella scheda per sincronizzare i link in coda."
+  },
+  "sync": {
+    "message": "Sincronizza questa galleria"
+  },
+  "syncHelp": {
+    "message": "Importa i link in coda in questa galleria."
+  },
+  "syncStatus": {
+    "message": "Sincronizzazione con la galleria…"
+  },
+  "syncFailed": {
+    "message": "Impossibile sincronizzare con la galleria. Ricarica la pagina e riprova."
+  },
+  "galleryNotConfigured": {
+    "message": "Questa galleria non è quella configurata. Modifica le impostazioni della galleria."
+  },
+  "galleryStatusCurrent": {
+    "message": "Attuale: $url$",
+    "placeholders": {
+      "url": {
+        "content": "$1"
+      }
+    }
+  },
+  "galleryStatusSaved": {
+    "message": "Salvato: $url$",
+    "placeholders": {
+      "url": {
+        "content": "$1"
+      }
+    }
+  },
+  "galleryStatusInvalid": {
+    "message": "Inserisci un URL HTTPS della galleria (HTTP consentito solo per localhost)."
+  },
+  "galleryStatusSaveFailed": {
+    "message": "Impossibile salvare l'impostazione della galleria."
+  },
+  "galleryStatusLoadFailed": {
+    "message": "Impossibile caricare le impostazioni della galleria."
+  },
+  "infoUnavailable": {
+    "message": "Disponibile su pagine pubbliche HTTPS delle opere."
+  },
+  "privateChat": {
+    "message": "Le chat private sono escluse dall'acquisizione dell'anteprima."
+  },
+  "failedAccess": {
+    "message": "Impossibile visualizzare. Ricarica la pagina e riprova."
+  },
+  "noPreview": {
+    "message": "Nessuna immagine di anteprima trovata in questa pagina."
+  },
+  "pageOnlyQueued": {
+    "message": "L'URL dell'immagine non è stato salvato come URL pubblico sicuro; è stata accodata solo la pagina dell'opera."
+  },
+  "queued": {
+    "message": "In coda. Apri la galleria per salvarlo."
+  },
+  "previewFailed": {
+    "message": "Impossibile salvare l'anteprima della pagina."
+  },
+  "overlayBusy": {
+    "message": "Salvataggio…"
+  },
+  "overlayQueued": {
+    "message": "In coda"
+  },
+  "overlayPage": {
+    "message": "Solo il link della pagina è in coda"
+  },
+  "overlaySaved": {
+    "message": "Salvato nella galleria"
+  },
+  "overlayRetry": {
+    "message": "Riprova"
+  },
+  "overlayUndo": {
+    "message": "Annulla"
+  },
+  "localeCode": {
+    "message": "it"
+  },
+  "textDirection": {
+    "message": "ltr"
+  }
+}

@@ -1,0 +1,132 @@
+{
+  "extensionName": {
+    "message": "CHM Collector"
+  },
+  "extensionDescription": {
+    "message": "Colete links de obras na sua galeria local do Certified Handmade."
+  },
+  "actionTitle": {
+    "message": "CHM Collector"
+  },
+  "contextMenuTitle": {
+    "message": "Coletar no CHM"
+  },
+  "openGallery": {
+    "message": "Abrir galeria"
+  },
+  "showOnPage": {
+    "message": "Mostrar apenas nesta página"
+  },
+  "savePagePreview": {
+    "message": "Salvar prévia da página"
+  },
+  "help": {
+    "message": "Adiciona uma marca temporária às imagens desta página. Nenhum acesso ao site inteiro é solicitado."
+  },
+  "gallerySettings": {
+    "message": "Configurações da galeria"
+  },
+  "galleryLocation": {
+    "message": "Local da galeria"
+  },
+  "galleryModeOfficial": {
+    "message": "Oficial (certified-handmade.com)"
+  },
+  "galleryModeSelf": {
+    "message": "Auto-hospedada"
+  },
+  "gallerySelfUrl": {
+    "message": "URL auto-hospedada"
+  },
+  "useGallery": {
+    "message": "Usar esta galeria"
+  },
+  "galleryNote": {
+    "message": "Depois de abrir a galeria, clique no ícone da extensão nessa aba para sincronizar os links na fila."
+  },
+  "sync": {
+    "message": "Sincronizar esta galeria"
+  },
+  "syncHelp": {
+    "message": "Importa os links na fila para esta galeria."
+  },
+  "syncStatus": {
+    "message": "Sincronizando com a galeria…"
+  },
+  "syncFailed": {
+    "message": "Não foi possível sincronizar com a galeria. Recarregue a página e tente novamente."
+  },
+  "galleryNotConfigured": {
+    "message": "Esta galeria não é a configurada. Altere as configurações da galeria."
+  },
+  "galleryStatusCurrent": {
+    "message": "Atual: $url$",
+    "placeholders": {
+      "url": {
+        "content": "$1"
+      }
+    }
+  },
+  "galleryStatusSaved": {
+    "message": "Salvo: $url$",
+    "placeholders": {
+      "url": {
+        "content": "$1"
+      }
+    }
+  },
+  "galleryStatusInvalid": {
+    "message": "Insira uma URL HTTPS da galeria (HTTP permitido apenas para localhost)."
+  },
+  "galleryStatusSaveFailed": {
+    "message": "Não foi possível salvar a configuração da galeria."
+  },
+  "galleryStatusLoadFailed": {
+    "message": "Não foi possível carregar as configurações da galeria."
+  },
+  "infoUnavailable": {
+    "message": "Disponível em páginas públicas HTTPS de obras."
+  },
+  "privateChat": {
+    "message": "Conversas privadas são excluídas da captura de prévia."
+  },
+  "failedAccess": {
+    "message": "Não foi possível exibir. Recarregue a página e tente novamente."
+  },
+  "noPreview": {
+    "message": "Nenhuma imagem de prévia encontrada nesta página."
+  },
+  "pageOnlyQueued": {
+    "message": "A URL da imagem não foi salva como URL pública segura; apenas a página da obra foi adicionada à fila."
+  },
+  "queued": {
+    "message": "Na fila. Abra a galeria para salvar."
+  },
+  "previewFailed": {
+    "message": "Não foi possível salvar a prévia da página."
+  },
+  "overlayBusy": {
+    "message": "Salvando…"
+  },
+  "overlayQueued": {
+    "message": "Na fila"
+  },
+  "overlayPage": {
+    "message": "Apenas o link da página foi adicionado"
+  },
+  "overlaySaved": {
+    "message": "Salvo na galeria"
+  },
+  "overlayRetry": {
+    "message": "Tentar novamente"
+  },
+  "overlayUndo": {
+    "message": "Desfazer"
+  },
+  "localeCode": {
+    "message": "pt-PT"
+  },
+  "textDirection": {
+    "message": "ltr"
+  }
+}

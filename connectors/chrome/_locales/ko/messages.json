@@ -1,0 +1,132 @@
+{
+  "extensionName": {
+    "message": "CHM Collector"
+  },
+  "extensionDescription": {
+    "message": "로컬 Certified Handmade 갤러리에 작품 링크를 수집합니다."
+  },
+  "actionTitle": {
+    "message": "CHM Collector"
+  },
+  "contextMenuTitle": {
+    "message": "CHM에 수집"
+  },
+  "openGallery": {
+    "message": "갤러리 열기"
+  },
+  "showOnPage": {
+    "message": "이 페이지에만 표시"
+  },
+  "savePagePreview": {
+    "message": "페이지 미리보기 저장"
+  },
+  "help": {
+    "message": "이 페이지의 이미지에 임시 표시를 추가합니다. 사이트 전체 접근 권한은 요청하지 않습니다."
+  },
+  "gallerySettings": {
+    "message": "갤러리 설정"
+  },
+  "galleryLocation": {
+    "message": "갤러리 위치"
+  },
+  "galleryModeOfficial": {
+    "message": "공식 (certified-handmade.com)"
+  },
+  "galleryModeSelf": {
+    "message": "자체 호스팅"
+  },
+  "gallerySelfUrl": {
+    "message": "자체 호스팅 URL"
+  },
+  "useGallery": {
+    "message": "이 갤러리 사용"
+  },
+  "galleryNote": {
+    "message": "갤러리를 연 후 해당 탭에서 이 확장 아이콘을 클릭해 대기 중인 링크를 동기화하세요."
+  },
+  "sync": {
+    "message": "이 갤러리 동기화"
+  },
+  "syncHelp": {
+    "message": "대기 중인 링크를 이 갤러리로 가져옵니다."
+  },
+  "syncStatus": {
+    "message": "갤러리와 동기화 중…"
+  },
+  "syncFailed": {
+    "message": "갤러리와 동기화할 수 없습니다. 페이지를 새로고침한 후 다시 시도하세요."
+  },
+  "galleryNotConfigured": {
+    "message": "이 갤러리는 설정된 갤러리가 아닙니다. 갤러리 설정을 변경하세요."
+  },
+  "galleryStatusCurrent": {
+    "message": "현재: $url$",
+    "placeholders": {
+      "url": {
+        "content": "$1"
+      }
+    }
+  },
+  "galleryStatusSaved": {
+    "message": "저장됨: $url$",
+    "placeholders": {
+      "url": {
+        "content": "$1"
+      }
+    }
+  },
+  "galleryStatusInvalid": {
+    "message": "HTTPS 갤러리 URL을 입력하세요(HTTP는 localhost만 허용)."
+  },
+  "galleryStatusSaveFailed": {
+    "message": "갤러리 설정을 저장할 수 없습니다."
+  },
+  "galleryStatusLoadFailed": {
+    "message": "갤러리 설정을 불러올 수 없습니다."
+  },
+  "infoUnavailable": {
+    "message": "공개 HTTPS 작품 페이지에서 사용할 수 있습니다."
+  },
+  "privateChat": {
+    "message": "비공개 채팅은 미리보기 캡처에서 제외됩니다."
+  },
+  "failedAccess": {
+    "message": "표시할 수 없습니다. 페이지를 새로고침한 후 다시 시도하세요."
+  },
+  "noPreview": {
+    "message": "이 페이지에서 미리보기 이미지를 찾을 수 없습니다."
+  },
+  "pageOnlyQueued": {
+    "message": "이미지 URL을 안전한 공개 URL로 저장할 수 없어 작품 페이지만 대기열에 추가했습니다."
+  },
+  "queued": {
+    "message": "대기열에 추가했습니다. 갤러리를 열어 저장하세요."
+  },
+  "previewFailed": {
+    "message": "페이지 미리보기를 저장할 수 없습니다."
+  },
+  "overlayBusy": {
+    "message": "저장 중…"
+  },
+  "overlayQueued": {
+    "message": "대기열에 추가됨"
+  },
+  "overlayPage": {
+    "message": "페이지 링크만 추가됨"
+  },
+  "overlaySaved": {
+    "message": "갤러리에 저장됨"
+  },
+  "overlayRetry": {
+    "message": "다시 시도"
+  },
+  "overlayUndo": {
+    "message": "실행 취소"
+  },
+  "localeCode": {
+    "message": "ko"
+  },
+  "textDirection": {
+    "message": "ltr"
+  }
+}

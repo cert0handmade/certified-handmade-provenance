@@ -1,0 +1,132 @@
+{
+  "extensionName": {
+    "message": "CHM Collector"
+  },
+  "extensionDescription": {
+    "message": "اجمع روابط الأعمال في معرض Certified Handmade المحلي."
+  },
+  "actionTitle": {
+    "message": "CHM Collector"
+  },
+  "contextMenuTitle": {
+    "message": "جمع في CHM"
+  },
+  "openGallery": {
+    "message": "فتح المعرض"
+  },
+  "showOnPage": {
+    "message": "إظهار في هذه الصفحة فقط"
+  },
+  "savePagePreview": {
+    "message": "حفظ معاينة الصفحة"
+  },
+  "help": {
+    "message": "يضيف علامة مؤقتة إلى الصور في هذه الصفحة. لا يُطلب الوصول إلى الموقع بأكمله."
+  },
+  "gallerySettings": {
+    "message": "إعدادات المعرض"
+  },
+  "galleryLocation": {
+    "message": "موقع المعرض"
+  },
+  "galleryModeOfficial": {
+    "message": "الرسمي (certified-handmade.com)"
+  },
+  "galleryModeSelf": {
+    "message": "استضافة ذاتية"
+  },
+  "gallerySelfUrl": {
+    "message": "عنوان URL للاستضافة الذاتية"
+  },
+  "useGallery": {
+    "message": "استخدام هذا المعرض"
+  },
+  "galleryNote": {
+    "message": "بعد فتح المعرض، انقر على أيقونة الإضافة في علامة تبويب المعرض لمزامنة الروابط في قائمة الانتظار."
+  },
+  "sync": {
+    "message": "مزامنة هذا المعرض"
+  },
+  "syncHelp": {
+    "message": "يستورد الروابط الموجودة في قائمة الانتظار إلى هذا المعرض."
+  },
+  "syncStatus": {
+    "message": "جارٍ المزامنة مع المعرض…"
+  },
+  "syncFailed": {
+    "message": "تعذرت المزامنة مع المعرض. أعد تحميل الصفحة وحاول مرة أخرى."
+  },
+  "galleryNotConfigured": {
+    "message": "هذا المعرض ليس المعرض المُعد. غيّر إعدادات المعرض."
+  },
+  "galleryStatusCurrent": {
+    "message": "الحالي: $url$",
+    "placeholders": {
+      "url": {
+        "content": "$1"
+      }
+    }
+  },
+  "galleryStatusSaved": {
+    "message": "تم الحفظ: $url$",
+    "placeholders": {
+      "url": {
+        "content": "$1"
+      }
+    }
+  },
+  "galleryStatusInvalid": {
+    "message": "أدخل عنوان URL للمعرض عبر HTTPS (يُسمح بـ HTTP فقط لـ localhost)."
+  },
+  "galleryStatusSaveFailed": {
+    "message": "تعذر حفظ إعداد المعرض."
+  },
+  "galleryStatusLoadFailed": {
+    "message": "تعذر تحميل إعدادات المعرض."
+  },
+  "infoUnavailable": {
+    "message": "متاح في صفحات الأعمال العامة عبر HTTPS."
+  },
+  "privateChat": {
+    "message": "تُستبعد المحادثات الخاصة من التقاط المعاينة."
+  },
+  "failedAccess": {
+    "message": "تعذر العرض. أعد تحميل الصفحة وحاول مرة أخرى."
+  },
+  "noPreview": {
+    "message": "لم يتم العثور على صورة معاينة في هذه الصفحة."
+  },
+  "pageOnlyQueued": {
+    "message": "لم يتم حفظ عنوان URL للصورة كعنوان عام آمن؛ تمت إضافة صفحة العمل فقط إلى قائمة الانتظار."
+  },
+  "queued": {
+    "message": "تمت الإضافة إلى قائمة الانتظار. افتح المعرض للحفظ."
+  },
+  "previewFailed": {
+    "message": "تعذر حفظ معاينة الصفحة."
+  },
+  "overlayBusy": {
+    "message": "جارٍ الحفظ…"
+  },
+  "overlayQueued": {
+    "message": "في قائمة الانتظار"
+  },
+  "overlayPage": {
+    "message": "تمت إضافة رابط الصفحة فقط"
+  },
+  "overlaySaved": {
+    "message": "تم الحفظ في المعرض"
+  },
+  "overlayRetry": {
+    "message": "إعادة المحاولة"
+  },
+  "overlayUndo": {
+    "message": "تراجع"
+  },
+  "localeCode": {
+    "message": "ar"
+  },
+  "textDirection": {
+    "message": "rtl"
+  }
+}

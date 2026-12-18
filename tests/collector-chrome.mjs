@@ -104,8 +104,30 @@ try {
     window.results = [];
     window.stopCollector = collector.connectCollector(() => results.push('saved'), () => results.push('error'));
   });
+  await web.bringToFront();
+  const galleryTarget = (await browserSession.send('Target.getTargets', { filter: [{ type: 'tab' }] })).targetInfos
+    .find(t => t.url === gallery);
+  assert.ok(galleryTarget, 'gallery target should exist');
+  await browserSession.send('Extensions.triggerAction', { id, targetId: galleryTarget.targetId });
+  await expect.poll(popup).toBeTruthy();
+  const galleryPopup = await popup();
+  const { sessionId: gallerySessionId } = await browserSession.send('Target.attachToTarget', { targetId: galleryPopup.targetId });
+  await browserSession.send('Target.sendMessageToTarget', { sessionId: gallerySessionId, message: JSON.stringify({
+    id: 1, method: 'Runtime.evaluate', params: { userGesture: true, expression: `
+      (() => {
+        const timer = setInterval(() => {
+          const button = document.querySelector('#sync');
+          if (button && !button.disabled && !document.querySelector('#gallery-sync').hidden) {
+            clearInterval(timer);
+            button.click();
+          }
+        }, 50);
+      })()`,
+    },
+  }) });
   await expect.poll(() => web.evaluate(() => results)).toEqual(['saved']);
   await expect.poll(queue).toHaveLength(0);
+  await browserSession.send('Target.closeTarget', { targetId: galleryPopup.targetId }).catch(() => {});
   await page.bringToFront();
   await expect.poll(buttons).toContain('Saved in gallery');
   const bookmarks = () => web.evaluate(() => new Promise((resolve, reject) => {

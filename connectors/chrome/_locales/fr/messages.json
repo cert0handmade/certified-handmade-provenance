@@ -1,0 +1,132 @@
+{
+  "extensionName": {
+    "message": "CHM Collector"
+  },
+  "extensionDescription": {
+    "message": "Collectez des liens d'œuvres dans votre galerie locale Certified Handmade."
+  },
+  "actionTitle": {
+    "message": "CHM Collector"
+  },
+  "contextMenuTitle": {
+    "message": "Collecter dans CHM"
+  },
+  "openGallery": {
+    "message": "Ouvrir la galerie"
+  },
+  "showOnPage": {
+    "message": "Afficher uniquement sur cette page"
+  },
+  "savePagePreview": {
+    "message": "Enregistrer l'aperçu de la page"
+  },
+  "help": {
+    "message": "Ajoute un repère temporaire aux images de cette page. Aucun accès à l'ensemble du site n'est demandé."
+  },
+  "gallerySettings": {
+    "message": "Paramètres de la galerie"
+  },
+  "galleryLocation": {
+    "message": "Emplacement de la galerie"
+  },
+  "galleryModeOfficial": {
+    "message": "Officielle (certified-handmade.com)"
+  },
+  "galleryModeSelf": {
+    "message": "Auto-hébergée"
+  },
+  "gallerySelfUrl": {
+    "message": "URL auto-hébergée"
+  },
+  "useGallery": {
+    "message": "Utiliser cette galerie"
+  },
+  "galleryNote": {
+    "message": "Après avoir ouvert la galerie, cliquez sur l'icône de l'extension dans cet onglet pour synchroniser les liens en attente."
+  },
+  "sync": {
+    "message": "Synchroniser cette galerie"
+  },
+  "syncHelp": {
+    "message": "Importe les liens en attente dans cette galerie."
+  },
+  "syncStatus": {
+    "message": "Synchronisation avec la galerie…"
+  },
+  "syncFailed": {
+    "message": "Impossible de synchroniser avec la galerie. Rechargez la page et réessayez."
+  },
+  "galleryNotConfigured": {
+    "message": "Cette galerie n'est pas celle configurée. Modifiez les paramètres de la galerie."
+  },
+  "galleryStatusCurrent": {
+    "message": "Actuelle : $url$",
+    "placeholders": {
+      "url": {
+        "content": "$1"
+      }
+    }
+  },
+  "galleryStatusSaved": {
+    "message": "Enregistrée : $url$",
+    "placeholders": {
+      "url": {
+        "content": "$1"
+      }
+    }
+  },
+  "galleryStatusInvalid": {
+    "message": "Saisissez une URL HTTPS de galerie (HTTP autorisé uniquement pour localhost)."
+  },
+  "galleryStatusSaveFailed": {
+    "message": "Impossible d'enregistrer le paramètre de la galerie."
+  },
+  "galleryStatusLoadFailed": {
+    "message": "Impossible de charger les paramètres de la galerie."
+  },
+  "infoUnavailable": {
+    "message": "Disponible sur les pages d'œuvres HTTPS publiques."
+  },
+  "privateChat": {
+    "message": "Les discussions privées sont exclues de la capture d'aperçu."
+  },
+  "failedAccess": {
+    "message": "Impossible d'afficher. Rechargez la page et réessayez."
+  },
+  "noPreview": {
+    "message": "Aucune image d'aperçu trouvée sur cette page."
+  },
+  "pageOnlyQueued": {
+    "message": "L'URL de l'image n'a pas été enregistrée comme URL publique sûre ; seule la page de l'œuvre a été mise en file d'attente."
+  },
+  "queued": {
+    "message": "En file d'attente. Ouvrez la galerie pour l'enregistrer."
+  },
+  "previewFailed": {
+    "message": "Impossible d'enregistrer l'aperçu de la page."
+  },
+  "overlayBusy": {
+    "message": "Enregistrement…"
+  },
+  "overlayQueued": {
+    "message": "En file d'attente"
+  },
+  "overlayPage": {
+    "message": "Seul le lien de la page est en file d'attente"
+  },
+  "overlaySaved": {
+    "message": "Enregistré dans la galerie"
+  },
+  "overlayRetry": {
+    "message": "Réessayer"
+  },
+  "overlayUndo": {
+    "message": "Annuler"
+  },
+  "localeCode": {
+    "message": "fr"
+  },
+  "textDirection": {
+    "message": "ltr"
+  }
+}

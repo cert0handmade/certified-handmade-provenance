@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { createOutbox } from '../../connectors/chrome/outbox.js';
 import { renderPolicy } from '../../connectors/chrome/sync-url.mjs';
 import {
-  DEFAULT_GALLERY_ORIGIN, galleryContentPattern, galleryHostPermission, normalizeGalleryOrigin,
+  DEFAULT_GALLERY_ORIGIN, normalizeGalleryOrigin,
 } from '../../connectors/chrome/gallery.js';
 
 const origin = 'https://www.certified-handmade.com';
@@ -28,8 +28,6 @@ it('normalizes gallery origins and rejects unsafe ones', () => {
   expect(DEFAULT_GALLERY_ORIGIN).toBe('https://www.certified-handmade.com');
   expect(normalizeGalleryOrigin('https://gallery.example.org/')).toBe('https://gallery.example.org');
   expect(normalizeGalleryOrigin('http://localhost:5173')).toBe('http://localhost:5173');
-  expect(galleryHostPermission('https://gallery.example.org')).toBe('https://gallery.example.org/*');
-  expect(galleryContentPattern('http://localhost:5173')).toBe('http://localhost/collect*');
   for (const raw of [
     'http://gallery.example.org', 'https://gallery.example.org/path', 'https://user:pass@gallery.example.org',
     'javascript:alert(1)', 'https://*.example.org', '',
@@ -77,6 +75,12 @@ it('refuses non-gallery senders, frames, extra fields and invalid versions', asy
   await expect(send({ ...pull, protocolVersion: 2 }, gallery)).rejects.toThrow();
   await expect(send({ ...pull, unexpected: true }, gallery)).rejects.toThrow();
   await expect(send(capture, { ...artist, url: artist.url + '&token=abc' })).rejects.toThrow();
+});
+
+it('refuses captures from private AI chat URLs', async () => {
+  const { send } = setup();
+  const chat = { ...artist, origin: 'https://chatgpt.com', url: 'https://chatgpt.com/c/123' };
+  await expect(send(capture, chat)).rejects.toThrow();
 });
 
 it('can undo only the originating operation before delivery; signed images become page-only', async () => {

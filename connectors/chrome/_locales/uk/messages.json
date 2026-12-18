@@ -1,0 +1,132 @@
+{
+  "extensionName": {
+    "message": "CHM Collector"
+  },
+  "extensionDescription": {
+    "message": "Збирайте посилання на роботи до локальної галереї Certified Handmade."
+  },
+  "actionTitle": {
+    "message": "CHM Collector"
+  },
+  "contextMenuTitle": {
+    "message": "Зібрати в CHM"
+  },
+  "openGallery": {
+    "message": "Відкрити галерею"
+  },
+  "showOnPage": {
+    "message": "Показати на цій сторінці"
+  },
+  "savePagePreview": {
+    "message": "Зберегти попередній перегляд сторінки"
+  },
+  "help": {
+    "message": "Додає тимчасову мітку до зображень на цій сторінці. Доступ до всього сайту не запитується."
+  },
+  "gallerySettings": {
+    "message": "Налаштування галереї"
+  },
+  "galleryLocation": {
+    "message": "Розташування галереї"
+  },
+  "galleryModeOfficial": {
+    "message": "Офіційна (certified-handmade.com)"
+  },
+  "galleryModeSelf": {
+    "message": "Власний хостинг"
+  },
+  "gallerySelfUrl": {
+    "message": "URL власної галереї"
+  },
+  "useGallery": {
+    "message": "Використовувати цю галерею"
+  },
+  "galleryNote": {
+    "message": "Після відкриття галереї натисніть значок розширення на вкладці галереї, щоб синхронізувати чергу."
+  },
+  "sync": {
+    "message": "Синхронізувати галерею"
+  },
+  "syncHelp": {
+    "message": "Імпортує посилання з черги до цієї галереї."
+  },
+  "syncStatus": {
+    "message": "Синхронізація з галереєю…"
+  },
+  "syncFailed": {
+    "message": "Не вдалося синхронізувати з галереєю. Перезавантажте сторінку та повторіть спробу."
+  },
+  "galleryNotConfigured": {
+    "message": "Ця галерея не є налаштованою. Змініть налаштування галереї."
+  },
+  "galleryStatusCurrent": {
+    "message": "Поточна: $url$",
+    "placeholders": {
+      "url": {
+        "content": "$1"
+      }
+    }
+  },
+  "galleryStatusSaved": {
+    "message": "Збережено: $url$",
+    "placeholders": {
+      "url": {
+        "content": "$1"
+      }
+    }
+  },
+  "galleryStatusInvalid": {
+    "message": "Введіть HTTPS-URL галереї (HTTP дозволено лише для localhost)."
+  },
+  "galleryStatusSaveFailed": {
+    "message": "Не вдалося зберегти налаштування галереї."
+  },
+  "galleryStatusLoadFailed": {
+    "message": "Не вдалося завантажити налаштування галереї."
+  },
+  "infoUnavailable": {
+    "message": "Доступно на публічних HTTPS-сторінках робіт."
+  },
+  "privateChat": {
+    "message": "Приватні чати виключено з захоплення попереднього перегляду."
+  },
+  "failedAccess": {
+    "message": "Не вдалося відобразити. Перезавантажте сторінку та повторіть спробу."
+  },
+  "noPreview": {
+    "message": "На цій сторінці не знайдено зображення для попереднього перегляду."
+  },
+  "pageOnlyQueued": {
+    "message": "URL зображення не збережено як безпечний публічний URL; до черги додано лише сторінку роботи."
+  },
+  "queued": {
+    "message": "Додано до черги. Відкрийте галерею, щоб зберегти."
+  },
+  "previewFailed": {
+    "message": "Не вдалося зберегти попередній перегляд сторінки."
+  },
+  "overlayBusy": {
+    "message": "Збереження…"
+  },
+  "overlayQueued": {
+    "message": "У черзі"
+  },
+  "overlayPage": {
+    "message": "Додано лише посилання на сторінку"
+  },
+  "overlaySaved": {
+    "message": "Збережено в галереї"
+  },
+  "overlayRetry": {
+    "message": "Повторити"
+  },
+  "overlayUndo": {
+    "message": "Скасувати"
+  },
+  "localeCode": {
+    "message": "uk"
+  },
+  "textDirection": {
+    "message": "ltr"
+  }
+}
