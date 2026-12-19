@@ -4,15 +4,15 @@ This file is for the Chrome Web Store listing and review. It is not loaded by th
 
 ## Single purpose
 
-CHM Collector saves links to artwork pages (and optional preview media URLs) from the page the user is viewing into the user's local Certified Handmade `/collect` gallery. It does not upload, track, or fetch remote content.
+CHM Collector saves links to artwork pages (and optional preview media URLs) from the page the user is viewing into the user's local Certified Handmade `/collect` gallery. It reads only the current page after the user opens the popup, stores the links locally, and does not upload or track data.
 
 ## Permissions
 
 | Permission | Why it is needed |
 | --- | --- |
-| `activeTab` | Grants temporary access to the current tab only after the user clicks the extension action. Used to inject the temporary overlay, read page-preview metadata, and inject the gallery relay on the configured `/collect` tab. |
-| `scripting` | Injects the overlay, page-preview reader, and gallery relay into the active tab under `activeTab`. |
-| `storage` | Stores the local pending queue and the chosen gallery origin. |
+| `activeTab` | Grants temporary access to the current tab only after the user clicks the extension action. Used to inject the temporary overlay, read page-preview metadata, and inject the gallery relay on the configured `/collect` tab. No host permissions are declared. |
+| `scripting` | Injects the overlay, page-preview reader, and gallery relay into the active tab under `activeTab`. No background or site-wide script injection. |
+| `storage` | Stores the local pending queue and the chosen gallery origin in `chrome.storage.local`. No analytics or remote storage. |
 
 No `host_permissions`, `optional_host_permissions`, or static `content_scripts` are declared. The extension does not request site-wide access.
 
