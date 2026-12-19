@@ -119,7 +119,7 @@
 
   function openCapture(pageUrl, imageUrl) {
     const target = captureUrl(pageUrl, imageUrl);
-    const opened = window.open(target, '_blank', 'noopener');
+    const opened = window.open(target, '_blank');
     if (opened) {
       opened.opener = null;
     } else {

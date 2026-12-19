@@ -29,7 +29,6 @@ describe('CHM Collect userscript runtime', () => {
     expect(open).toHaveBeenCalledWith(
       `https://www.certified-handmade.com/collect#v=1&add=${encodeURIComponent(pageUrl)}`,
       '_blank',
-      'noopener',
     );
   });
 
@@ -44,7 +43,6 @@ describe('CHM Collect userscript runtime', () => {
       `https://www.certified-handmade.com/collect#v=1&add=${encodeURIComponent(pageUrl)}` +
         `&image=${encodeURIComponent('https://img.example.org/art.jpg')}`,
       '_blank',
-      'noopener',
     );
   });
 
@@ -57,7 +55,6 @@ describe('CHM Collect userscript runtime', () => {
     expect(open).toHaveBeenCalledWith(
       `https://www.certified-handmade.com/collect#v=1&add=${encodeURIComponent(pageUrl)}`,
       '_blank',
-      'noopener',
     );
     expect(panel.querySelector('[data-chm-status]')!.textContent).toMatch(/No preview image found/);
   });
