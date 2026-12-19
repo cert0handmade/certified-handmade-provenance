@@ -58,15 +58,21 @@ No `host_permissions`, `optional_host_permissions`, or static `content_scripts` 
 
 **Long description:**
 
-CHM Collector saves links to artwork pages you are viewing into your local Certified Handmade `/collect` gallery. It is a companion for the optional Collect feature and works without an account.
+CHM Collector is an optional companion extension for Certified Handmade's local `/collect` gallery. It saves links to artwork pages you are viewing so you can review and keep them in your own browser.
 
-- Turn on the green switch to show bookmark buttons on images on the current page. No site-wide access is requested.
-- Save a page's preview image or playable video URL when the page exposes safe public metadata.
-- Keep pending links in a local queue and import them into the configured gallery when you open the extension on its `/collect` tab.
-- Choose the official gallery or a self-hosted gallery origin.
-- No host permissions, no analytics, no remote code, and no image uploads.
+What it does
+• Adds a green switch to the popup that shows bookmark buttons on images on the current page. The switch works only on the current page and does not request site-wide access.
+• Saves a page's preview image or playable video URL when the page exposes safe public metadata.
+• Keeps pending links in a local queue and imports them into your configured gallery when you open the extension on the gallery's `/collect` tab.
+• Lets you choose the official Certified Handmade gallery or a self-hosted gallery origin.
 
-The extension reads only the current page after you explicitly invoke it. Private AI chat URLs are excluded. Links and queue state stay in your browser until you import them into the gallery.
+Privacy and permissions
+• No host permissions, optional host permissions, content scripts, or context menus: the extension only accesses the current tab after you explicitly click its action.
+• No analytics, telemetry, remote code, or image uploads.
+• Links and queue state stay in your browser until you import them into the gallery.
+• Private AI chat URLs are excluded from preview capture and queueing.
+
+The extension is designed for the optional Collect feature at https://www.certified-handmade.com/collect. An account is not required. It does not fetch images or call a backend.
 
 ## Store listing copy (Japanese)
 
@@ -74,15 +80,21 @@ The extension reads only the current page after you explicitly invoke it. Privat
 
 **Long description:**
 
-CHM Collector は、閲覧中の作品ページのリンクをローカルの Certified Handmade `/collect` ギャラリーへ保存するための任意の拡張機能です。アカウントは不要です。
+CHM Collector は、Certified Handmade のローカル `/collect` ギャラリー向けの任意のコンパニオン拡張機能です。閲覧中の作品ページのリンクを保存し、自分のブラウザーで確認・管理できます。
 
-- ポップアップの緑のスイッチをオンにすると、現在のページの画像にブックマークボタンを表示します。サイト全体へのアクセス許可は要求しません。
-- ページが安全な公開メタデータを公開している場合、プレビュー画像や再生可能な動画 URL を保存できます。
-- 未反映のリンクはローカルキューに保持し、設定したギャラリーの `/collect` タブで拡張機能を開いたときに取り込みます。
-- 公式ギャラリーとセルフホストのギャラリーを切り替えられます。
-- ホスト権限、解析、リモートコード、画像アップロードはありません。
+主な機能
+• ポップアップの緑のスイッチで、現在のページの画像にブックマークボタンを表示します。スイッチは現在のページだけで動作し、サイト全体へのアクセス許可は要求しません。
+• ページが安全な公開メタデータを公開している場合、プレビュー画像や再生可能な動画 URL を保存できます。
+• 未反映のリンクはローカルキューに保持し、設定したギャラリーの `/collect` タブで拡張機能を開いたときに取り込みます。
+• 公式の Certified Handmade ギャラリーとセルフホストのギャラリーを切り替えられます。
 
-拡張機能は、ユーザーが明示的に操作したときだけ現在のページを読み取ります。非公開 AI チャット URL は対象外です。リンクとキューの状態は、ギャラリーへ取り込むまでブラウザー内に保持されます。
+プライバシーと権限
+• ホスト権限、任意のホスト権限、コンテンツスクリプト、コンテキストメニューはありません。拡張機能は、ユーザーが明示的に拡張機能のアクションをクリックしたときだけ現在のタブにアクセスします。
+• 解析、テレメトリ、リモートコード、画像アップロードはありません。
+• リンクとキューの状態は、ギャラリーへ取り込むまでブラウザー内に保持されます。
+• 非公開 AI チャット URL はプレビュー取得とキュー登録の対象外です。
+
+この拡張機能は https://www.certified-handmade.com/collect の任意の Collect 機能向けです。アカウントは不要です。画像の取得やバックエンドの呼び出しは行いません。
 
 ## Reviewer test steps
 
