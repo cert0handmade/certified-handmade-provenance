@@ -130,7 +130,7 @@
     "message": "ltr"
   },
   "siteToggleLabel": {
-    "message": "Show bookmark buttons on $host$",
+    "message": "Show bookmark buttons on this page ($host$)",
     "placeholders": {
       "host": {
         "content": "$1"
@@ -138,7 +138,7 @@
     }
   },
   "siteToggleHelp": {
-    "message": "Bookmark buttons appear on images on this site. Turning this on asks Chrome for access to this site only."
+    "message": "Bookmark buttons appear on images on this page. Nothing is saved until you confirm."
   },
   "siteToggleOn": {
     "message": "On"
@@ -150,7 +150,7 @@
     "message": "Updating…"
   },
   "sitePermissionDenied": {
-    "message": "Site access was not granted. Bookmark buttons were not enabled."
+    "message": "Could not show bookmark buttons on this page. Reload and try again."
   },
   "siteEnabled": {
     "message": "Bookmark buttons are now shown on $host$.",
@@ -169,6 +169,6 @@
     }
   },
   "siteToggleFailed": {
-    "message": "Could not update site access. Check the extension's site permissions and try again."
+    "message": "Could not update the bookmark buttons. Reload and try again."
   }
 }

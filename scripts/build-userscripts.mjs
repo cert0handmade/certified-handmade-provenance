@@ -6,7 +6,7 @@ import vm from 'node:vm';
 const SOURCE = fileURLToPath(new NodeURL('../connectors/userscripts/chm-collect.user.js', import.meta.url));
 const RELEASE_DIR = fileURLToPath(new NodeURL('../release/', import.meta.url));
 const REPO = 'cert0handmade/certified-handmade-provenance';
-export const DEFAULT_TAG = 'chrome-collector-v1.4.0';
+export const DEFAULT_TAG = 'chrome-collector-v1.4.1';
 
 export const targets = {
   desktop: {

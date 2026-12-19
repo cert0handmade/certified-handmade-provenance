@@ -3,7 +3,7 @@
   "minimum_chrome_version": "106",
   "default_locale": "en",
   "name": "__MSG_extensionName__",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "__MSG_extensionDescription__",
   "homepage_url": "https://www.certified-handmade.com/",
   "icons": {
@@ -12,8 +12,7 @@
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
-  "permissions": ["activeTab", "scripting", "storage", "contextMenus"],
-  "optional_host_permissions": ["https://*/*"],
+  "permissions": ["activeTab", "scripting", "storage"],
   "action": {
     "default_popup": "popup.html",
     "default_title": "__MSG_actionTitle__",

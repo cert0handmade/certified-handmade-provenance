@@ -7,8 +7,8 @@
 // @license      MIT
 // @homepageURL  https://github.com/cert0handmade/certified-handmade-provenance
 // @supportURL   https://github.com/cert0handmade/certified-handmade-provenance/issues
-// @downloadURL  https://github.com/cert0handmade/certified-handmade-provenance/releases/download/chrome-collector-v1.4.0/chm-collect.user.js
-// @updateURL    https://github.com/cert0handmade/certified-handmade-provenance/releases/download/chrome-collector-v1.4.0/chm-collect.user.js
+// @downloadURL  https://github.com/cert0handmade/certified-handmade-provenance/releases/download/chrome-collector-v1.4.1/chm-collect.user.js
+// @updateURL    https://github.com/cert0handmade/certified-handmade-provenance/releases/download/chrome-collector-v1.4.1/chm-collect.user.js
 // @match        https://www.deviantart.com/*
 // @match        https://deviantart.com/*
 // @match        https://fav.me/*

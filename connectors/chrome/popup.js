@@ -1,8 +1,5 @@
 import { capturePageUrl, isPrivateChatUrl } from './url.js';
 import { DEFAULT_GALLERY_ORIGIN, normalizeGalleryOrigin } from './gallery.js';
-import {
-  normalizeEnabledSites, siteMatchPattern, siteScriptId, withSiteEnabled,
-} from './site.js';
 import { extractPagePreview } from './page-preview.js';
 
 const msg = (key, substitutions) => chrome.i18n.getMessage(key, substitutions) || key;
@@ -15,7 +12,6 @@ const siteToggle = document.querySelector('#site-toggle');
 const siteToggleLabel = document.querySelector('#site-toggle-label');
 const siteToggleState = document.querySelector('#site-toggle-state');
 const siteToggleHelp = document.querySelector('#site-toggle-help');
-const manual = document.querySelector('#manual');
 const pageSave = document.querySelector('#page');
 const gallerySync = document.querySelector('#gallery-sync');
 const sync = document.querySelector('#sync');
@@ -36,9 +32,7 @@ document.title = msg('extensionName');
 document.querySelector('#title').textContent = msg('extensionName');
 gallery.textContent = msg('openGallery');
 galleryNote.textContent = msg('galleryNote');
-manual.textContent = msg('showOnPage');
 pageSave.textContent = msg('savePagePreview');
-document.querySelector('#help').textContent = msg('help');
 galleryHeading.textContent = msg('gallerySettings');
 galleryModeLabel.textContent = msg('galleryLocation');
 galleryOfficial.textContent = msg('galleryModeOfficial');
@@ -52,15 +46,6 @@ siteToggleHelp.textContent = msg('siteToggleHelp');
 async function readGalleryOrigin() {
   const stored = (await chrome.storage.local.get({ galleryOrigin: DEFAULT_GALLERY_ORIGIN })).galleryOrigin;
   return normalizeGalleryOrigin(stored) ?? DEFAULT_GALLERY_ORIGIN;
-}
-
-async function readEnabledSites() {
-  const stored = (await chrome.storage.local.get({ enabledSites: [] })).enabledSites;
-  return normalizeEnabledSites(stored);
-}
-
-async function writeEnabledSites(enabledSites) {
-  await chrome.storage.local.set({ enabledSites: normalizeEnabledSites(enabledSites) });
 }
 
 function parseUrl(raw) {
@@ -135,9 +120,6 @@ async function init() {
   siteToggleHelp.textContent = msg('siteToggleHelp');
   siteToggleState.textContent = msg('siteToggleOff');
 
-  const failed = () => { info.textContent = msg('failedAccess'); };
-  manual.onclick = () => injectOverlay(tab.id, siteOrigin).then(() => window.close()).catch(failed);
-
   pageSave.onclick = async () => {
     pageSave.disabled = true;
     try {
@@ -174,8 +156,6 @@ async function init() {
     }
   };
 
-  const pattern = siteMatchPattern(siteOrigin);
-  const scriptId = siteScriptId(siteOrigin);
   let siteBusy = false;
 
   const setToggle = (on) => {
@@ -188,110 +168,38 @@ async function init() {
     siteToggle.setAttribute('aria-busy', String(busy));
     if (busy) siteToggleState.textContent = msg('siteToggleBusy');
   };
-  const hasPermission = () => chrome.permissions.contains({ origins: [pattern] }).catch(() => false);
-  const isRegistered = async () => {
+  const overlayRunning = async () => {
     try {
-      const [script] = await chrome.scripting.getRegisteredContentScripts({ ids: [scriptId] });
-      return Boolean(script);
+      const [result] = await chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        func: () => Boolean(globalThis.chmOverlay),
+      });
+      return Boolean(result?.result);
     } catch {
       return false;
     }
   };
-  const register = async () => {
-    await chrome.scripting.unregisterContentScripts({ ids: [scriptId] }).catch(() => {});
-    await chrome.scripting.registerContentScripts([{
-      id: scriptId, matches: [pattern], js: ['overlay.js'], runAt: 'document_idle',
-    }]);
-  };
-  const unregister = () => chrome.scripting.unregisterContentScripts({ ids: [scriptId] }).catch(() => {});
-
-  const reconcile = async () => {
-    const sites = await readEnabledSites();
-    if (!await hasPermission()) {
-      if (sites.includes(siteOrigin)) await writeEnabledSites(withSiteEnabled(sites, siteOrigin, false));
-      setToggle(false);
-      return;
-    }
-    let registered = await isRegistered();
-    if (!registered) {
-      try {
-        await register();
-        registered = true;
-      } catch { /* keep the toggle off */ }
-    }
-    if (!registered) {
-      await chrome.permissions.remove({ origins: [pattern] }).catch(() => {});
-      if (sites.includes(siteOrigin)) await writeEnabledSites(withSiteEnabled(sites, siteOrigin, false));
-      setToggle(false);
-      return;
-    }
-    if (!sites.includes(siteOrigin)) await writeEnabledSites(withSiteEnabled(sites, siteOrigin, true));
-    setToggle(true);
-    await injectOverlay(tab.id, siteOrigin).catch(() => {});
-  };
+  const stopOverlay = () => chrome.tabs.sendMessage(tab.id, {
+    type: 'STOP', protocolVersion: 1, requestId: crypto.randomUUID(),
+  }).catch(() => {});
 
   siteToggle.onclick = async () => {
     if (siteBusy) return;
-    const next = siteToggle.getAttribute('aria-checked') !== 'true';
-    if (next) {
-      siteBusy = true;
-      let granted = false;
-      try {
-        granted = await chrome.permissions.request({ origins: [pattern] });
-      } catch {
-        granted = false;
-      }
-      if (!granted) {
-        siteBusy = false;
-        setToggle(false);
-        info.textContent = msg('sitePermissionDenied');
-        return;
-      }
-      setBusy(true);
-      try {
-        await register();
-        await injectOverlay(tab.id, siteOrigin).catch(() => {});
-        const sites = await readEnabledSites();
-        await writeEnabledSites(withSiteEnabled(sites, siteOrigin, true));
-        setToggle(true);
-        info.textContent = msg('siteEnabled', [host]);
-      } catch {
-        await chrome.permissions.remove({ origins: [pattern] }).catch(() => {});
-        await unregister();
-        await chrome.tabs.sendMessage(tab.id, {
-          type: 'STOP', protocolVersion: 1, requestId: crypto.randomUUID(),
-        }).catch(() => {});
-        setToggle(false);
-        info.textContent = msg('siteToggleFailed');
-      } finally {
-        setBusy(false);
-      }
-      return;
-    }
-
+    const previous = siteToggle.getAttribute('aria-checked') === 'true';
+    const next = !previous;
     setBusy(true);
     try {
-      await unregister();
-      const tabs = await chrome.tabs.query({ url: pattern }).catch(() => []);
-      const stop = { type: 'STOP', protocolVersion: 1, requestId: crypto.randomUUID() };
-      await Promise.all([
-        chrome.tabs.sendMessage(tab.id, stop).catch(() => {}),
-        ...tabs.filter(t => t.id !== tab.id).map(t => chrome.tabs.sendMessage(t.id, stop).catch(() => {})),
-      ]);
-      try {
-        await chrome.permissions.remove({ origins: [pattern] });
-      } catch {
-        await register().catch(() => {});
-        info.textContent = msg('siteToggleFailed');
-        return;
+      if (next) {
+        await injectOverlay(tab.id, siteOrigin);
+        setToggle(true);
+        info.textContent = msg('siteEnabled', [host]);
+      } else {
+        await stopOverlay();
+        setToggle(false);
+        info.textContent = msg('siteDisabled', [host]);
       }
-      try {
-        const sites = await readEnabledSites();
-        await writeEnabledSites(withSiteEnabled(sites, siteOrigin, false));
-      } catch { /* storage cleanup can be retried on the next popup open */ }
-      setToggle(false);
-      info.textContent = msg('siteDisabled', [host]);
     } catch {
+      setToggle(previous);
       info.textContent = msg('siteToggleFailed');
     } finally {
       setBusy(false);
@@ -299,7 +207,7 @@ async function init() {
   };
 
   setBusy(true);
-  await reconcile().catch(() => setToggle(false));
+  setToggle(await overlayRunning().catch(() => false));
   setBusy(false);
 }
 

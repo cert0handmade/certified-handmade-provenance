@@ -65,7 +65,7 @@ try {
   await expect.poll(queue).toHaveLength(0);
   await browserSession.send('Target.sendMessageToTarget', { sessionId, message: JSON.stringify({
     id: 1, method: 'Runtime.evaluate', params: { userGesture: true, expression: `
-      const press = () => document.querySelector('section:not([hidden]) #manual')?.click();
+      const press = () => document.querySelector('section:not([hidden]) #site-toggle')?.click();
       if (document.querySelector('section:not([hidden])')) press();
       else new MutationObserver(press).observe(document, { attributes: true, subtree: true });`,
     },

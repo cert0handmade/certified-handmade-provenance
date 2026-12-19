@@ -29,12 +29,12 @@ function referencedKeys(source: string) {
 }
 
 describe('Chrome Collector manifest and localization', () => {
-  it('uses Manifest V3 with minimal permissions and optional site access', () => {
+  it('uses Manifest V3 with minimal permissions and no host access', () => {
     expect(manifest.manifest_version).toBe(3);
     expect(manifest.default_locale).toBe('en');
-    expect(manifest.permissions).toEqual(['activeTab', 'scripting', 'storage', 'contextMenus']);
+    expect(manifest.permissions).toEqual(['activeTab', 'scripting', 'storage']);
     expect(manifest.host_permissions).toBeUndefined();
-    expect(manifest.optional_host_permissions).toEqual(['https://*/*']);
+    expect(manifest.optional_host_permissions).toBeUndefined();
     expect(manifest.content_scripts).toBeUndefined();
     expect(manifest.version).toMatch(/^\d+\.\d+\.\d+$/);
     expect(manifest.minimum_chrome_version).toBe('106');

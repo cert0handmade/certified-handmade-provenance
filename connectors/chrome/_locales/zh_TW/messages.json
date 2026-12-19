@@ -130,7 +130,7 @@
     "message": "ltr"
   },
   "siteToggleLabel": {
-    "message": "在 $host$ 上顯示書籤按鈕",
+    "message": "在此頁面上顯示書籤按鈕（$host$）",
     "placeholders": {
       "host": {
         "content": "$1"
@@ -138,7 +138,7 @@
     }
   },
   "siteToggleHelp": {
-    "message": "在此網站的圖片上顯示書籤按鈕。開啟後會要求 Chrome 僅存取此網站。"
+    "message": "在此頁面的圖片上顯示書籤按鈕。儲存前會先確認。"
   },
   "siteToggleOn": {
     "message": "開"
@@ -150,7 +150,7 @@
     "message": "正在更新…"
   },
   "sitePermissionDenied": {
-    "message": "未授予網站存取權限。書籤按鈕未啟用。"
+    "message": "無法在此頁面上顯示書籤按鈕。請重新載入後重試。"
   },
   "siteEnabled": {
     "message": "現在會在 $host$ 上顯示書籤按鈕。",
@@ -169,6 +169,6 @@
     }
   },
   "siteToggleFailed": {
-    "message": "無法更新網站存取權限。請檢查擴充功能的網站權限後重試。"
+    "message": "無法更新書籤按鈕。請重新載入後重試。"
   }
 }

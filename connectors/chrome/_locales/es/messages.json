@@ -130,7 +130,7 @@
     "message": "ltr"
   },
   "siteToggleLabel": {
-    "message": "Mostrar botones de marcador en $host$",
+    "message": "Mostrar botones de marcador en esta página ($host$)",
     "placeholders": {
       "host": {
         "content": "$1"
@@ -138,7 +138,7 @@
     }
   },
   "siteToggleHelp": {
-    "message": "Los botones de marcador aparecen en las imágenes de este sitio. Al activarlo, Chrome solicita acceso solo a este sitio."
+    "message": "Los botones de marcador aparecen en las imágenes de esta página. No se guarda nada hasta que confirmes."
   },
   "siteToggleOn": {
     "message": "Activado"
@@ -150,7 +150,7 @@
     "message": "Actualizando…"
   },
   "sitePermissionDenied": {
-    "message": "No se concedió acceso al sitio. Los botones de marcador no se activaron."
+    "message": "No se pudieron mostrar los botones de marcador en esta página. Recarga e inténtalo de nuevo."
   },
   "siteEnabled": {
     "message": "Los botones de marcador ya se muestran en $host$.",
@@ -169,6 +169,6 @@
     }
   },
   "siteToggleFailed": {
-    "message": "No se pudo actualizar el acceso al sitio. Revisa los permisos del sitio de la extensión e inténtalo de nuevo."
+    "message": "No se pudieron actualizar los botones de marcador. Recarga e inténtalo de nuevo."
   }
 }

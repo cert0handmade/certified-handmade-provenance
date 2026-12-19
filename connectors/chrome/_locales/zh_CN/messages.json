@@ -130,7 +130,7 @@
     "message": "ltr"
   },
   "siteToggleLabel": {
-    "message": "在 $host$ 上显示书签按钮",
+    "message": "在此页面上显示书签按钮（$host$）",
     "placeholders": {
       "host": {
         "content": "$1"
@@ -138,7 +138,7 @@
     }
   },
   "siteToggleHelp": {
-    "message": "在此网站的图片上显示书签按钮。开启后会请求 Chrome 仅访问此网站。"
+    "message": "在此页面的图片上显示书签按钮。保存前会先确认。"
   },
   "siteToggleOn": {
     "message": "开"
@@ -150,7 +150,7 @@
     "message": "正在更新…"
   },
   "sitePermissionDenied": {
-    "message": "未授予网站访问权限。书签按钮未启用。"
+    "message": "无法在此页面上显示书签按钮。请重新加载后重试。"
   },
   "siteEnabled": {
     "message": "现在会在 $host$ 上显示书签按钮。",
@@ -169,6 +169,6 @@
     }
   },
   "siteToggleFailed": {
-    "message": "无法更新网站访问权限。请检查扩展的网站权限后重试。"
+    "message": "无法更新书签按钮。请重新加载后重试。"
   }
 }

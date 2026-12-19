@@ -1,5 +1,14 @@
 # CHM Collector changelog
 
+## 1.4.1
+
+### Changed
+
+- Narrowed the Chrome Web Store permission scope to the minimum: `activeTab`, `scripting`, and `storage`. Removed `optional_host_permissions` and `contextMenus`.
+- The green switch now toggles bookmark buttons on the current page only through `activeTab`. It no longer requests site-wide access, registers a content script, or stores enabled sites.
+- Removed the right-click "Collect in CHM" context menu. The overlay button and popup remain available.
+- Updated the popup, worker, localization, docs, and tests for the per-page switch.
+
 ## 1.4.0
 
 ### Added

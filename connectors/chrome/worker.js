@@ -1,8 +1,5 @@
 import { createOutbox } from './outbox.js';
 import { DEFAULT_GALLERY_ORIGIN, normalizeGalleryOrigin } from './gallery.js';
-import {
-  normalizeEnabledSites, originFromMatchPattern, siteMatchPattern, siteScriptId,
-} from './site.js';
 
 const local = chrome.storage.local;
 const ready = local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
@@ -64,84 +61,4 @@ chrome.storage.onChanged.addListener(({ queue }, area) => {
       type: 'SAVED', protocolVersion: 1, requestId: crypto.randomUUID(), captureId: row.item.captureId,
     }, { documentId: row.owner }).catch(() => {}); // tab closed or navigated
   }
-});
-
-function createContextMenu() {
-  chrome.contextMenus.removeAll(() => {
-    chrome.contextMenus.create({
-      id: 'chm', contexts: ['image', 'video'], documentUrlPatterns: ['https://*/*'],
-      title: chrome.i18n.getMessage('contextMenuTitle') || 'Collect in CHM',
-    });
-  });
-}
-
-async function reconcileSites() {
-  await ready;
-  const { enabledSites = [] } = await local.get({ enabledSites: [] });
-  const sites = normalizeEnabledSites(enabledSites);
-  const next = [];
-  for (const origin of sites) {
-    const pattern = siteMatchPattern(origin);
-    const hasPermission = await chrome.permissions.contains({ origins: [pattern] }).catch(() => false);
-    if (!hasPermission) {
-      await chrome.scripting.unregisterContentScripts({ ids: [siteScriptId(origin)] }).catch(() => {});
-      continue;
-    }
-    const id = siteScriptId(origin);
-    let registered = false;
-    try {
-      const [script] = await chrome.scripting.getRegisteredContentScripts({ ids: [id] });
-      registered = Boolean(script);
-    } catch { /* ignore */ }
-    if (!registered) {
-      try {
-        await chrome.scripting.registerContentScripts([{
-          id, matches: [pattern], js: ['overlay.js'], runAt: 'document_idle',
-        }]);
-        registered = true;
-      } catch { /* ignore */ }
-    }
-    if (registered) next.push(origin);
-    else await chrome.permissions.remove({ origins: [pattern] }).catch(() => {});
-  }
-  if (next.length !== sites.length) await local.set({ enabledSites: next });
-}
-
-chrome.permissions.onRemoved.addListener(async ({ origins }) => {
-  try {
-    if (!origins?.length) return;
-    const removed = new Set(origins.map(originFromMatchPattern).filter(Boolean));
-    if (!removed.size) return;
-    await ready;
-    const { enabledSites = [] } = await local.get({ enabledSites: [] });
-    const sites = normalizeEnabledSites(enabledSites);
-    const next = sites.filter(origin => !removed.has(origin));
-    if (next.length !== sites.length) await local.set({ enabledSites: next });
-    for (const origin of removed) {
-      await chrome.scripting.unregisterContentScripts({ ids: [siteScriptId(origin)] }).catch(() => {});
-    }
-  } catch { /* best-effort cleanup */ }
-});
-
-chrome.runtime.onInstalled.addListener(() => {
-  createContextMenu();
-  void reconcileSites().catch(() => {});
-});
-chrome.runtime.onStartup.addListener(() => {
-  createContextMenu();
-  void reconcileSites().catch(() => {});
-});
-
-chrome.contextMenus.onClicked.addListener(async (info, tab) => {
-  if (info.menuItemId !== 'chm' || info.frameId || !tab?.id || !info.pageUrl) return;
-  const { pageUrl, srcUrl } = info;
-  const tabId = tab.id;
-  try {
-    const result = await send({ type: 'CAPTURE', protocolVersion: 1, requestId: crypto.randomUUID(),
-      imageUrl: srcUrl?.startsWith('https:') && srcUrl.length <= 4096 ? srcUrl : '' }, {
-      id: chrome.runtime.id, origin: new URL(pageUrl).origin, url: pageUrl, frameId: 0,
-      documentId: 'menu-' + crypto.randomUUID(), tab,
-    });
-    await setBadge(tabId, result.pageOnly ? 'URL' : '+1');
-  } catch { await setBadge(tabId, '!'); }
 });
