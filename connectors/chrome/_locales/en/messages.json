@@ -128,5 +128,47 @@
   },
   "textDirection": {
     "message": "ltr"
+  },
+  "siteToggleLabel": {
+    "message": "Show bookmark buttons on $host$",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteToggleHelp": {
+    "message": "Bookmark buttons appear on images on this site. Turning this on asks Chrome for access to this site only."
+  },
+  "siteToggleOn": {
+    "message": "On"
+  },
+  "siteToggleOff": {
+    "message": "Off"
+  },
+  "siteToggleBusy": {
+    "message": "Updating…"
+  },
+  "sitePermissionDenied": {
+    "message": "Site access was not granted. Bookmark buttons were not enabled."
+  },
+  "siteEnabled": {
+    "message": "Bookmark buttons are now shown on $host$.",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteDisabled": {
+    "message": "Bookmark buttons are hidden on $host$.",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteToggleFailed": {
+    "message": "Could not update site access. Check the extension's site permissions and try again."
   }
 }

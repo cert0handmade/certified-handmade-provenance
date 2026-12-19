@@ -29,12 +29,12 @@ function referencedKeys(source: string) {
 }
 
 describe('Chrome Collector manifest and localization', () => {
-  it('uses Manifest V3 with minimal permissions and no host access', () => {
+  it('uses Manifest V3 with minimal permissions and optional site access', () => {
     expect(manifest.manifest_version).toBe(3);
     expect(manifest.default_locale).toBe('en');
     expect(manifest.permissions).toEqual(['activeTab', 'scripting', 'storage', 'contextMenus']);
     expect(manifest.host_permissions).toBeUndefined();
-    expect(manifest.optional_host_permissions).toBeUndefined();
+    expect(manifest.optional_host_permissions).toEqual(['https://*/*']);
     expect(manifest.content_scripts).toBeUndefined();
     expect(manifest.version).toMatch(/^\d+\.\d+\.\d+$/);
     expect(manifest.minimum_chrome_version).toBe('106');
@@ -76,6 +76,10 @@ describe('Chrome Collector manifest and localization', () => {
       for (const key of ['galleryStatusCurrent', 'galleryStatusSaved']) {
         expect(messages[locale][key].message, `${locale}:${key}`).toContain('$url$');
         expect(messages[locale][key].placeholders?.url?.content, `${locale}:${key}`).toBe('$1');
+      }
+      for (const key of ['siteToggleLabel', 'siteEnabled', 'siteDisabled']) {
+        expect(messages[locale][key].message, `${locale}:${key}`).toContain('$host$');
+        expect(messages[locale][key].placeholders?.host?.content, `${locale}:${key}`).toBe('$1');
       }
     }
   });

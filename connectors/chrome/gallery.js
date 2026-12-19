@@ -18,6 +18,6 @@ export function normalizeGalleryOrigin(raw) {
   if (url.username || url.password || url.search || url.hash) return null;
   if (url.pathname !== '/' && url.pathname !== '') return null;
   if (url.protocol !== 'https:' && !(url.protocol === 'http:' && local)) return null;
-  if (!url.hostname || url.hostname.includes('*')) return null;
+  if (!url.hostname || url.hostname.endsWith('.') || url.hostname.includes('*')) return null;
   return url.origin;
 }

@@ -174,7 +174,65 @@ export function capturePageUrl(raw: string): string {
   return url.href;
 }
 
-export const imageUrl = capturePageUrl;
+const DEVIANTART_CDN_HOST = /^(?:images-)?wixmp-[a-z0-9]+\.wixmp\.com$/i;
+const DEVIANTART_IMAGE_PATH = /^\/f\/[0-9a-f-]{36}\/[^/]+\.(?:jpe?g|png|gif|webp|avif|bmp|tiff?)(?:\/v1\/.+\.(?:jpe?g|png|gif|webp|avif|bmp|tiff?))?$/i;
+const JWT_PART = /^[A-Za-z0-9_-]+$/;
+
+function deviantArtTokenMatchesPath(token: string, pathname: string): boolean {
+  const parts = token.split('.');
+  if (parts.length !== 3 || !parts.every(part => JWT_PART.test(part))) return false;
+  try {
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64 + '='.repeat((4 - base64.length % 4) % 4);
+    const payload = JSON.parse(atob(padded)) as { aud?: unknown; obj?: unknown };
+    if (!Array.isArray(payload.aud) || !payload.aud.includes('urn:service:image.operations')) return false;
+    const entries = Array.isArray(payload.obj) ? payload.obj : [];
+    const paths: string[] = [];
+    for (const entry of entries) {
+      const items = Array.isArray(entry) ? entry : [entry];
+      for (const item of items) {
+        if (item && typeof item === 'object' && typeof (item as { path?: unknown }).path === 'string' &&
+            (item as { path: string }).path.length > 0) {
+          paths.push((item as { path: string }).path);
+        }
+      }
+    }
+    return paths.some(path => pathname.startsWith(path));
+  } catch {
+    return false;
+  }
+}
+
+function deviantArtImageUrl(raw: string): string | null {
+  try {
+    const url = new URL(pageUrl(raw));
+    if (!DEVIANTART_CDN_HOST.test(url.hostname)) return null;
+    if (!DEVIANTART_IMAGE_PATH.test(url.pathname)) return null;
+    if (url.hash) return null;
+    const params = [...url.searchParams.entries()];
+    if (params.length !== 1 || params[0][0] !== 'token') return null;
+    if (!deviantArtTokenMatchesPath(params[0][1], url.pathname)) return null;
+    return url.href;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Public image/media URL validator. Same policy as capturePageUrl, with one
+ * narrow exception: DeviantArt's public CDN image URLs carry a signed `token`
+ * query parameter that is required to load the image. Only known Wixmp CDN
+ * hosts, image paths and tokens bound to that path are accepted.
+ */
+export function imageUrl(raw: string): string {
+  try {
+    return capturePageUrl(raw);
+  } catch (error) {
+    const deviant = deviantArtImageUrl(raw);
+    if (deviant) return deviant;
+    throw error;
+  }
+}
 
 const PIXIV_HOSTS = new Set(['pixiv.net', 'www.pixiv.net']);
 const PIXIV_ARTWORK_PATH = /^\/(?:(?:en|ja|zh|zh-tw|zh-cn|ko|fr|es|de)\/)?artworks\/(\d+)\/?$/;
@@ -193,6 +251,20 @@ export function pixivEmbedImage(page: string): string | null {
     return `https://embed.pixiv.net/decorate.php?illust_id=${match[1]}`;
   } catch {
     return null;
+  }
+}
+
+const DEVIANTART_PAGE_HOSTS = new Set(['deviantart.com', 'www.deviantart.com', 'fav.me']);
+
+/** True for public DeviantArt artwork pages and fav.me short links. */
+export function isDeviantArtPage(raw: string): boolean {
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== 'https:') return false;
+    return DEVIANTART_PAGE_HOSTS.has(url.hostname.toLowerCase()) ||
+      url.hostname.toLowerCase().endsWith('.deviantart.com');
+  } catch {
+    return false;
   }
 }
 

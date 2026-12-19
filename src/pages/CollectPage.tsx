@@ -10,7 +10,7 @@ import { fetchEmbedImage } from '../core/collect/embed';
 import { mediaKind } from '../core/collect/media';
 import { verifyCollectImage } from '../core/collect/verifyImage';
 import { clearCaptureFragment, parseCaptureHash } from '../core/collect/capture';
-import { capturePageUrl, imageUrl, isPrivateChatUrl, pixivEmbedImage } from '../core/collect/url';
+import { capturePageUrl, imageUrl, isDeviantArtPage, isPrivateChatUrl, pixivEmbedImage } from '../core/collect/url';
 import ArtworkPreview from './ArtworkPreview';
 import { connectCollector } from '../core/collect/bridge';
 import EncryptedBackup from './EncryptedBackup';
@@ -116,6 +116,7 @@ function CollectionEntry({ item, change, allowed, allow, remove, selected, toggl
   const embeddedVerified = verified && verification.scope === 'embedded-qr-or-hydra';
   const imageSrc = previewImageFor(item);
   const privateChat = Boolean(item.url && isPrivateChatUrl(item.url));
+  const deviantArtPage = Boolean(item.url && isDeviantArtPage(item.url));
   const pageSavedAsImage = Boolean(item.url && item.imageUrl === item.url && !imageSrc && !privateChat);
 
   const openDetails = () => {
@@ -194,8 +195,12 @@ function CollectionEntry({ item, change, allowed, allow, remove, selected, toggl
             ? '押すと作品ページや公開APIへ直接接続して画像プレビューを探します。取得できたURLはこの端末に保存されます。'
             : 'Connects directly to the artwork page or a public API to find an image preview, then stores that URL on this device.'}</p>
           {imageError && <p role="alert" className="ga-status-warning border rounded-xl p-3 text-xs">{ja
-            ? 'このサイトから画像プレビューを取得できませんでした。Chrome Collector の「このページのプレビューを保存」を使うか、画像URLを手動で入力してください。'
-            : 'Could not fetch an image preview from this site. Try Collector’s “Save page preview” or enter the image URL manually.'}</p>}
+            ? (deviantArtPage
+              ? 'DeviantArtはブラウザーからの直接取得を許可していません。DeviantArtの作品ページでChrome Collectorの「このページのプレビューを保存」を使うか、画像URLを手動で入力してください。'
+              : 'このサイトから画像プレビューを取得できませんでした。Chrome Collector の「このページのプレビューを保存」を使うか、画像URLを手動で入力してください。')
+            : (deviantArtPage
+              ? 'DeviantArt does not allow direct browser fetching. Open the artwork page and use Chrome Collector’s “Save page preview”, or enter the image URL manually.'
+              : 'Could not fetch an image preview from this site. Try Collector’s “Save page preview” or enter the image URL manually.')}</p>}
         </div>
       )}
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -488,7 +493,12 @@ export default function CollectPage() {
   });
   const [pending, setPending] = useState<{ url: string; imageUrl?: string; title: string; source: 'manual' | 'capture' } | null>(
     () => initialCapture.status === 'valid'
-      ? { url: initialCapture.url, title: '', source: 'capture' }
+      ? {
+          url: initialCapture.url,
+          ...(initialCapture.imageUrl ? { imageUrl: initialCapture.imageUrl } : {}),
+          title: '',
+          source: 'capture',
+        }
       : null,
   );
   const [consent, setConsent] = useState(false);
@@ -521,7 +531,12 @@ export default function CollectPage() {
     // Remove the capture fragment immediately so a reload cannot re-add the URL.
     try { window.history.replaceState(null, '', clearCaptureFragment(window.location.href)); } catch { /* keep going */ }
     if (parsed.status === 'valid') {
-      setPending({ url: parsed.url, title: '', source: 'capture' });
+      setPending({
+        url: parsed.url,
+        ...(parsed.imageUrl ? { imageUrl: parsed.imageUrl } : {}),
+        title: '',
+        source: 'capture',
+      });
       setAddOpen(false);
       setAddError('');
       setNotice(null);
@@ -602,8 +617,8 @@ export default function CollectPage() {
       setAddOpen(false);
     } catch {
       setAddError(ja
-        ? '公開HTTPS URLを確認してください。画像URLには実際の画像ファイルのURLを入力し、ページURLは作品ページ欄だけに使ってください。署名付き画像などは画像URLを空欄にしてください。'
-        : 'Check the public HTTPS URLs. Put the artwork page URL only in the page field and a direct image URL in the image field. Leave the image field blank for signed or private links.');
+        ? '公開HTTPS URLを確認してください。画像URLには実際の画像ファイルのURLを入力し、ページURLは作品ページ欄だけに使ってください。画像URLがない場合は空欄にしてください。'
+        : 'Check the public HTTPS URLs. Put the artwork page URL only in the page field and a direct image URL in the image field. Leave the image field blank if you do not have a direct image URL.');
     }
   };
 

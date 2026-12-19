@@ -128,5 +128,47 @@
   },
   "textDirection": {
     "message": "ltr"
+  },
+  "siteToggleLabel": {
+    "message": "Afficher les boutons de signet sur $host$",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteToggleHelp": {
+    "message": "Les boutons de signet apparaissent sur les images de ce site. L’activation demande à Chrome l’accès à ce site uniquement."
+  },
+  "siteToggleOn": {
+    "message": "Activé"
+  },
+  "siteToggleOff": {
+    "message": "Désactivé"
+  },
+  "siteToggleBusy": {
+    "message": "Mise à jour…"
+  },
+  "sitePermissionDenied": {
+    "message": "L’accès au site n’a pas été accordé. Les boutons de signet n’ont pas été activés."
+  },
+  "siteEnabled": {
+    "message": "Les boutons de signet sont maintenant affichés sur $host$.",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteDisabled": {
+    "message": "Les boutons de signet sont masqués sur $host$.",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteToggleFailed": {
+    "message": "Impossible de mettre à jour l’accès au site. Vérifiez les autorisations de site de l’extension et réessayez."
   }
 }

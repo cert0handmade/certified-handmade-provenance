@@ -35,15 +35,18 @@
 
 ### Userscripts アプリ（Advanced）
 
-[`connectors/userscripts/chm-collect.user.js`](../../connectors/userscripts/chm-collect.user.js) を
-Userscripts アプリのスクリプトディレクトリに追加し、Safari の拡張設定で対象サイトのみ許可する。
-`@match` を自分が使うサイトに限定すること（初期値は `https://misskey.io/notes/*` の例）。
+GitHub Release の `chm-collect-ios.user.js` を Userscripts アプリに追加し、Safari の拡張設定で対象サイトのみ許可する。
+スクリプトは公開 HTTPS 作品ページに「CHMに追加」と「プレビュー保存」の2つのボタンを表示する。
+「プレビュー保存」はページの `og:image` / `twitter:image` / `image_src` / 動画 poster などを読み、画像 URL も確認画面へ渡す（画像バイトは取得しない）。
+`@match` は DeviantArt / Pixiv / X / Bluesky / Misskey / Mastodon / ArtStation / Behance / Tumblr / Instagram を含む限定リストになっている。
+自分が使うサイトだけに限定したい場合は `@match` を編集する。非公開 AI チャット URL は `@exclude` と実行時チェックで除外される。
+セルフホスト先を使う場合はスクリプト冒頭の `BASE` を自分の HTTPS base URL に変更する。
 実機での動作確認は未実施。
 
 ## Android
 
 - **標準の安全な導線は手動 URL コピー＆ペースト**（Chrome Android は拡張・ユーザースクリプト非対応）。
-- **Firefox for Android + Tampermonkey**: `connectors/userscripts/chm-collect.user.js` を登録し、`@match` を限定して使う。
+- **Firefox for Android + Tampermonkey**: GitHub Release の `chm-collect-android.user.js` を登録し、`@match` を限定して使う。iOS 版と同じく「CHMに追加」「プレビュー保存」の2ボタンが表示される。
 - **Web Share Target**: 共有URLがサーバーへ流れるリスクを完全に排除できると実測で証明できるまで manifest に登録しない（今回未実装）。
 
 ## 保存場所の注意

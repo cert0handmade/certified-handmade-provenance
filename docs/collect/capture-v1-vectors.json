@@ -5,6 +5,7 @@
     { "id": "valid-query-and-hash", "input": "#v=1&add=https%3A%2F%2Fexample.org%2Fart%3Fx%3D1%26y%3D2%23part-2", "valid": true, "url": "https://example.org/art?x=1&y=2#part-2" },
     { "id": "valid-legacy-add", "input": "#add=https%3A%2F%2Fexample.org%2Fwork", "valid": true, "url": "https://example.org/work" },
     { "id": "valid-idn", "input": "#v=1&add=https%3A%2F%2Fb%C3%BCcher.example%2F", "valid": true, "url": "https://xn--bcher-kva.example/" },
+    { "id": "valid-image", "input": "#v=1&add=https%3A%2F%2Fexample.org%2Fart&image=https%3A%2F%2Fimg.example.org%2Fart.jpg", "valid": true, "url": "https://example.org/art", "imageUrl": "https://img.example.org/art.jpg" },
     { "id": "missing-add", "input": "#v=1", "valid": false },
     { "id": "unsupported-version", "input": "#v=2&add=https%3A%2F%2Fexample.org%2Fwork", "valid": false },
     { "id": "duplicate-key", "input": "#v=1&add=https%3A%2F%2Fexample.org%2Fa&add=https%3A%2F%2Fexample.org%2Fb", "valid": false },
@@ -18,6 +19,9 @@
     { "id": "private-v4", "input": "#v=1&add=https%3A%2F%2F10.0.0.1%2Fart", "valid": false },
     { "id": "loopback-v6", "input": "#v=1&add=https%3A%2F%2F%5B%3A%3A1%5D%2Fart", "valid": false },
     { "id": "mapped-v6", "input": "#v=1&add=https%3A%2F%2F%5B%3A%3Affff%3A7f00%3A1%5D%2Fart", "valid": false },
-    { "id": "weird-port", "input": "#v=1&add=https%3A%2F%2Fexample.org%3A8443%2Fart", "valid": false }
+    { "id": "weird-port", "input": "#v=1&add=https%3A%2F%2Fexample.org%3A8443%2Fart", "valid": false },
+    { "id": "invalid-image-http", "input": "#v=1&add=https%3A%2F%2Fexample.org%2Fart&image=http%3A%2F%2Fimg.example.org%2Fart.jpg", "valid": false },
+    { "id": "invalid-image-equals-page", "input": "#v=1&add=https%3A%2F%2Fexample.org%2Fart&image=https%3A%2F%2Fexample.org%2Fart", "valid": false },
+    { "id": "invalid-image-private-chat", "input": "#v=1&add=https%3A%2F%2Fexample.org%2Fart&image=https%3A%2F%2Fchatgpt.com%2Fc%2Fabc", "valid": false }
   ]
 }

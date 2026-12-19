@@ -30,7 +30,7 @@ it('normalizes gallery origins and rejects unsafe ones', () => {
   expect(normalizeGalleryOrigin('http://localhost:5173')).toBe('http://localhost:5173');
   for (const raw of [
     'http://gallery.example.org', 'https://gallery.example.org/path', 'https://user:pass@gallery.example.org',
-    'javascript:alert(1)', 'https://*.example.org', '',
+    'javascript:alert(1)', 'https://*.example.org', 'https://gallery.example.org.', '',
   ]) expect(normalizeGalleryOrigin(raw), raw).toBeNull();
 });
 
@@ -93,6 +93,20 @@ it('can undo only the originating operation before delivery; signed images becom
   const queued = await send({ ...capture, imageUrl: 'https://art.test/a?sig=abc' }, artist);
   expect((await send(request('PULL_CAPTURES'), gallery)).captures).toEqual([{ captureId: queued.captureId, pageUrl: 'https://art.test/1' }]);
   await expect(send({ ...undo, captureId: queued.captureId }, artist)).rejects.toThrow();
+});
+
+it('keeps a DeviantArt public CDN image URL with its token', async () => {
+  const { send } = setup();
+  const path = '/f/fcdd50ba-6241-472d-aaa5-08654a175254/dkzbwmn-9cb6be39-fe45-493c-9ba2-47ff9798f8c6.jpg';
+  const payload = btoa(JSON.stringify({
+    aud: ['urn:service:image.operations'],
+    obj: [[{ path }]],
+  })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const image = `https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com${path}/v1/fill/w_802,h_996,q_70,strp/bubble_tea_by_h0ll0wl_dkzbwmn-pre.jpg?token=eyJhbGciOiJIUzI1NiJ9.${payload}.signature`;
+  const result = await send({ ...capture, imageUrl: image }, artist);
+  expect(result.pageOnly).toBe(false);
+  const batch = await send(request('PULL_CAPTURES'), gallery);
+  expect(batch.captures[0].imageUrl).toBe(image);
 });
 
 it('falls back before a long URL pair exceeds the bookmark budget', async () => {

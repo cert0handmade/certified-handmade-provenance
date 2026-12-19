@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bookmark, decodeFile, encodeFile, makeMeta, MAX_ITEMS } from '../../src/core/collect/format';
 import { removeItems, restoreItems, type Item } from '../../src/core/collect/store';
-import { capturePageUrl, imageUrl, pageUrl, pixivEmbedImage } from '../../src/core/collect/url';
+import { capturePageUrl, imageUrl, isDeviantArtPage, pageUrl, pixivEmbedImage } from '../../src/core/collect/url';
 
 const url = 'https://example.org/post';
 const image = 'https://img.example.org/1.webp';
@@ -80,6 +80,46 @@ describe('public capture URLs', () => {
         expect(() => normalize(raw), raw).toThrow('Invalid Collect URL');
       }
     }
+  });
+});
+
+describe('DeviantArt public CDN image URLs', () => {
+  const path = '/f/fcdd50ba-6241-472d-aaa5-08654a175254/dkzbwmn-9cb6be39-fe45-493c-9ba2-47ff9798f8c6.jpg';
+  const makeToken = (aud: string[], tokenPath = path) => {
+    const payload = btoa(JSON.stringify({ aud, obj: [[{ path: tokenPath }]] }))
+      .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    return `eyJhbGciOiJIUzI1NiJ9.${payload}.signature`;
+  };
+  const token = makeToken(['urn:service:image.operations']);
+  const image = `https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com${path}/v1/fill/w_802,h_996,q_70,strp/bubble_tea_by_h0ll0wl_dkzbwmn-pre.jpg?token=${token}`;
+
+  it('accepts the signed public CDN image URL only through imageUrl', () => {
+    expect(imageUrl(image)).toBe(image);
+    expect(() => capturePageUrl(image)).toThrow('Invalid Collect URL');
+    expect(pageUrl(image)).toBe(image);
+    expect(imageUrl(`https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com${path}?token=${token}`)).toBe(
+      `https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com${path}?token=${token}`,
+    );
+  });
+
+  it('rejects tokens for other hosts, paths, audiences or extra parameters', () => {
+    for (const raw of [
+      image.replace('images-wixmp-', 'evil-'),
+      image.replace('/f/', '/x/'),
+      image.replace(token, makeToken(['urn:other'])),
+      image.replace(token, makeToken(['urn:service:image.operations'], '/f/other.jpg')),
+      image.replace('token=', 'token=x&sig='),
+      image.replace(token, 'not-a-jwt'),
+      image.replace('?token=', '?token=') + '#fragment',
+    ]) expect(() => imageUrl(raw), raw).toThrow('Invalid Collect URL');
+  });
+
+  it('recognizes DeviantArt artwork pages and short links', () => {
+    expect(isDeviantArtPage('https://www.deviantart.com/h0ll0wl/art/Bubble-Tea-1268665583')).toBe(true);
+    expect(isDeviantArtPage('https://deviantart.com/h0ll0wl/art/Bubble-Tea-1268665583')).toBe(true);
+    expect(isDeviantArtPage('https://fav.me/dkzbwmn')).toBe(true);
+    expect(isDeviantArtPage('http://www.deviantart.com/art')).toBe(false);
+    expect(isDeviantArtPage('https://evil.example/deviantart.com')).toBe(false);
   });
 });
 

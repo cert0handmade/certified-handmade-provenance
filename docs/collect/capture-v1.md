@@ -7,14 +7,16 @@ Web本体へ作品ページURLを渡すための、サイドエフェクトの�
 
 ```
 https://<collect-base>/collect#v=1&add=<encodeURIComponent(page URL)>
+https://<collect-base>/collect#v=1&add=<encodeURIComponent(page URL)>&image=<encodeURIComponent(image URL)>
 ```
 
 - `v`: 必須のプロトコルバージョン。v1 は `1` のみ。
 - `add`: 必須の作品ページURL。送信側で `encodeURIComponent` により **一度だけ** エンコードする。
+- `image`: 任意の公開画像・GIF・動画URL。送信側で `encodeURIComponent` により **一度だけ** エンコードする。画像バイトは含めない。`imageUrl()` の公開URL検証（HTTPS、認証情報・非デフォルトポート・ローカル/プライベートIPの拒否、DeviantArt公開CDNの `token` 例外）を通る必要がある。ページURLと同一の値、非公開AIチャットURLは拒否する。
 - 後方互換として `#add=<encoded URL>`（vなし）も v1 として受理する。
 - `#` 以降はブラウザがHTTPリクエストに含めない。保存は行わず、Collect の確認画面を開くだけ。
 - サポートするセルフホスト先は利用者の設定（ブックマークレット/userscript の BASE URL）。公式ドメインへ自動送信しない。
-- v1 には秘密鍵・認証トークン・画像・任意HTML・巨大Proofを含めない。未知のパラメータは拒否する。
+- v1 には秘密鍵・認証トークン・画像バイト・任意HTML・巨大Proofを含めない。未知のパラメータは拒否する。
 
 ## 受信側の手順
 
@@ -22,7 +24,7 @@ https://<collect-base>/collect#v=1&add=<encodeURIComponent(page URL)>
 2. 捕捉用フラグメントと判定できたら `history.replaceState` で `#` 以降だけを除去する。
    パス・クエリなど他のルーティング状態は変更しない。再読み込みによる再追加を防ぐ。
 3. 解析結果が不正ならエラーを表示して終了（保存しない）。
-4. 有効なら確認画面に URL・保存先ホスト・任意タイトル入力・保存/キャンセルを表示する。
+4. 有効なら確認画面に URL・任意の画像URL・保存先ホスト・任意タイトル入力・保存/キャンセルを表示する。
    自動保存・自動fetch・自動遷移はしない。
 5. 保存時に URL を再検証し、IndexedDB のトランザクション内で重複キーを確認してから保存する。
    成功・既存登録・失敗を区別して表示する。
@@ -49,4 +51,4 @@ https://<collect-base>/collect#v=1&add=<encodeURIComponent(page URL)>
 - 解析/生成: `src/core/collect/capture.ts`（`parseCaptureHash` / `buildCaptureUrl` / `clearCaptureFragment`）
 - 確認画面: `src/pages/CollectPage.tsx`
 - ブックマークレット: `connectors/bookmarklet/collect.js`
-- Userscript 例: `connectors/userscripts/chm-collect.user.js`
+- Userscript: `connectors/userscripts/chm-collect.user.js`（iOS/Android向けビルドは `scripts/build-userscripts.mjs`）

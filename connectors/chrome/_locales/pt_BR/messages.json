@@ -128,5 +128,47 @@
   },
   "textDirection": {
     "message": "ltr"
+  },
+  "siteToggleLabel": {
+    "message": "Mostrar botões de marcador em $host$",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteToggleHelp": {
+    "message": "Os botões de marcador aparecem nas imagens deste site. Ao ativar, o Chrome solicita acesso somente a este site."
+  },
+  "siteToggleOn": {
+    "message": "Ativado"
+  },
+  "siteToggleOff": {
+    "message": "Desativado"
+  },
+  "siteToggleBusy": {
+    "message": "Atualizando…"
+  },
+  "sitePermissionDenied": {
+    "message": "O acesso ao site não foi concedido. Os botões de marcador não foram ativados."
+  },
+  "siteEnabled": {
+    "message": "Os botões de marcador agora aparecem em $host$.",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteDisabled": {
+    "message": "Os botões de marcador foram ocultados em $host$.",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteToggleFailed": {
+    "message": "Não foi possível atualizar o acesso ao site. Verifique as permissões de site da extensão e tente novamente."
   }
 }

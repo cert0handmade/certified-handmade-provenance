@@ -151,9 +151,10 @@
   }
   window.navigation?.addEventListener('currententrychange', schedule, { signal: events.signal });
   function receive(message, sender) {
-    if (sender.id !== chrome.runtime.id || message.protocolVersion !== 1) return;
-    if (message.type === 'SAVED') {
+    if (!message || sender.id !== chrome.runtime.id || message.protocolVersion !== 1) return;
+    if (message.type === 'SAVED' && typeof message.captureId === 'string') {
       saved.add(message.captureId);
+      if (saved.size > 1000) saved.delete(saved.values().next().value);
       schedule();
     } else if (message.type === 'STOP') {
       events.abort();

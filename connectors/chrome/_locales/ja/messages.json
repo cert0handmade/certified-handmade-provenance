@@ -128,5 +128,47 @@
   },
   "textDirection": {
     "message": "ltr"
+  },
+  "siteToggleLabel": {
+    "message": "$host$ でブックマークボタンを表示",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteToggleHelp": {
+    "message": "このサイトの画像にブックマークボタンを表示します。オンにすると、このサイトへのアクセス許可をChromeに求めます。"
+  },
+  "siteToggleOn": {
+    "message": "オン"
+  },
+  "siteToggleOff": {
+    "message": "オフ"
+  },
+  "siteToggleBusy": {
+    "message": "更新中…"
+  },
+  "sitePermissionDenied": {
+    "message": "サイトへのアクセスが許可されませんでした。ブックマークボタンは有効になりませんでした。"
+  },
+  "siteEnabled": {
+    "message": "$host$ でブックマークボタンを表示するようにしました。",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteDisabled": {
+    "message": "$host$ でブックマークボタンを非表示にしました。",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteToggleFailed": {
+    "message": "サイトのアクセス設定を更新できませんでした。拡張機能のサイト権限を確認して再試行してください。"
   }
 }

@@ -128,5 +128,47 @@
   },
   "textDirection": {
     "message": "ltr"
+  },
+  "siteToggleLabel": {
+    "message": "Lesezeichen-Schaltflächen auf $host$ anzeigen",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteToggleHelp": {
+    "message": "Lesezeichen-Schaltflächen erscheinen auf Bildern dieser Website. Beim Aktivieren fragt Chrome nur nach Zugriff auf diese Website."
+  },
+  "siteToggleOn": {
+    "message": "Ein"
+  },
+  "siteToggleOff": {
+    "message": "Aus"
+  },
+  "siteToggleBusy": {
+    "message": "Wird aktualisiert…"
+  },
+  "sitePermissionDenied": {
+    "message": "Der Website-Zugriff wurde nicht gewährt. Die Lesezeichen-Schaltflächen wurden nicht aktiviert."
+  },
+  "siteEnabled": {
+    "message": "Lesezeichen-Schaltflächen werden jetzt auf $host$ angezeigt.",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteDisabled": {
+    "message": "Lesezeichen-Schaltflächen sind auf $host$ ausgeblendet.",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteToggleFailed": {
+    "message": "Der Website-Zugriff konnte nicht aktualisiert werden. Prüfe die Website-Berechtigungen der Erweiterung und versuche es erneut."
   }
 }

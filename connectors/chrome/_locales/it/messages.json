@@ -128,5 +128,47 @@
   },
   "textDirection": {
     "message": "ltr"
+  },
+  "siteToggleLabel": {
+    "message": "Mostra pulsanti segnalibro su $host$",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteToggleHelp": {
+    "message": "I pulsanti segnalibro compaiono sulle immagini di questo sito. Attivandoli, Chrome chiede l’accesso solo a questo sito."
+  },
+  "siteToggleOn": {
+    "message": "Attivo"
+  },
+  "siteToggleOff": {
+    "message": "Disattivo"
+  },
+  "siteToggleBusy": {
+    "message": "Aggiornamento…"
+  },
+  "sitePermissionDenied": {
+    "message": "L’accesso al sito non è stato concesso. I pulsanti segnalibro non sono stati attivati."
+  },
+  "siteEnabled": {
+    "message": "I pulsanti segnalibro sono ora mostrati su $host$.",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteDisabled": {
+    "message": "I pulsanti segnalibro sono nascosti su $host$.",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteToggleFailed": {
+    "message": "Impossibile aggiornare l’accesso al sito. Controlla le autorizzazioni del sito dell’estensione e riprova."
   }
 }

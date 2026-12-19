@@ -1,5 +1,21 @@
 # CHM Collector changelog
 
+## 1.4.0
+
+### Added
+
+- Green per-site switch in the popup: reads the current site domain and, when turned on, requests optional host access for that HTTPS origin only, registers the overlay content script, and shows bookmark buttons on the site. Turning it off unregisters the script, stops existing overlays, and removes the permission.
+- "Show on this page only" remains available without granting site access.
+- DeviantArt public CDN image URLs with their signed `token` query parameter are accepted by the image URL policy when the host, path, and token payload match. This lets the Collector's page preview and image overlay save DeviantArt previews instead of falling back to page-only.
+- Added `site.js` and `page-preview.js` helpers with unit tests.
+
+### Fixed
+
+- Gallery sync re-checks the active tab origin and `/collect` path before injecting the relay.
+- Page preview falls back to page-only when the extracted image URL is too long, invalid, or identical to the page URL.
+- Badge failures no longer turn a successful queue operation into an error.
+- Popup shows a DeviantArt-specific hint when direct browser preview fetching is blocked by CORS.
+
 ## 1.3.0
 
 ### Changed

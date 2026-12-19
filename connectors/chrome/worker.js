@@ -1,5 +1,8 @@
 import { createOutbox } from './outbox.js';
 import { DEFAULT_GALLERY_ORIGIN, normalizeGalleryOrigin } from './gallery.js';
+import {
+  normalizeEnabledSites, originFromMatchPattern, siteMatchPattern, siteScriptId,
+} from './site.js';
 
 const local = chrome.storage.local;
 const ready = local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
@@ -13,6 +16,12 @@ const send = createOutbox(chrome.runtime.id, async () => {
   return (await local.get({ queue: [] })).queue;
 }, queue => local.set({ queue }), readGalleryOrigin);
 
+async function setBadge(tabId, text) {
+  try {
+    await chrome.action.setBadgeText({ tabId, text });
+  } catch { /* the tab may have been closed */ }
+}
+
 async function queuePage(message) {
   if (message.protocolVersion !== 1 || typeof message.requestId !== 'string' ||
       typeof message.tabId !== 'number' || typeof message.pageUrl !== 'string' ||
@@ -24,7 +33,7 @@ async function queuePage(message) {
     id: chrome.runtime.id, origin: new URL(message.pageUrl).origin, url: message.pageUrl, frameId: 0,
     documentId: 'page-' + crypto.randomUUID(), tab,
   });
-  await chrome.action.setBadgeText({ tabId: tab.id, text: result.pageOnly ? 'URL' : '+1' });
+  await setBadge(tab.id, result.pageOnly ? 'URL' : '+1');
   return result;
 }
 
@@ -66,8 +75,62 @@ function createContextMenu() {
   });
 }
 
-chrome.runtime.onInstalled.addListener(createContextMenu);
-chrome.runtime.onStartup.addListener(createContextMenu);
+async function reconcileSites() {
+  await ready;
+  const { enabledSites = [] } = await local.get({ enabledSites: [] });
+  const sites = normalizeEnabledSites(enabledSites);
+  const next = [];
+  for (const origin of sites) {
+    const pattern = siteMatchPattern(origin);
+    const hasPermission = await chrome.permissions.contains({ origins: [pattern] }).catch(() => false);
+    if (!hasPermission) {
+      await chrome.scripting.unregisterContentScripts({ ids: [siteScriptId(origin)] }).catch(() => {});
+      continue;
+    }
+    const id = siteScriptId(origin);
+    let registered = false;
+    try {
+      const [script] = await chrome.scripting.getRegisteredContentScripts({ ids: [id] });
+      registered = Boolean(script);
+    } catch { /* ignore */ }
+    if (!registered) {
+      try {
+        await chrome.scripting.registerContentScripts([{
+          id, matches: [pattern], js: ['overlay.js'], runAt: 'document_idle',
+        }]);
+        registered = true;
+      } catch { /* ignore */ }
+    }
+    if (registered) next.push(origin);
+    else await chrome.permissions.remove({ origins: [pattern] }).catch(() => {});
+  }
+  if (next.length !== sites.length) await local.set({ enabledSites: next });
+}
+
+chrome.permissions.onRemoved.addListener(async ({ origins }) => {
+  try {
+    if (!origins?.length) return;
+    const removed = new Set(origins.map(originFromMatchPattern).filter(Boolean));
+    if (!removed.size) return;
+    await ready;
+    const { enabledSites = [] } = await local.get({ enabledSites: [] });
+    const sites = normalizeEnabledSites(enabledSites);
+    const next = sites.filter(origin => !removed.has(origin));
+    if (next.length !== sites.length) await local.set({ enabledSites: next });
+    for (const origin of removed) {
+      await chrome.scripting.unregisterContentScripts({ ids: [siteScriptId(origin)] }).catch(() => {});
+    }
+  } catch { /* best-effort cleanup */ }
+});
+
+chrome.runtime.onInstalled.addListener(() => {
+  createContextMenu();
+  void reconcileSites().catch(() => {});
+});
+chrome.runtime.onStartup.addListener(() => {
+  createContextMenu();
+  void reconcileSites().catch(() => {});
+});
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   if (info.menuItemId !== 'chm' || info.frameId || !tab?.id || !info.pageUrl) return;
@@ -79,6 +142,6 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
       id: chrome.runtime.id, origin: new URL(pageUrl).origin, url: pageUrl, frameId: 0,
       documentId: 'menu-' + crypto.randomUUID(), tab,
     });
-    await chrome.action.setBadgeText({ tabId, text: result.pageOnly ? 'URL' : '+1' });
-  } catch { await chrome.action.setBadgeText({ tabId, text: '!' }); }
+    await setBadge(tabId, result.pageOnly ? 'URL' : '+1');
+  } catch { await setBadge(tabId, '!'); }
 });

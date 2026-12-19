@@ -84,6 +84,23 @@ describe('image preview resolution', () => {
     });
   });
 
+  it('accepts a DeviantArt CDN image URL with its public token', async () => {
+    const path = '/f/fcdd50ba-6241-472d-aaa5-08654a175254/dkzbwmn-9cb6be39-fe45-493c-9ba2-47ff9798f8c6.jpg';
+    const payload = btoa(JSON.stringify({
+      aud: ['urn:service:image.operations'],
+      obj: [[{ path }]],
+    })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const image = `https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com${path}/v1/fill/w_802,h_996,q_70,strp/bubble_tea_by_h0ll0wl_dkzbwmn-pre.jpg?token=eyJhbGciOiJIUzI1NiJ9.${payload}.signature`;
+    vi.stubGlobal('fetch', vi.fn(async () => html(
+      `<meta property="og:image" content="${image}">`,
+    )));
+
+    await expect(fetchEmbedImage('https://www.deviantart.com/h0ll0wl/art/Bubble-Tea-1268665583')).resolves.toEqual({
+      imageUrl: image,
+      provider: 'Page metadata',
+    });
+  });
+
   it('uses Mastodon status media previews', async () => {
     const fetchMock = vi.fn(async () => json({
       media_attachments: [{

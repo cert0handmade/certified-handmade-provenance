@@ -4,14 +4,18 @@ import { buildCaptureUrl, clearCaptureFragment, parseCaptureHash } from '../../s
 import { pageUrl } from '../../src/core/collect/url';
 
 const vectors = JSON.parse(readFileSync('docs/collect/capture-v1-vectors.json', 'utf8')) as {
-  fragments: Array<{ id: string; input: string; valid: boolean; url?: string }>;
+  fragments: Array<{ id: string; input: string; valid: boolean; url?: string; imageUrl?: string }>;
 };
 
 describe('Capture Protocol v1', () => {
   it.each(vectors.fragments)('$id', (vector) => {
     const result = parseCaptureHash(vector.input);
     if (vector.valid) {
-      expect(result).toEqual({ status: 'valid', url: vector.url });
+      expect(result).toEqual({
+        status: 'valid',
+        url: vector.url,
+        ...(vector.imageUrl ? { imageUrl: vector.imageUrl } : {}),
+      });
     } else {
       expect(result.status).toBe('invalid');
     }
@@ -34,6 +38,44 @@ describe('Capture Protocol v1', () => {
     expect(parseCaptureHash(new URL(capture).hash)).toEqual({ status: 'valid', url: 'https://example.org/art?x=1#part' });
     expect(() => buildCaptureUrl('http://archive.example', 'https://example.org/art')).toThrow();
     expect(() => buildCaptureUrl('https://archive.example/?x=1', 'https://example.org/art')).toThrow();
+  });
+
+  it('carries an optional public image URL without image bytes', () => {
+    const capture = buildCaptureUrl(
+      'https://archive.example/chm',
+      'https://example.org/art',
+      'https://img.example.org/art.jpg',
+    );
+    expect(capture).toBe(
+      'https://archive.example/chm/collect#v=1&add=https%3A%2F%2Fexample.org%2Fart&image=https%3A%2F%2Fimg.example.org%2Fart.jpg',
+    );
+    expect(parseCaptureHash(new URL(capture).hash)).toEqual({
+      status: 'valid',
+      url: 'https://example.org/art',
+      imageUrl: 'https://img.example.org/art.jpg',
+    });
+    expect(() => buildCaptureUrl('https://archive.example', 'https://example.org/art', 'http://img.example.org/art.jpg')).toThrow();
+    expect(() => buildCaptureUrl('https://archive.example', 'https://example.org/art', 'https://example.org/art')).toThrow();
+    expect(() => buildCaptureUrl('https://archive.example', 'https://example.org/art', 'https://chatgpt.com/c/abc')).toThrow();
+  });
+
+  it('accepts a DeviantArt public CDN image URL with its token', () => {
+    const path = '/f/fcdd50ba-6241-472d-aaa5-08654a175254/dkzbwmn-9cb6be39-fe45-493c-9ba2-47ff9798f8c6.jpg';
+    const payload = btoa(JSON.stringify({
+      aud: ['urn:service:image.operations'],
+      obj: [[{ path }]],
+    })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const image = `https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com${path}/v1/fill/w_802,h_996,q_70,strp/bubble_tea_by_h0ll0wl_dkzbwmn-pre.jpg?token=eyJhbGciOiJIUzI1NiJ9.${payload}.signature`;
+    const capture = buildCaptureUrl(
+      'https://www.certified-handmade.com',
+      'https://www.deviantart.com/h0ll0wl/art/Bubble-Tea-1268665583',
+      image,
+    );
+    expect(parseCaptureHash(new URL(capture).hash)).toEqual({
+      status: 'valid',
+      url: 'https://www.deviantart.com/h0ll0wl/art/Bubble-Tea-1268665583',
+      imageUrl: image,
+    });
   });
 
   it('clears only the capture fragment', () => {

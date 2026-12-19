@@ -185,6 +185,19 @@ it('handles Capture Protocol v1 fragments: confirm, save, and strip the fragment
   expect(await screen.findByText(/Saved to your collection/)).toBeTruthy();
 });
 
+it('passes an optional image URL from a capture fragment to the confirmation screen', async () => {
+  window.history.replaceState(null, '',
+    '/collect#v=1&add=https%3A%2F%2Fexample.org%2Fcaptured&image=https%3A%2F%2Fimg.example.org%2Fart.jpg');
+  show();
+  const confirm = await screen.findByTestId('collect-confirm');
+  expect(confirm).toHaveTextContent('https://example.org/captured');
+  expect(confirm).toHaveTextContent('https://img.example.org/art.jpg');
+  fireEvent.click(screen.getByTestId('collect-confirm-save'));
+  await waitFor(() => expect(store.addUrl).toHaveBeenCalledWith('https://example.org/captured', {
+    title: '', source: 'capture', imageUrl: 'https://img.example.org/art.jpg',
+  }));
+});
+
 it('rejects an invalid capture fragment without saving or re-adding on reload', async () => {
   window.history.replaceState(null, '', '/collect#v=1&add=https%3A%2F%2F127.0.0.1%2Fsecret');
   show();
@@ -424,6 +437,17 @@ it('resolves and stores an image preview only after an explicit click', async ()
   expect(fetchMock).toHaveBeenCalledWith(
     'https://x.com/artist/status/123',
     expect.objectContaining({ credentials: 'omit', referrerPolicy: 'no-referrer' }),
+  );
+});
+
+it('shows a DeviantArt-specific hint when direct preview fetching is blocked', async () => {
+  items = [urlItem('da-1', 'https://www.deviantart.com/h0ll0wl/art/Bubble-Tea-1268665583')];
+  const fetchMock = vi.fn(async () => { throw new TypeError('Failed to fetch'); });
+  vi.stubGlobal('fetch', fetchMock);
+  show();
+  fireEvent.click(await screen.findByRole('button', { name: 'Fetch image preview' }));
+  expect((await screen.findByRole('alert')).textContent).toMatch(
+    /DeviantArt does not allow direct browser fetching/,
   );
 });
 

@@ -128,5 +128,47 @@
   },
   "textDirection": {
     "message": "ltr"
+  },
+  "siteToggleLabel": {
+    "message": "Показывать кнопки закладок на $host$",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteToggleHelp": {
+    "message": "Кнопки закладок появляются на изображениях этого сайта. При включении Chrome запрашивает доступ только к этому сайту."
+  },
+  "siteToggleOn": {
+    "message": "Вкл."
+  },
+  "siteToggleOff": {
+    "message": "Выкл."
+  },
+  "siteToggleBusy": {
+    "message": "Обновление…"
+  },
+  "sitePermissionDenied": {
+    "message": "Доступ к сайту не предоставлен. Кнопки закладок не включены."
+  },
+  "siteEnabled": {
+    "message": "Кнопки закладок теперь показываются на $host$.",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteDisabled": {
+    "message": "Кнопки закладок скрыты на $host$.",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteToggleFailed": {
+    "message": "Не удалось обновить доступ к сайту. Проверьте разрешения расширения для сайтов и повторите попытку."
   }
 }

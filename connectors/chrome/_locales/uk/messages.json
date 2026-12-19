@@ -128,5 +128,47 @@
   },
   "textDirection": {
     "message": "ltr"
+  },
+  "siteToggleLabel": {
+    "message": "Показувати кнопки закладок на $host$",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteToggleHelp": {
+    "message": "Кнопки закладок з’являються на зображеннях цього сайту. Увімкнення запитує в Chrome доступ лише до цього сайту."
+  },
+  "siteToggleOn": {
+    "message": "Увімк."
+  },
+  "siteToggleOff": {
+    "message": "Вимк."
+  },
+  "siteToggleBusy": {
+    "message": "Оновлення…"
+  },
+  "sitePermissionDenied": {
+    "message": "Доступ до сайту не надано. Кнопки закладок не ввімкнено."
+  },
+  "siteEnabled": {
+    "message": "Кнопки закладок тепер показуються на $host$.",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteDisabled": {
+    "message": "Кнопки закладок приховано на $host$.",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteToggleFailed": {
+    "message": "Не вдалося оновити доступ до сайту. Перевірте дозволи розширення для сайтів і повторіть спробу."
   }
 }

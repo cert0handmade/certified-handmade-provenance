@@ -1,12 +1,12 @@
-import { pageUrl } from './url';
+import { imageUrl, isPrivateChatUrl, pageUrl } from './url';
 
 export const CAPTURE_VERSION = 1;
 export const MAX_CAPTURE_FRAGMENT_BYTES = 16384;
 
 export type CaptureParse =
   | { status: 'none' }
-  | { status: 'valid'; url: string }
-  | { status: 'invalid'; reason: 'size' | 'format' | 'version' | 'duplicate' | 'unknown' | 'missing' | 'url' };
+  | { status: 'valid'; url: string; imageUrl?: string }
+  | { status: 'invalid'; reason: 'size' | 'format' | 'version' | 'duplicate' | 'unknown' | 'missing' | 'url' | 'image' };
 
 const utf8 = new TextEncoder();
 
@@ -50,7 +50,9 @@ export function parseCaptureHash(hash: string): CaptureParse {
 
   const keys = new Set(pairs.map(([key]) => key));
   if (!keys.has('add') && !keys.has('v')) return { status: 'none' };
-  if (pairs.some(([key]) => key !== 'add' && key !== 'v')) return { status: 'invalid', reason: 'unknown' };
+  if (pairs.some(([key]) => key !== 'add' && key !== 'v' && key !== 'image')) {
+    return { status: 'invalid', reason: 'unknown' };
+  }
   if (new Set(pairs.map(([key]) => key)).size !== pairs.length) return { status: 'invalid', reason: 'duplicate' };
 
   const version = pairs.find(([key]) => key === 'v')?.[1];
@@ -58,20 +60,41 @@ export function parseCaptureHash(hash: string): CaptureParse {
   const add = pairs.find(([key]) => key === 'add')?.[1];
   if (add === undefined || add.length === 0) return { status: 'invalid', reason: 'missing' };
 
+  let url: string;
   try {
-    return { status: 'valid', url: pageUrl(add) };
+    url = pageUrl(add);
   } catch {
     return { status: 'invalid', reason: 'url' };
   }
+  const image = pairs.find(([key]) => key === 'image')?.[1];
+  if (image === undefined) return { status: 'valid', url };
+  let normalizedImage: string;
+  try {
+    normalizedImage = imageUrl(image);
+  } catch {
+    return { status: 'invalid', reason: 'image' };
+  }
+  if (normalizedImage === url || isPrivateChatUrl(normalizedImage)) {
+    return { status: 'invalid', reason: 'image' };
+  }
+  return { status: 'valid', url, imageUrl: normalizedImage };
 }
 
 /** Builds the Capture Protocol v1 URL for a configured Collect base URL. */
-export function buildCaptureUrl(base: string, page: string): string {
+export function buildCaptureUrl(base: string, page: string, image?: string): string {
   const baseUrl = new URL(pageUrl(base));
   if (baseUrl.search || baseUrl.hash) throw new Error('Invalid Collect base URL');
   const target = pageUrl(page);
+  let imageTarget: string | undefined;
+  if (image !== undefined) {
+    imageTarget = imageUrl(image);
+    if (imageTarget === target || isPrivateChatUrl(imageTarget)) {
+      throw new Error('Invalid Collect image URL');
+    }
+  }
   const path = baseUrl.pathname.replace(/\/+$/, '');
-  return `${baseUrl.origin}${path}/collect#v=${CAPTURE_VERSION}&add=${encodeURIComponent(target)}`;
+  return `${baseUrl.origin}${path}/collect#v=${CAPTURE_VERSION}&add=${encodeURIComponent(target)}` +
+    (imageTarget ? `&image=${encodeURIComponent(imageTarget)}` : '');
 }
 
 /** Removes only the capture fragment while preserving the path and query. */

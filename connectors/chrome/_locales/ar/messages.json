@@ -128,5 +128,47 @@
   },
   "textDirection": {
     "message": "rtl"
+  },
+  "siteToggleLabel": {
+    "message": "إظهار أزرار الإشارة على $host$",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteToggleHelp": {
+    "message": "تظهر أزرار الإشارة على صور هذا الموقع. عند التشغيل، يطلب Chrome الوصول إلى هذا الموقع فقط."
+  },
+  "siteToggleOn": {
+    "message": "تشغيل"
+  },
+  "siteToggleOff": {
+    "message": "إيقاف"
+  },
+  "siteToggleBusy": {
+    "message": "جارٍ التحديث…"
+  },
+  "sitePermissionDenied": {
+    "message": "لم يُمنح الوصول إلى الموقع. لم يتم تفعيل أزرار الإشارة."
+  },
+  "siteEnabled": {
+    "message": "تظهر أزرار الإشارة الآن على $host$.",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteDisabled": {
+    "message": "تم إخفاء أزرار الإشارة على $host$.",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteToggleFailed": {
+    "message": "تعذر تحديث الوصول إلى الموقع. تحقق من أذونات المواقع الخاصة بالامتداد وحاول مرة أخرى."
   }
 }

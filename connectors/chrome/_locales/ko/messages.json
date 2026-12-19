@@ -128,5 +128,47 @@
   },
   "textDirection": {
     "message": "ltr"
+  },
+  "siteToggleLabel": {
+    "message": "$host$에서 북마크 버튼 표시",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteToggleHelp": {
+    "message": "이 사이트의 이미지에 북마크 버튼을 표시합니다. 켜면 Chrome에 이 사이트에 대한 접근 권한만 요청합니다."
+  },
+  "siteToggleOn": {
+    "message": "켜짐"
+  },
+  "siteToggleOff": {
+    "message": "꺼짐"
+  },
+  "siteToggleBusy": {
+    "message": "업데이트 중…"
+  },
+  "sitePermissionDenied": {
+    "message": "사이트 접근 권한이 허용되지 않았습니다. 북마크 버튼이 활성화되지 않았습니다."
+  },
+  "siteEnabled": {
+    "message": "이제 $host$에서 북마크 버튼이 표시됩니다.",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteDisabled": {
+    "message": "$host$에서 북마크 버튼이 숨겨졌습니다.",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteToggleFailed": {
+    "message": "사이트 접근 권한을 업데이트할 수 없습니다. 확장 프로그램의 사이트 권한을 확인한 후 다시 시도하세요."
   }
 }

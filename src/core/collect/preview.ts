@@ -61,7 +61,7 @@ export async function fetchNotePreview(rawUrl: string): Promise<NotePreview> {
     });
     if (!response.ok) throw new Error('Preview unavailable');
     const raw = await response.text();
-    if (raw.length > MAX_RESPONSE_CHARS) throw new Error('Preview too large');
+    if (new TextEncoder().encode(raw).length > MAX_RESPONSE_CHARS) throw new Error('Preview too large');
 
     const data = JSON.parse(raw) as {
       id?: unknown;

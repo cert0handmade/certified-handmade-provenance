@@ -45,7 +45,7 @@ async function fetchLimited(url: string, init: RequestInit, limit: number): Prom
     const reader = response.body?.getReader();
     if (!reader) {
       const text = await response.text();
-      if (text.length > limit) throw new Error('Preview too large');
+      if (new TextEncoder().encode(text).length > limit) throw new Error('Preview too large');
       return text;
     }
     const chunks: Uint8Array[] = [];
