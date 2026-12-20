@@ -34,6 +34,12 @@ function displayTitle(item: Item): string {
   return item.url ?? '';
 }
 
+function visibleTitle(item: Item): string {
+  const candidate = item.title?.trim() || item.proof?.title?.trim() || '';
+  if (!candidate || /^https?:\/\//i.test(candidate)) return '';
+  return candidate;
+}
+
 /**
  * Resolve a displayable image without rewriting stored data. Pixiv artwork
  * page URLs use Pixiv's official preview; a page URL saved as an image URL on
@@ -197,7 +203,9 @@ function CollectionEntry({ item, change, allowed, allow, remove, selected, toggl
       )}
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 space-y-1">
-          <h2 className="font-semibold text-base"><bdi>{displayTitle(item)}</bdi></h2>
+          {visibleTitle(item) && (
+            <h2 className="font-semibold text-base"><bdi>{visibleTitle(item)}</bdi></h2>
+          )}
           {(item.creatorLabel || proof?.author) && (
             <p className="ga-text-secondary text-xs"><bdi>{item.creatorLabel || proof?.author}</bdi></p>
           )}

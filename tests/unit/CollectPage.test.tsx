@@ -128,13 +128,13 @@ it('does not request a saved page URL as an image and uses Pixiv official previe
   ];
   show();
   const cards = await screen.findAllByRole('article');
-  const xCard = cards.find(card => card.textContent?.includes('x.com/artist/status/123'))!;
+  const xCard = cards.find(card => card.querySelector('a[href="https://x.com/artist/status/123"]'))!;
   expect(within(xCard).getByText(/not an image file/i)).toBeTruthy();
   expect(within(xCard).queryByRole('img')).toBeNull();
-  const pixivCard = cards.find(card => card.textContent?.includes('pixiv.net/en/artworks/14876315'))!;
+  const pixivCard = cards.find(card => card.querySelector('a[href="https://www.pixiv.net/en/artworks/14876315"]'))!;
   expect(within(pixivCard).getByRole('img')).toHaveAttribute('src', 'https://embed.pixiv.net/decorate.php?illust_id=14876315');
   expect(within(pixivCard).queryByText(/not an image file/i)).toBeNull();
-  const extensionCard = cards.find(card => card.textContent?.includes('pixiv.net/en/artworks/99999999'))!;
+  const extensionCard = cards.find(card => card.querySelector('a[href="https://www.pixiv.net/en/artworks/99999999"]'))!;
   expect(within(extensionCard).getByRole('img')).toHaveAttribute('src', 'https://embed.pixiv.net/decorate.php?illust_id=99999999');
 });
 
@@ -203,7 +203,7 @@ it('filters exact room memberships and separates proof validity from image check
   expect(screen.getByText(/Signature valid · Image not checked/)).toBeTruthy();
   const cards = screen.getAllByRole('article');
   const verifiedCard = cards.find(card => card.textContent?.includes('Sunrise'))!;
-  const unverifiedCard = cards.find(card => card.textContent?.includes(url))!;
+  const unverifiedCard = cards.find(card => card.querySelector(`a[href="${url}"]`))!;
   expect(within(verifiedCard).getByText('Verified (signature)')).toBeTruthy();
   expect(within(unverifiedCard).queryByText('Unverified')).toBeNull();
   expect(screen.queryByRole('button', { name: 'Verified' })).toBeNull();
