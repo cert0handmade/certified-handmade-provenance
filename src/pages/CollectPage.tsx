@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BookMarked, CheckCircle2, CircleHelp, CircleX, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
-  addUrl, exportCollection, listItems, previewImport, removeItem, removeItems, restoreItems, setRooms, setVerification, updateItem,
+  addUrl, listItems, removeItem, removeItems, restoreItems, setRooms, setVerification, updateItem,
   type Item, type ItemPatch,
 } from '../core/collect/store';
 import { fetchNotePreview, parseNoteUrl, type NotePreview } from '../core/collect/preview';
@@ -13,7 +13,6 @@ import { clearCaptureFragment, parseCaptureHash } from '../core/collect/capture'
 import { capturePageUrl, imageUrl, isDeviantArtPage, isPrivateChatUrl, pixivEmbedImage } from '../core/collect/url';
 import ArtworkPreview from './ArtworkPreview';
 import { connectCollector } from '../core/collect/bridge';
-import EncryptedBackup from './EncryptedBackup';
 import { useI18n } from '../i18n/context';
 
 const field = 'ga-input min-w-0 w-full rounded-xl px-3 py-2 min-h-11';
@@ -23,23 +22,7 @@ const chip = 'inline-flex items-center gap-1.5 rounded-full border ga-border px-
 const PAGE_SIZE = 50;
 
 type Change = (action: () => Promise<void>, failure: string) => Promise<boolean>;
-type StatusFilter = 'all' | 'verified' | 'unverified';
 type SortOrder = 'newest' | 'oldest' | 'title' | 'creator';
-
-async function downloadCollection() {
-  const json = await exportCollection();
-  const link = document.createElement('a');
-  const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
-  try {
-    link.href = url;
-    link.download = 'collection.chmcollect.json';
-    document.body.appendChild(link);
-    link.click();
-  } finally {
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 30000);
-  }
-}
 
 function hostOf(url: string): string {
   try { return new URL(url).host; } catch { return ''; }
@@ -470,7 +453,6 @@ export default function CollectPage() {
   const [query, setQuery] = useState('');
   const [room, setRoom] = useState('');
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [sortOrder, setSortOrder] = useState<SortOrder>('newest');
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [initialCapture] = useState(() => {
@@ -501,9 +483,6 @@ export default function CollectPage() {
         }
       : null,
   );
-  const [consent, setConsent] = useState(false);
-  const [preview, setPreview] = useState<Awaited<ReturnType<typeof previewImport>> | null>(null);
-  const [imported, setImported] = useState(false);
   const readError = ja
     ? 'コレクションを読み込めません。ブラウザーの保存設定を確認し、再読み込みしてください。'
     : 'Could not load your collection. Check browser storage settings and reload.';
@@ -561,12 +540,9 @@ export default function CollectPage() {
   async function run(action: () => Promise<void>, failure: string, refreshList = false) {
     setBusy(true);
     setError('');
-    setImported(false);
     try {
       await action();
       if (refreshList) {
-        setPreview(null);
-        setConsent(false);
         try {
           await refresh();
         } catch {
@@ -634,7 +610,6 @@ export default function CollectPage() {
       setQuery('');
       setRoom('');
       setSelectedTag(null);
-      setStatusFilter('all');
       setVisibleCount(PAGE_SIZE);
       try { await refresh(); } catch { setItems(null); setError(readError); }
       setNotice(result.status === 'saved'
@@ -657,7 +632,6 @@ export default function CollectPage() {
     const filtered = (items ?? []).filter((item) =>
       (!selectedRoom || item.rooms.includes(selectedRoom)) &&
       (!activeTag || item.tags.includes(activeTag)) &&
-      (statusFilter === 'all' || (statusFilter === 'verified') === (item.verification.status === 'verified')) &&
       (!search || Boolean(item.title?.toLowerCase().includes(search) || item.creatorLabel?.toLowerCase().includes(search) ||
         item.proof?.title.toLowerCase().includes(search) || item.proof?.author.toLowerCase().includes(search) ||
         item.url?.toLowerCase().includes(search) || item.imageUrl?.toLowerCase().includes(search) || item.tags.some(tag => tag.toLowerCase().includes(search)) ||
@@ -669,7 +643,7 @@ export default function CollectPage() {
       if (sortOrder === 'creator') return (a.creatorLabel || a.proof?.author || '').localeCompare(b.creatorLabel || b.proof?.author || '');
       return Date.parse(b.createdAt) - Date.parse(a.createdAt);
     });
-  }, [items, selectedRoom, activeTag, statusFilter, search, sortOrder]);
+  }, [items, selectedRoom, activeTag, search, sortOrder]);
   const allImageHosts = useMemo(
     () => [...new Set((items ?? []).map(item => hostOf(previewImageFor(item) ?? '')).filter(Boolean))].sort(),
     [items],
@@ -758,14 +732,6 @@ export default function CollectPage() {
             placeholder={ja ? 'タイトル・作者・タグ・展示室・URLで検索' : 'Search title, creator, tag, room or URL'}
             onChange={e => { setQuery(e.target.value); setVisibleCount(PAGE_SIZE); }} />
           <div className="flex flex-wrap items-center gap-2">
-            {([
-              ['all', ja ? 'すべて' : 'All'],
-              ['verified', ja ? '検証済み' : 'Verified'],
-              ['unverified', ja ? '未確認' : 'Unverified'],
-            ] as const).map(([value, label]) => (
-              <button key={value} className={statusFilter === value ? primary : button}
-                aria-pressed={statusFilter === value} onClick={() => { setStatusFilter(value); setVisibleCount(PAGE_SIZE); }}>{label}</button>
-            ))}
             <select className="ga-input w-auto min-w-0 rounded-xl px-3 py-2 min-h-11 sm:ms-auto" aria-label={ja ? '並び替え' : 'Sort'} value={sortOrder}
               onChange={e => { setSortOrder(e.target.value as SortOrder); setVisibleCount(PAGE_SIZE); }}>
               <option value="newest">{ja ? '新しい順' : 'Newest first'}</option>
@@ -848,59 +814,6 @@ export default function CollectPage() {
             </button>
           )}
         </div>
-
-        <section id="collect-backup" className="ga-card rounded-2xl p-4 space-y-3" aria-labelledby="collect-backup-title">
-          <h2 id="collect-backup-title" className="font-semibold text-base">{ja ? 'バックアップ・移行' : 'Backup & migrate'}</h2>
-          <EncryptedBackup ja={ja} onRestored={() => { setRemoved([]); void refresh().catch(() => setError(readError)); }} />
-          <h3 className="font-semibold">{ja ? '従来の形式でインポート（平文）' : 'Import legacy JSON (plaintext)'}</h3>
-          <label className="block space-y-2">
-            <span>{ja ? 'インポートするファイル' : 'Import file'}</span>
-            <input className={`${field} block`} type="file" accept=".chmcollect.json,application/json"
-              onChange={e => {
-                const file = e.target.files?.[0];
-                e.target.value = '';
-                setPreview(null);
-                if (file) void run(async () => setPreview(await previewImport(file)),
-                  ja ? 'ファイルを確認できません。内容とサイズを確認してください。' : 'Cannot verify this file. Check its contents and size.');
-              }} />
-          </label>
-          {preview && <>
-            <p role="status">{ja
-              ? `追加: ${preview.added}件 / 重複: ${preview.duplicates}件 / 競合: ${preview.conflicts}件`
-              : `New: ${preview.added} / Duplicates: ${preview.duplicates} / Conflicts: ${preview.conflicts}`}</p>
-            {preview.conflicts > 0 && <p className="ga-text-secondary text-xs">{ja
-              ? '競合は既存データを上書きしません。必要な場合はエクスポートで退避してから個別に編集してください。'
-              : 'Conflicts leave existing data untouched. Export a backup and edit them individually if needed.'}</p>}
-            <p className="ga-text-secondary text-xs">{ja
-              ? '取り込んだ証明は端末内で再検証します。過去の検証表示は信用しません。'
-              : 'Imported proofs are re-verified locally. Previous verification claims are not trusted.'}</p>
-            <div className="flex flex-wrap gap-2">
-              <button className={primary} disabled={!preview.added} onClick={async () => {
-                const commit = preview.commit;
-                setPreview(null);
-                if (await change(() => commit(), ja ? 'インポートできません。ファイルを選び直してください。' : 'Import failed. Select the file again.')) {
-                  setQuery('');
-                  setRoom('');
-                  setImported(true);
-                }
-              }}>{ja ? 'インポートを確定' : 'Confirm import'}</button>
-              <button className={button} onClick={() => setPreview(null)}>{ja ? 'キャンセル' : 'Cancel'}</button>
-            </div>
-          </>}
-          {imported && <p role="status">{ja ? 'インポートしました。' : 'Import complete.'}</p>}
-          <h3 className="border-t ga-border pt-3 font-semibold">{ja ? 'エクスポート' : 'Export'}</h3>
-          <p id="collect-warning" className="ga-status-warning rounded-xl p-3 border text-xs">
-            {ja ? 'ファイルは暗号化されません。ファイルを持つ人は誰でも作品URL・Proof・メモ・展示室名を読めます。公開せず、安全に保管してください。' : 'This file is not encrypted. Anyone with the file can read artwork URLs, proofs, notes and room names. Keep it private.'}
-          </p>
-          <label className="flex items-center gap-2 min-h-11">
-            <input type="checkbox" className="size-4 shrink-0" aria-describedby="collect-warning" checked={consent} onChange={e => setConsent(e.target.checked)} />
-            {ja ? '平文での保存に同意する' : 'I agree to save an unencrypted file'}
-          </label>
-          <button className={button} disabled={!consent} onClick={() => {
-            setConsent(false);
-            void run(downloadCollection, ja ? 'エクスポートできませんでした。' : 'Could not export your collection.');
-          }}>{ja ? '平文でエクスポート' : 'Export plaintext'}</button>
-        </section>
       </fieldset>}
     </div>
   );

@@ -248,10 +248,9 @@ it('filters exact room memberships and separates proof validity from image check
   const unverifiedCard = cards.find(card => card.textContent?.includes(url))!;
   expect(within(verifiedCard).getByText('Verified (signature)')).toBeTruthy();
   expect(within(unverifiedCard).getByText('Unverified')).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Verified' }));
-  expect(screen.queryByText(url)).toBeNull();
-  expect(screen.getByText('Sunrise')).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'All' }));
+  expect(screen.queryByRole('button', { name: 'Verified' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Unverified' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'All' })).toBeNull();
   fireEvent.change(screen.getByLabelText('Filter by room'), { target: { value: 'Sea' } });
   expect(screen.queryByText(url)).toBeNull();
   expect(screen.getByText('Sunrise')).toBeTruthy();
@@ -295,59 +294,10 @@ it('rejects unsafe manual URLs before confirmation', async () => {
   expect(store.addUrl).not.toHaveBeenCalled();
 });
 
-it('downloads plaintext only after explicit consent and requires fresh consent next time', async () => {
-  vi.mocked(store.exportCollection).mockResolvedValue('{"format":"chm-collect"}');
-  const downloads: string[] = [];
-  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
-    downloads.push(this.download);
-  });
-  vi.stubGlobal('URL', class extends URL {
-    static createObjectURL() { return 'blob:local'; }
-    static revokeObjectURL() {}
-  });
-  show();
-  const button = await screen.findByRole('button', { name: 'Export plaintext' });
-  expect(button.hasAttribute('disabled')).toBe(true);
-  expect(screen.getByText(/anyone with the file/i)).toBeTruthy();
-  fireEvent.click(screen.getByRole('checkbox', { name: /I agree/ }));
-  fireEvent.click(button);
-  await waitFor(() => expect(downloads).toEqual(['collection.chmcollect.json']));
-  expect(button.hasAttribute('disabled')).toBe(true);
-});
-
-function selectFile() {
-  const file = new File(['{}'], 'local.chmcollect.json');
-  fireEvent.change(screen.getByLabelText('Import file'), { target: { files: [file] } });
-}
-
-it('previews the diff and only merges when confirmed', async () => {
-  vi.mocked(store.previewImport).mockResolvedValue({
-    added: 1, duplicates: 2, conflicts: 0, commit: async () => {
-      items = [...items, urlItem('3')];
-    },
-  });
+it('does not render the backup and migrate section', async () => {
   show();
   await screen.findByText('Sunrise');
-  selectFile();
-  expect(await screen.findByText(/New: 1.*Duplicates: 2/)).toBeTruthy();
-  expect(items).toHaveLength(1);
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm import' }));
-  expect(await screen.findByText(url)).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Confirm import' })).toBeNull();
-});
-
-it('discards a previous preview when the next import is invalid', async () => {
-  vi.mocked(store.previewImport)
-    .mockResolvedValueOnce({ added: 1, duplicates: 0, conflicts: 0, commit: vi.fn() })
-    .mockRejectedValueOnce(new Error('private'));
-  show();
-  await screen.findByText('Sunrise');
-  selectFile();
-  await screen.findByRole('button', { name: 'Confirm import' });
-  selectFile();
-  expect((await screen.findByRole('alert')).textContent).not.toContain('private');
-  expect(screen.queryByRole('button', { name: 'Confirm import' })).toBeNull();
-  expect(screen.getByText('Sunrise')).toBeTruthy();
+  expect(screen.queryByRole('heading', { name: 'Backup & migrate' })).toBeNull();
 });
 
 it('does not show a misleading empty collection when storage is unavailable', async () => {
