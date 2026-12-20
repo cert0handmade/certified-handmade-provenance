@@ -26,7 +26,7 @@ function validBatch(data: Record<string, unknown>): data is Record<string, unkno
 }
 
 /** Only the pending captures cross this same-window boundary, never gallery contents. */
-export function connectCollector(onSaved: () => void, onError: () => void): () => void {
+export function connectCollector(onSaved: () => void, onError: () => void, onDetected?: () => void): () => void {
   if (!onGallery()) return () => {};
   let closed = false;
   let importing = false;
@@ -50,6 +50,7 @@ export function connectCollector(onSaved: () => void, onError: () => void): () =
     const data = event.data;
     if (data?.protocolVersion !== 1 || typeof data.requestId !== 'string' || !uuid.test(data.requestId)) return;
     if (data.type === 'HELLO' && Object.keys(data).length === 3) {
+      onDetected?.();
       pull(); // content script started late, or ACK persisted: drain the next batch
       return;
     }
@@ -60,6 +61,7 @@ export function connectCollector(onSaved: () => void, onError: () => void): () =
       return;
     }
     if (data.type !== 'CAPTURE_BATCH' || !validBatch(data)) return;
+    onDetected?.();
     clearTimeout(timer);
     pending = '';
     if (!data.captures.length) return;

@@ -543,6 +543,7 @@ export default function CollectPage() {
   const [selection, setSelection] = useState<Item[] | null>(null);
   const [confirmBatch, setConfirmBatch] = useState(false);
   const [removed, setRemoved] = useState<Item[]>([]);
+  const [collectorDetected, setCollectorDetected] = useState(false);
   const [addError, setAddError] = useState(() => {
     if (initialCapture.status !== 'invalid') return '';
     return ja
@@ -578,6 +579,7 @@ export default function CollectPage() {
   useEffect(() => connectCollector(
     () => { void refresh().catch(() => setError(readError)); },
     () => setError(ja ? 'Collectorの受信に失敗しました。空き容量を確認してください。' : 'Collector import failed. Check available space.'),
+    () => setCollectorDetected(true),
   ), [refresh, ja, readError]);
 
   const consumeCapture = useCallback((hash: string) => {
@@ -850,7 +852,7 @@ export default function CollectPage() {
         </div>
       </fieldset>}
 
-      <footer className="border-t ga-border pt-4">
+      {!collectorDetected && <footer className="border-t ga-border pt-4">
         <a
           href="https://chromewebstore.google.com/detail/certified-handmade-art-co/jjdoahjopkbchackieondjdkblojifgn"
           target="_blank"
@@ -875,7 +877,7 @@ export default function CollectPage() {
           </div>
           <ExternalLink className="h-4 w-4 ga-text-secondary shrink-0" aria-hidden="true" />
         </a>
-      </footer>
+      </footer>}
     </div>
   );
 }
