@@ -36,7 +36,8 @@ function displayTitle(item: Item): string {
 
 function visibleTitle(item: Item): string {
   const candidate = item.title?.trim() || item.proof?.title?.trim() || '';
-  if (!candidate || /^https?:\/\//i.test(candidate)) return '';
+  if (!candidate) return '';
+  if (/^(?:https?:\/\/|www\.|[a-z0-9-]+(?:\.[a-z0-9-]+)+\/\S*)/i.test(candidate)) return '';
   return candidate;
 }
 
