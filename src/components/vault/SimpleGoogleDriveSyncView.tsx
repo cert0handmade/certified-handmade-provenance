@@ -28,8 +28,8 @@ export function SimpleGoogleDriveSyncView() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    const unsub = defaultGoogleDriveProvider.getAuthManager().subscribe((next) => {
-      setAuthState(next);
+    const unsub = defaultGoogleDriveProvider.getAuthManager().subscribe(() => {
+      setAuthState(defaultGoogleDriveProvider.getAuthManager().getState());
     });
     return unsub;
   }, []);
@@ -56,7 +56,7 @@ export function SimpleGoogleDriveSyncView() {
     setErrorMsg(null);
     try {
       if (!defaultGoogleDriveProvider.getAuthManager().getState().connected) {
-        await defaultGoogleDriveProvider.connectGoogleAccount('select_account');
+        await defaultGoogleDriveProvider.connectAccount('select_account');
       }
       const res = await syncCollectWithGoogleDrive();
       const kb = (res.byteSize / 1024).toFixed(1);
@@ -84,7 +84,7 @@ export function SimpleGoogleDriveSyncView() {
     setStatusMsg(null);
     setErrorMsg(null);
     try {
-      await defaultGoogleDriveProvider.disconnectGoogleAccount(false);
+      await defaultGoogleDriveProvider.disconnect({ revokeAuthorization: false });
     } catch (err) {
       setErrorMsg(
         err instanceof Error
