@@ -304,6 +304,10 @@ export function Layout({
                 <KeyRound className="h-3.5 w-3.5 text-[var(--ga-accent)] shrink-0" aria-hidden="true" />
                 <span>{t.a11y.navKeysExchange}</span>
               </NavLink>
+              <NavLink to="/vault" className={cockpitLinkClass} data-testid="nav-pillar-sync-save">
+                <Cloud className="h-3.5 w-3.5 text-[var(--ga-accent)] shrink-0" aria-hidden="true" />
+                <span>{locale === 'ja' ? '同期・データ保存' : 'Sync & Save data'}</span>
+              </NavLink>
             </nav>
           </div>
         )}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BookMarked, CheckCircle2, CircleHelp, CircleX, Plus } from 'lucide-react';
+import { BookMarked, CheckCircle2, CircleHelp, CircleX } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
   addUrl, listItems, removeItem, removeItems, restoreItems, setRooms, setVerification, updateItem,
@@ -10,7 +10,7 @@ import { fetchEmbedImage } from '../core/collect/embed';
 import { mediaKind } from '../core/collect/media';
 import { verifyCollectImage } from '../core/collect/verifyImage';
 import { clearCaptureFragment, parseCaptureHash } from '../core/collect/capture';
-import { capturePageUrl, imageUrl, isDeviantArtPage, isPrivateChatUrl, pixivEmbedImage } from '../core/collect/url';
+import { imageUrl, isDeviantArtPage, isPrivateChatUrl, pixivEmbedImage } from '../core/collect/url';
 import ArtworkPreview from './ArtworkPreview';
 import { connectCollector } from '../core/collect/bridge';
 import { useI18n } from '../i18n/context';
@@ -450,7 +450,6 @@ export default function CollectPage() {
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState<{ kind: 'saved' | 'existing' | 'error' | 'cancelled'; text: string } | null>(null);
-  const [query, setQuery] = useState('');
   const [room, setRoom] = useState('');
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [sortOrder, setSortOrder] = useState<SortOrder>('newest');
@@ -459,11 +458,6 @@ export default function CollectPage() {
     if (typeof window === 'undefined') return parseCaptureHash('');
     return parseCaptureHash(window.location.hash);
   });
-  const [addOpen, setAddOpen] = useState(false);
-  const [url, setUrl] = useState('');
-  const [image, setImage] = useState('');
-  const [hosts, setHosts] = useState<string[]>([]);
-  const [autoAllow, setAutoAllow] = useState(false);
   const [selection, setSelection] = useState<Item[] | null>(null);
   const [confirmBatch, setConfirmBatch] = useState(false);
   const [removed, setRemoved] = useState<Item[]>([]);
@@ -516,7 +510,6 @@ export default function CollectPage() {
         title: '',
         source: 'capture',
       });
-      setAddOpen(false);
       setAddError('');
       setNotice(null);
     } else {
@@ -572,42 +565,13 @@ export default function CollectPage() {
     }
   }
 
-  const startConfirm = () => {
-    setAddError('');
-    setNotice(null);
-    try {
-      const page = capturePageUrl(url.trim());
-      let preview: string | undefined;
-      if (image.trim()) {
-        preview = imageUrl(image.trim());
-        if (preview === page) {
-          setAddError(ja
-            ? '作品ページのURLは画像URLに指定できません。画像URLは空欄（Pixivは公式プレビューを使用）にするか、実際の画像ファイルのURLを入力してください。'
-            : 'Use the artwork page URL only for the page. Leave the image URL blank (Pixiv uses its official preview) or enter a direct image file URL.');
-          return;
-        }
-      } else {
-        preview = pixivEmbedImage(page) ?? undefined;
-      }
-      setPending({ url: page, ...(preview ? { imageUrl: preview } : {}), title: '', source: 'manual' });
-      setAddOpen(false);
-    } catch {
-      setAddError(ja
-        ? '公開HTTPS URLを確認してください。画像URLには実際の画像ファイルのURLを入力し、ページURLは作品ページ欄だけに使ってください。画像URLがない場合は空欄にしてください。'
-        : 'Check the public HTTPS URLs. Put the artwork page URL only in the page field and a direct image URL in the image field. Leave the image field blank if you do not have a direct image URL.');
-    }
-  };
-
   const confirmSave = async () => {
     if (!pending) return;
     setBusy(true);
     setNotice(null);
     try {
       const result = await addUrl(pending.url, { title: pending.title, source: pending.source, ...(pending.imageUrl ? { imageUrl: pending.imageUrl } : {}) });
-      setImage('');
       setPending(null);
-      setUrl('');
-      setQuery('');
       setRoom('');
       setSelectedTag(null);
       setVisibleCount(PAGE_SIZE);
@@ -623,7 +587,6 @@ export default function CollectPage() {
     }
   };
 
-  const search = query.trim().toLowerCase();
   const allRooms = useMemo(() => [...new Set(items?.flatMap(item => item.rooms) ?? [])].sort(), [items]);
   const allTags = useMemo(() => [...new Set(items?.flatMap(item => item.tags) ?? [])].sort(), [items]);
   const selectedRoom = allRooms.includes(room) ? room : '';
@@ -631,11 +594,7 @@ export default function CollectPage() {
   const matches = useMemo(() => {
     const filtered = (items ?? []).filter((item) =>
       (!selectedRoom || item.rooms.includes(selectedRoom)) &&
-      (!activeTag || item.tags.includes(activeTag)) &&
-      (!search || Boolean(item.title?.toLowerCase().includes(search) || item.creatorLabel?.toLowerCase().includes(search) ||
-        item.proof?.title.toLowerCase().includes(search) || item.proof?.author.toLowerCase().includes(search) ||
-        item.url?.toLowerCase().includes(search) || item.imageUrl?.toLowerCase().includes(search) || item.tags.some(tag => tag.toLowerCase().includes(search)) ||
-        item.rooms.some(name => name.toLowerCase().includes(search)))),
+      (!activeTag || item.tags.includes(activeTag)),
     );
     return filtered.sort((a, b) => {
       if (sortOrder === 'oldest') return Date.parse(a.createdAt) - Date.parse(b.createdAt);
@@ -643,16 +602,7 @@ export default function CollectPage() {
       if (sortOrder === 'creator') return (a.creatorLabel || a.proof?.author || '').localeCompare(b.creatorLabel || b.proof?.author || '');
       return Date.parse(b.createdAt) - Date.parse(a.createdAt);
     });
-  }, [items, selectedRoom, activeTag, search, sortOrder]);
-  const allImageHosts = useMemo(
-    () => [...new Set((items ?? []).map(item => hostOf(previewImageFor(item) ?? '')).filter(Boolean))].sort(),
-    [items],
-  );
-  const allowedHosts = autoAllow ? [...new Set([...hosts, ...allImageHosts])] : hosts;
-
-  const urlHint = ja
-    ? '公開HTTPS URLを入力してください。既知の追跡パラメーターは除去されます。ログイン情報や秘密の値を含めないでください。'
-    : 'Use public HTTPS URLs without credentials or secrets. Known tracking parameters are removed.';
+  }, [items, selectedRoom, activeTag, sortOrder]);
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto w-full min-w-0 ga-text text-sm [overflow-wrap:anywhere]" data-testid="collect-page">
@@ -663,36 +613,14 @@ export default function CollectPage() {
               <BookMarked className="ga-text-accent" aria-hidden="true" />{ja ? 'マイコレクション' : 'My Collection'}
             </h1>
             <p className="ga-text-secondary text-xs sm:text-sm">CHM Collect · {ja
-               ? `このブラウザに保存（${window.location.host}）。画像は許可した配信元のみ表示します。`
-               : `Stored in this browser (${window.location.host}). Images load only from sites you allow.`}</p>
+               ? `このブラウザに保存（${window.location.host}）。ブラウザ拡張機能やUserscriptから作品を追加できます。`
+               : `Stored in this browser (${window.location.host}). Add works from the browser extension or Userscript.`}</p>
           </div>
-          <button className={primary} onClick={() => { setAddOpen(v => !v); setPending(null); setAddError(''); }} aria-expanded={addOpen} data-testid="collect-add-toggle">
-            <Plus className="inline h-4 w-4" aria-hidden="true" /> {ja ? '作品を追加' : 'Add work'}
-          </button>
         </div>
       </header>
 
       {error && <p role="alert" className="ga-status-error border rounded-xl p-3">{error}</p>}
       {notice && <SaveNotice notice={notice} />}
-
-      {addOpen && (
-        <form className="ga-card rounded-2xl p-4 space-y-2" onSubmit={(e) => { e.preventDefault(); startConfirm(); }}>
-          <label className="block space-y-2">
-            <span>{ja ? '作品ページのURL' : 'Artwork page URL'}</span>
-            <input className={field} type="url" id="collect-url" required autoComplete="off" spellCheck={false}
-              aria-describedby="collect-hint" placeholder="https://" value={url} onChange={e => setUrl(e.target.value)} />
-          </label>
-          <p id="collect-hint" className="ga-text-secondary">{urlHint}</p>
-          <label className="block space-y-2">
-            <span>{ja ? '公開画像・GIF・動画URL（任意）' : 'Public image, GIF or video URL (optional)'}</span>
-            <input className={field} type="url" autoComplete="off" spellCheck={false} placeholder="https://" value={image} onChange={e => setImage(e.target.value)} />
-          </label>
-          <p className="ga-text-secondary text-xs">{ja
-            ? '画像・GIF・動画URLには作品ページではなく、メディアファイル自体のURLを入力してください。Pixivの作品ページは空欄にすると公式の埋め込みプレビューを使います。'
-            : 'Enter the media file URL, not the artwork page URL. For a Pixiv artwork page, leaving this blank uses Pixiv’s official embed preview.'}</p>
-          <button className={primary} type="submit">{ja ? '確認へ' : 'Review'}</button>
-        </form>
-      )}
 
       {pending && (
         <section className="ga-card rounded-2xl p-4 space-y-3 border ga-border-strong" data-testid="collect-confirm" aria-live="polite">
@@ -728,9 +656,6 @@ export default function CollectPage() {
 
       {items && <fieldset disabled={busy} className="space-y-4 min-w-0">
         <div className="space-y-3 min-w-0">
-          <input className={field} type="search" aria-label={ja ? '検索' : 'Search'} value={query}
-            placeholder={ja ? 'タイトル・作者・タグ・展示室・URLで検索' : 'Search title, creator, tag, room or URL'}
-            onChange={e => { setQuery(e.target.value); setVisibleCount(PAGE_SIZE); }} />
           <div className="flex flex-wrap items-center gap-2">
             <select className="ga-input w-auto min-w-0 rounded-xl px-3 py-2 min-h-11 sm:ms-auto" aria-label={ja ? '並び替え' : 'Sort'} value={sortOrder}
               onChange={e => { setSortOrder(e.target.value as SortOrder); setVisibleCount(PAGE_SIZE); }}>
@@ -758,31 +683,7 @@ export default function CollectPage() {
               ? (ja ? '作品ページを保存して、自分だけのライブラリを作れます。CHM未対応の作品もURLとして保存できます。' : 'Save artwork pages to build your own library. Works without a CHM proof can be saved as URLs too.')
               : !matches.length ? (ja ? '該当する作品はありません。' : 'No matches.') : `${matches.length} / ${items.length}`}
           </p>
-          {!items.length && <p className="ga-card p-5 rounded-xl">{ja ? '「作品を追加」で作品ページと画像のURLを入力するか、Chrome版Collectorの画像ボタンで収集できます。保存済みのファイルは下のバックアップ欄から復元できます。' : 'Use Add work to enter a page and image URL, collect images with the Chrome Collector button, or restore a backup below.'}</p>}
-          {(allImageHosts.length > 0 || allowedHosts.length > 0) && <div className="space-y-1">
-            <div className="flex flex-wrap gap-2 items-center">
-              {allImageHosts.length > 0 && <label className="inline-flex items-center gap-2 min-h-11 cursor-pointer">
-                <input type="checkbox" className="size-5" checked={autoAllow} onChange={e => {
-                  const checked = e.target.checked;
-                  setAutoAllow(checked);
-                  if (!checked) setHosts([]);
-                }} />
-                {ja ? 'すべてのサムネイルを許可' : 'Allow all thumbnails'}
-              </label>}
-              {allowedHosts.length > 0 && <>
-                <span>{ja ? 'この画面で許可中' : 'Allowed until you leave'}</span>
-                {allowedHosts.map(host => <button className={button} key={host} onClick={() => {
-                  const next = allowedHosts.filter(h => h !== host);
-                  setAutoAllow(false);
-                  setHosts(next);
-                }}>{host} ×</button>)}
-                <button className={button} onClick={() => { setAutoAllow(false); setHosts([]); }}>{ja ? 'すべての画像を停止' : 'Stop all images'}</button>
-              </>}
-            </div>
-            {autoAllow && <p className="ga-text-secondary text-xs">{ja
-              ? 'この画面に表示するすべての画像配信元に接続します。IPアドレス等が相手に伝わります。この画面を離れると解除されます。'
-              : 'Connects to every image host shown here and shares your IP address with it. Cleared when you leave this page.'}</p>}
-          </div>}
+          {!items.length && <p className="ga-card p-5 rounded-xl">{ja ? 'ブラウザ拡張機能（Collector）またはUserscriptから作品を収集できます。別端末との同期は「同期・データ保存」からGoogle Driveで行えます。' : 'Collect works using the browser extension (Collector) or Userscript. Sync across devices with Google Drive from Sync & Save data.'}</p>}
           {selection && selection.length > 0 && <div className="flex gap-2 items-center flex-wrap">
             {confirmBatch ? <>
               <p>{ja ? `非表示の作品も含め、選択した${selection.length}件を削除しますか？` : `Remove ${selection.length} selected works, including hidden selections?`}</p>
@@ -800,8 +701,8 @@ export default function CollectPage() {
             {matches.slice(0, visibleCount).map(item => {
               const host = hostOf(previewImageFor(item) ?? '');
               const selected = selection?.some(work => work.id === item.id);
-              return <CollectionEntry key={item.id} item={item} change={change} allowed={!!host && allowedHosts.includes(host)}
-                allow={() => { if (host) setHosts(prev => prev.includes(host) ? prev : [...prev, host]); }}
+              return <CollectionEntry key={item.id} item={item} change={change} allowed={!!host}
+                allow={() => {}}
                 remove={() => remove([item])} selected={selected} toggle={() => {
                   setConfirmBatch(false);
                   if (selection) setSelection(selected ? selection.filter(work => work.id !== item.id) : [...selection, item]);

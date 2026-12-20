@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
+  BookMarked,
   Check,
   Cloud,
   Copy,
@@ -23,6 +24,11 @@ import {
   checkGoogleDriveEnvironmentSupport,
   defaultGoogleDriveProvider,
 } from '../../core/google';
+import {
+  getLocalCollectSummary,
+  syncCollectWithGoogleDrive,
+  type LocalCollectSummary,
+} from '../../core/collect/driveSync';
 import type { GoogleAuthSessionState } from '../../core/google/gisAuth';
 import { loadDevicePairingState } from '../../core/storage/devicePairingStore';
 import {
@@ -93,6 +99,12 @@ export function StorageSettingsPanel({ onVaultChanged }: StorageSettingsPanelPro
   const [driveMsg, setDriveMsg] = useState<string | null>(null);
   const [driveError, setDriveError] = useState<string | null>(null);
 
+  // Collect Bookmarks Google Drive sync state
+  const [collectSummary, setCollectSummary] = useState<LocalCollectSummary | null>(null);
+  const [collectSyncBusy, setCollectSyncBusy] = useState(false);
+  const [collectSyncMsg, setCollectSyncMsg] = useState<string | null>(null);
+  const [collectSyncError, setCollectSyncError] = useState<string | null>(null);
+
   // Key Share & Rotation state
   const [transferPass, setTransferPass] = useState('');
   const [exportedKeyShare, setExportedKeyShare] = useState<string | null>(null);
@@ -135,7 +147,38 @@ export function StorageSettingsPanel({ onVaultChanged }: StorageSettingsPanelPro
       pairedDevices: pairingState.pairedDevices.length,
       revocations: pairingState.revocations.length,
     });
+    void getLocalCollectSummary()
+      .then((summary) => setCollectSummary(summary))
+      .catch(() => {
+        // ignore if IndexedDB is unavailable
+      });
   }, []);
+
+  const handleSyncCollectBookmarks = useCallback(async () => {
+    setCollectSyncBusy(true);
+    setCollectSyncMsg(null);
+    setCollectSyncError(null);
+    try {
+      const res = await syncCollectWithGoogleDrive();
+      const kb = (res.byteSize / 1024).toFixed(1);
+      setCollectSummary({ count: res.totalCount, estimatedBytes: res.byteSize });
+      setCollectSyncMsg(
+        locale === 'ja'
+          ? `Collect ブックマークを同期しました（合計 ${res.totalCount}件 · ${kb} KB / Driveから ${res.addedFromDrive}件追加）。`
+          : `Synced Collect bookmarks (${res.totalCount} total · ${kb} KB, ${res.addedFromDrive} added from Google Drive).`,
+      );
+    } catch (err) {
+      setCollectSyncError(
+        err instanceof Error
+          ? err.message
+          : locale === 'ja'
+            ? 'Collect ブックマークの同期に失敗しました。'
+            : 'Failed to sync Collect bookmarks.',
+      );
+    } finally {
+      setCollectSyncBusy(false);
+    }
+  }, [locale]);
 
   useEffect(() => {
     let active = true;
@@ -698,6 +741,63 @@ export function StorageSettingsPanel({ onVaultChanged }: StorageSettingsPanelPro
           </div>
         ) : (
           <div className="space-y-4">
+            {/* Collect Bookmarks Cross-Device Sync (compact JSON, few KB) */}
+            <div
+              data-testid="collect-drive-sync-card"
+              className="ga-surface-subtle rounded-xl border ga-border p-3.5 space-y-2.5 text-xs"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold ga-text flex items-center gap-1.5">
+                  <BookMarked className="h-4 w-4 ga-text-accent shrink-0" aria-hidden="true" />
+                  <span>
+                    {locale === 'ja'
+                      ? 'Collect ブックマーク同期（PC・スマホ・タブレット）'
+                      : 'Collect Bookmarks Sync (PC, phone & tablet)'}
+                  </span>
+                </span>
+                {collectSummary && (
+                  <span className="font-mono text-[11px] ga-text-muted">
+                    {collectSummary.count} {locale === 'ja' ? '件' : 'items'} ·{' '}
+                    {(collectSummary.estimatedBytes / 1024).toFixed(1)} KB
+                  </span>
+                )}
+              </div>
+              <p className="ga-text-secondary leading-relaxed">
+                {locale === 'ja'
+                  ? '保存したブックマーク一覧を数キロバイトの軽量データとして Google Drive（appDataFolder）に保存し、端末間で同期します。画像本体はアップロードしません。'
+                  : 'Saves your Collect bookmarks as a compact few-KB file in Google Drive (appDataFolder) to sync across devices. Images are never uploaded.'}
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={collectSyncBusy}
+                  data-testid="collect-drive-sync-btn"
+                  onClick={() => void handleSyncCollectBookmarks()}
+                  className="ga-btn-primary inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold disabled:opacity-50 min-h-[44px] cursor-pointer"
+                >
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 ${collectSyncBusy ? 'animate-spin' : ''}`}
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {locale === 'ja'
+                      ? 'Collect ブックマークを同期'
+                      : 'Sync Collect bookmarks'}
+                  </span>
+                </button>
+              </div>
+              {collectSyncMsg && (
+                <p role="status" className="ga-status-success rounded-lg border px-3 py-2 text-xs">
+                  {collectSyncMsg}
+                </p>
+              )}
+              {collectSyncError && (
+                <p role="alert" className="ga-status-error rounded-lg border px-3 py-2 text-xs">
+                  {collectSyncError}
+                </p>
+              )}
+            </div>
+
             {/* Connected Google Account Bar */}
             <div className="ga-surface-subtle flex flex-wrap items-center justify-between gap-3 rounded-xl border ga-border px-3.5 py-2.5 text-xs">
               <div className="space-y-0.5">

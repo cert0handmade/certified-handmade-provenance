@@ -85,29 +85,18 @@ function show() {
   render(<MemoryRouter><CollectPage /></MemoryRouter>);
 }
 
-it('loads images only after site consent and stops on revocation', async () => {
+it('loads thumbnails automatically without a site consent toggle', async () => {
   items = [urlItem('1', url, { imageUrl: 'https://media.example.org/a.jpg' })];
   show();
   const card = await screen.findByRole('article');
-  expect(card.querySelector('img')).toBeNull();
-  fireEvent.click(within(card).getByText(/Allow media.example.org/));
   const img = within(card).getByRole('img');
   expect(img).toHaveAttribute('referrerpolicy', 'no-referrer');
+  expect(screen.queryByRole('checkbox', { name: 'Allow all thumbnails' })).toBeNull();
+  expect(screen.queryByText('Stop all images')).toBeNull();
   fireEvent.error(img);
   fireEvent.click(within(card).getByText('Retry image'));
   expect(within(card).getByRole('img')).toHaveAttribute('loading', 'lazy');
-  fireEvent.click(screen.getByText('Stop all images'));
-  expect(card.querySelector('img')).toBeNull();
 });
-
-async function addManualUrl(value: string, title = '') {
-  fireEvent.click(await screen.findByTestId('collect-add-toggle'));
-  fireEvent.change(screen.getByLabelText('Artwork page URL'), { target: { value } });
-  fireEvent.click(screen.getByRole('button', { name: 'Review' }));
-  await screen.findByTestId('collect-confirm');
-  if (title) fireEvent.change(screen.getByLabelText('Title (optional)'), { target: { value: title } });
-  fireEvent.click(screen.getByTestId('collect-confirm-save'));
-}
 
 it('keeps proof tokens in the local Verify fragment and never fetches artwork', async () => {
   vi.stubGlobal('fetch', vi.fn());
@@ -115,44 +104,20 @@ it('keeps proof tokens in the local Verify fragment and never fetches artwork', 
   const link = await screen.findByRole('link', { name: 'Reverify' });
   expect(link.getAttribute('href')).toBe('/verify#proof=Ab_-cd');
   expect(document.body.textContent).not.toContain(proof.token);
-  await addManualUrl(url, 'My title');
-  const row = (await screen.findByText('My title')).closest('article')!;
-  expect(within(row).getByText('Unverified')).toBeTruthy();
-  expect(within(row).getByRole('link', { name: 'Open artwork' }).getAttribute('href')).toBe(url);
-  expect(within(row).getByRole('link', { name: 'Open artwork' }).getAttribute('rel')).toContain('noopener');
+  expect(screen.queryByTestId('collect-add-toggle')).toBeNull();
+  expect(screen.queryByRole('searchbox')).toBeNull();
   expect(document.querySelector('img')).toBeNull();
   expect(fetch).not.toHaveBeenCalled();
-  expect(store.addUrl).toHaveBeenCalledWith(url, { title: 'My title', source: 'manual' });
 });
 
-it('shows a confirmation step and cancels without saving', async () => {
+it('shows a confirmation step for capture fragments and cancels without saving', async () => {
+  window.history.replaceState(null, '', '/collect#v=1&add=https%3A%2F%2Fexample.org%2Fnew');
   show();
-  fireEvent.click(await screen.findByTestId('collect-add-toggle'));
-  fireEvent.change(screen.getByLabelText('Artwork page URL'), { target: { value: 'https://example.org/new' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Review' }));
   expect(await screen.findByTestId('collect-confirm')).toHaveTextContent('example.org');
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
   expect(screen.queryByTestId('collect-confirm')).toBeNull();
   expect(store.addUrl).not.toHaveBeenCalled();
   expect(screen.getByText(/Cancelled/)).toBeTruthy();
-});
-
-it('rejects an artwork page URL in the image field and uses Pixiv official preview when blank', async () => {
-  show();
-  fireEvent.click(await screen.findByTestId('collect-add-toggle'));
-  fireEvent.change(screen.getByLabelText('Artwork page URL'), { target: { value: 'https://www.pixiv.net/en/artworks/14876315' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Review' }));
-  const confirm = await screen.findByTestId('collect-confirm');
-  expect(confirm).toHaveTextContent('https://embed.pixiv.net/decorate.php?illust_id=14876315');
-  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-
-  fireEvent.click(screen.getByTestId('collect-add-toggle'));
-  fireEvent.change(screen.getByLabelText('Artwork page URL'), { target: { value: 'https://x.com/artist/status/123' } });
-  fireEvent.change(screen.getByLabelText('Public image, GIF or video URL (optional)'), { target: { value: 'https://x.com/artist/status/123' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Review' }));
-  expect(await screen.findByText(/Use the artwork page URL only for the page/i)).toBeTruthy();
-  expect(screen.queryByTestId('collect-confirm')).toBeNull();
-  expect(store.addUrl).not.toHaveBeenCalled();
 });
 
 it('does not request a saved page URL as an image and uses Pixiv official preview for old entries', async () => {
@@ -165,12 +130,12 @@ it('does not request a saved page URL as an image and uses Pixiv official previe
   const cards = await screen.findAllByRole('article');
   const xCard = cards.find(card => card.textContent?.includes('x.com/artist/status/123'))!;
   expect(within(xCard).getByText(/not an image file/i)).toBeTruthy();
-  expect(within(xCard).queryByRole('button', { name: /Allow/ })).toBeNull();
+  expect(within(xCard).queryByRole('img')).toBeNull();
   const pixivCard = cards.find(card => card.textContent?.includes('pixiv.net/en/artworks/14876315'))!;
-  expect(within(pixivCard).getByText('Allow embed.pixiv.net')).toBeTruthy();
+  expect(within(pixivCard).getByRole('img')).toHaveAttribute('src', 'https://embed.pixiv.net/decorate.php?illust_id=14876315');
   expect(within(pixivCard).queryByText(/not an image file/i)).toBeNull();
   const extensionCard = cards.find(card => card.textContent?.includes('pixiv.net/en/artworks/99999999'))!;
-  expect(within(extensionCard).getByText('Allow embed.pixiv.net')).toBeTruthy();
+  expect(within(extensionCard).getByRole('img')).toHaveAttribute('src', 'https://embed.pixiv.net/decorate.php?illust_id=99999999');
 });
 
 it('handles Capture Protocol v1 fragments: confirm, save, and strip the fragment', async () => {
@@ -207,15 +172,15 @@ it('rejects an invalid capture fragment without saving or re-adding on reload', 
 });
 
 it('reports existing URLs without creating duplicate records', async () => {
-  items = [];
+  items = [urlItem('existing-1', 'https://example.org/dup')];
+  window.history.replaceState(null, '', '/collect#v=1&add=https%3A%2F%2Fexample.org%2Fdup');
   show();
-  await addManualUrl('https://example.org/dup');
-  await addManualUrl('https://example.org/dup');
+  fireEvent.click(await screen.findByTestId('collect-confirm-save'));
   expect(await screen.findByText(/already in your collection/i)).toBeTruthy();
   expect(items).toHaveLength(1);
 });
 
-it('saves multiple rooms, searches by room, and confirms removal', async () => {
+it('saves multiple rooms and confirms removal', async () => {
   locale = 'ja';
   show();
   fireEvent.click(await screen.findByRole('button', { name: '詳細' }));
@@ -224,13 +189,6 @@ it('saves multiple rooms, searches by room, and confirms removal', async () => {
   fireEvent.click(screen.getByRole('button', { name: '展示室を保存' }));
   expect(await within(screen.getByRole('article')).findByText('夏')).toBeTruthy();
   expect(items[0].rooms).toEqual(['Sea', '夏']);
-  const search = screen.getByRole('searchbox', { name: '検索' });
-  for (const value of ['winter', '夏', 'AYA']) {
-    fireEvent.change(search, { target: { value } });
-    expect(Boolean(screen.queryByText('Sunrise'))).toBe(value !== 'winter');
-  }
-  fireEvent.change(search, { target: { value: '' } });
-  fireEvent.click(screen.getByRole('button', { name: '詳細' }));
   fireEvent.click(screen.getByRole('button', { name: '削除' }));
   expect(items).toHaveLength(1);
   fireEvent.click(screen.getByRole('button', { name: '削除を確定' }));
@@ -276,22 +234,13 @@ it('opens details, edits metadata, and preserves unverified status', async () =>
 
 it('keeps existing items and does not echo errors when saving fails', async () => {
   vi.mocked(store.addUrl).mockRejectedValueOnce(new Error('private'));
+  window.history.replaceState(null, '', '/collect#v=1&add=https%3A%2F%2Fexample.org%2Fart');
   show();
-  await addManualUrl(url);
+  fireEvent.click(await screen.findByTestId('collect-confirm-save'));
   const alert = await screen.findByRole('alert');
   expect(alert.textContent).toMatch(/Could not save/);
   expect(alert.textContent).not.toContain('private');
   expect(screen.getByText('Sunrise')).toBeTruthy();
-});
-
-it('rejects unsafe manual URLs before confirmation', async () => {
-  show();
-  fireEvent.click(await screen.findByTestId('collect-add-toggle'));
-  fireEvent.change(screen.getByLabelText('Artwork page URL'), { target: { value: 'http://example.org/art' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Review' }));
-  expect((await screen.findByRole('alert')).textContent).toMatch(/HTTPS/);
-  expect(screen.queryByTestId('collect-confirm')).toBeNull();
-  expect(store.addUrl).not.toHaveBeenCalled();
 });
 
 it('does not render the backup and migrate section', async () => {
@@ -383,7 +332,7 @@ it('resolves and stores an image preview only after an explicit click', async ()
     expect.objectContaining({ id: 'x-1' }),
     expect.objectContaining({ imageUrl: 'https://img.example.org/artwork.jpg' }),
   ));
-  expect(await screen.findByRole('button', { name: 'Allow img.example.org' })).toBeTruthy();
+  expect(await screen.findByRole('img')).toHaveAttribute('src', 'https://img.example.org/artwork.jpg');
   expect(fetchMock).toHaveBeenCalledWith(
     'https://x.com/artist/status/123',
     expect.objectContaining({ credentials: 'omit', referrerPolicy: 'no-referrer' }),
@@ -401,37 +350,10 @@ it('shows a DeviantArt-specific hint when direct preview fetching is blocked', a
   );
 });
 
-it('allows all thumbnail hosts at once and keeps new thumbnail hosts allowed for this visit', async () => {
-  items = [
-    urlItem('a', 'https://example.org/a', { imageUrl: 'https://a.example.org/a.jpg' }),
-    urlItem('b', 'https://example.org/b', { imageUrl: 'https://b.example.org/b.jpg' }),
-  ];
-  show();
-  await screen.findAllByRole('article');
-  expect(document.querySelectorAll('img')).toHaveLength(0);
-  fireEvent.click(screen.getByRole('checkbox', { name: 'Allow all thumbnails' }));
-  await waitFor(() => expect(document.querySelectorAll('img')).toHaveLength(2));
-  expect(screen.getByRole('button', { name: 'a.example.org ×' })).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'b.example.org ×' })).toBeTruthy();
-
-  fireEvent.click(screen.getByTestId('collect-add-toggle'));
-  fireEvent.change(screen.getByLabelText('Artwork page URL'), { target: { value: 'https://example.org/c' } });
-  fireEvent.change(screen.getByLabelText('Public image, GIF or video URL (optional)'), { target: { value: 'https://c.example.org/c.jpg' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Review' }));
-  fireEvent.click(await screen.findByTestId('collect-confirm-save'));
-  await waitFor(() => expect(screen.getByRole('button', { name: 'c.example.org ×' })).toBeTruthy());
-  expect(document.querySelectorAll('img')).toHaveLength(3);
-
-  fireEvent.click(screen.getByRole('button', { name: 'Stop all images' }));
-  expect(document.querySelectorAll('img')).toHaveLength(0);
-  expect(screen.getByRole('checkbox', { name: 'Allow all thumbnails' })).not.toBeChecked();
-});
-
 it('shows a play affordance for direct video URLs and loads the video only after clicking', async () => {
   items = [urlItem('video-1', 'https://example.org/video', { imageUrl: 'https://media.example.org/clip.mp4' })];
   show();
   const card = await screen.findByRole('article');
-  fireEvent.click(within(card).getByText(/Allow media.example.org/));
   const play = await within(card).findByRole('button', { name: 'Play video: https://example.org/video' });
   expect(card.querySelector('video')).toBeNull();
   expect(card.querySelector('img')).toBeNull();
@@ -444,7 +366,6 @@ it('shows a play affordance for animated GIFs and loads the GIF only after click
   items = [urlItem('gif-1', 'https://example.org/gif', { imageUrl: 'https://media.example.org/animation.gif' })];
   show();
   const card = await screen.findByRole('article');
-  fireEvent.click(within(card).getByText(/Allow media.example.org/));
   const play = await within(card).findByRole('button', { name: 'Play GIF: https://example.org/gif' });
   expect(card.querySelector('img')).toBeNull();
   fireEvent.click(play);
@@ -486,7 +407,6 @@ it('automatically verifies an embedded CHM QR/Hydra image and marks it verified'
   });
   show();
   const card = await screen.findByRole('article');
-  fireEvent.click(within(card).getByText(/Allow media.example.org/));
   fireEvent.load(await within(card).findByRole('img'));
   await waitFor(() => expect(store.setVerification).toHaveBeenCalledWith(
     'qr-1', expect.objectContaining({ status: 'verified', scope: 'embedded-qr-or-hydra' }),
