@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BookMarked, CheckCircle2, CircleHelp, CircleX } from 'lucide-react';
+import { BookMarked, CheckCircle2, CircleX, Plus, Shuffle, Tag, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
   addUrl, listItems, removeItem, removeItems, restoreItems, setRooms, setVerification, updateItem,
@@ -22,7 +22,7 @@ const chip = 'inline-flex items-center gap-1.5 rounded-full border ga-border px-
 const PAGE_SIZE = 50;
 
 type Change = (action: () => Promise<void>, failure: string) => Promise<boolean>;
-type SortOrder = 'newest' | 'oldest' | 'title' | 'creator';
+type SortOrder = 'newest' | 'oldest' | 'title' | 'creator' | 'shuffle';
 
 function hostOf(url: string): string {
   try { return new URL(url).host; } catch { return ''; }
@@ -68,9 +68,10 @@ interface EntryProps {
   remove: () => void;
   selected?: boolean;
   toggle: () => void;
+  onSelectTag: (tag: string) => void;
 }
 
-function CollectionEntry({ item, change, allowed, allow, remove, selected, toggle }: EntryProps) {
+function CollectionEntry({ item, change, allowed, allow, remove, selected, toggle, onSelectTag }: EntryProps) {
   const { locale } = useI18n();
   const ja = locale === 'ja';
   const [mode, setMode] = useState<'details' | 'rooms' | 'edit' | 'remove' | null>(null);
@@ -81,6 +82,8 @@ function CollectionEntry({ item, change, allowed, allow, remove, selected, toggl
   const [creatorDraft, setCreatorDraft] = useState('');
   const [tagsDraft, setTagsDraft] = useState('');
   const [noteDraft, setNoteDraft] = useState('');
+  const [quickTagOpen, setQuickTagOpen] = useState(false);
+  const [quickTagInput, setQuickTagInput] = useState('');
   const [note, setNote] = useState<NotePreview | null>(null);
   const [previewBusy, setPreviewBusy] = useState(false);
   const [previewError, setPreviewError] = useState(false);
@@ -199,15 +202,15 @@ function CollectionEntry({ item, change, allowed, allow, remove, selected, toggl
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className={chip} data-testid="collect-status">
-            {verified
-              ? <><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />{embeddedVerified
-                ? (ja ? '検証済み（QR/Hydra）' : 'Verified (QR/Hydra)')
-                : (ja ? '検証済み（署名）' : 'Verified (signature)')}</>
-              : verificationFailed
-                ? <><CircleX className="h-3.5 w-3.5" aria-hidden="true" />{ja ? '検証失敗' : 'Verification failed'}</>
-                : <><CircleHelp className="h-3.5 w-3.5" aria-hidden="true" />{ja ? '未確認' : 'Unverified'}</>}
-          </span>
+          {(verified || verificationFailed) && (
+            <span className={chip} data-testid="collect-status">
+              {verified
+                ? <><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />{embeddedVerified
+                  ? (ja ? '検証済み（QR/Hydra）' : 'Verified (QR/Hydra)')
+                  : (ja ? '検証済み（署名）' : 'Verified (signature)')}</>
+                : <><CircleX className="h-3.5 w-3.5" aria-hidden="true" />{ja ? '検証失敗' : 'Verification failed'}</>}
+            </span>
+          )}
           {item.url && (
             <a className="ga-text-accent underline py-2" href={item.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">
               {ja ? '作品を開く' : 'Open artwork'}
@@ -223,10 +226,73 @@ function CollectionEntry({ item, change, allowed, allow, remove, selected, toggl
       {proof && <p className="ga-text-secondary text-xs">
         {ja ? '署名有効 · 画像の一致は未確認' : 'Signature valid · Image not checked'}
       </p>}
-      {item.tags.length > 0 && (
-        <ul aria-label={ja ? 'タグ' : 'Tags'} className="flex flex-wrap gap-1.5">
-          {item.tags.map(tag => <li key={tag} className="border ga-border rounded-lg px-2 py-0.5 text-xs"><bdi>#{tag}</bdi></li>)}
-        </ul>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {item.tags.length > 0 && (
+          <ul aria-label={ja ? 'タグ' : 'Tags'} className="flex flex-wrap items-center gap-1.5">
+            {item.tags.map(tag => (
+              <li key={tag} className="inline-flex items-center gap-1 border ga-border rounded-lg px-2 py-0.5 text-xs">
+                <button type="button" className="cursor-pointer hover:underline" onClick={() => onSelectTag(tag)}>
+                  <bdi>#{tag}</bdi>
+                </button>
+                {quickTagOpen && (
+                  <button
+                    type="button"
+                    aria-label={ja ? `タグ ${tag} を削除` : `Remove tag ${tag}`}
+                    className="ga-text-secondary hover:ga-text cursor-pointer"
+                    onClick={() => void change(
+                      () => updateItem(item, { tags: item.tags.filter(t => t !== tag) }),
+                      ja ? 'タグを更新できませんでした。' : 'Could not update tags.',
+                    )}
+                  >
+                    <X className="h-3 w-3" aria-hidden="true" />
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        <button
+          type="button"
+          data-testid="quick-tag-toggle"
+          className="inline-flex items-center gap-1 rounded-lg border ga-border px-2 py-0.5 text-xs ga-text-secondary hover:ga-text cursor-pointer"
+          onClick={() => { setQuickTagOpen(v => !v); setQuickTagInput(''); }}
+        >
+          <Plus className="h-3 w-3" aria-hidden="true" />
+          <span>{ja ? 'タグ' : 'Tag'}</span>
+        </button>
+      </div>
+      {quickTagOpen && (
+        <form
+          className="flex items-center gap-1.5"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const added = quickTagInput
+              .split(/[,、\n]/)
+              .map(t => t.trim().replace(/^#+/, ''))
+              .filter(Boolean);
+            if (!added.length) return;
+            const merged = [...new Set([...item.tags, ...added])];
+            const ok = await change(
+              () => updateItem(item, { tags: merged }),
+              ja ? 'タグを保存できませんでした。' : 'Could not save tags.',
+            );
+            if (ok) {
+              setQuickTagInput('');
+              setQuickTagOpen(false);
+            }
+          }}
+        >
+          <input
+            className="ga-input min-w-0 flex-1 rounded-lg px-2.5 py-1 text-xs min-h-9"
+            aria-label={ja ? 'タグを追加' : 'Add tag'}
+            placeholder={ja ? 'タグを入力（カンマ区切り）' : 'Add tag (comma separated)'}
+            value={quickTagInput}
+            onChange={e => setQuickTagInput(e.target.value)}
+          />
+          <button type="submit" className="ga-btn-primary rounded-lg px-2.5 py-1 text-xs font-semibold min-h-9 cursor-pointer">
+            {ja ? '追加' : 'Add'}
+          </button>
+        </form>
       )}
       {rooms.length > 0 && (
         <ul aria-label={ja ? '展示室' : 'Rooms'} className="flex flex-wrap gap-2">
@@ -453,6 +519,7 @@ export default function CollectPage() {
   const [room, setRoom] = useState('');
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [sortOrder, setSortOrder] = useState<SortOrder>('newest');
+  const [shuffleOrder, setShuffleOrder] = useState<Record<string, number>>({});
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [initialCapture] = useState(() => {
     if (typeof window === 'undefined') return parseCaptureHash('');
@@ -588,21 +655,36 @@ export default function CollectPage() {
   };
 
   const allRooms = useMemo(() => [...new Set(items?.flatMap(item => item.rooms) ?? [])].sort(), [items]);
-  const allTags = useMemo(() => [...new Set(items?.flatMap(item => item.tags) ?? [])].sort(), [items]);
+  const tagCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const item of items ?? []) {
+      for (const tag of item.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+    }
+    return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  }, [items]);
+  const allTags = useMemo(() => tagCounts.map(([tag]) => tag), [tagCounts]);
   const selectedRoom = allRooms.includes(room) ? room : '';
   const activeTag = selectedTag && allTags.includes(selectedTag) ? selectedTag : '';
+  const triggerShuffle = useCallback(() => {
+    const next: Record<string, number> = {};
+    for (const item of items ?? []) next[item.id] = Math.random();
+    setShuffleOrder(next);
+    setSortOrder('shuffle');
+    setVisibleCount(PAGE_SIZE);
+  }, [items]);
   const matches = useMemo(() => {
     const filtered = (items ?? []).filter((item) =>
       (!selectedRoom || item.rooms.includes(selectedRoom)) &&
       (!activeTag || item.tags.includes(activeTag)),
     );
     return filtered.sort((a, b) => {
+      if (sortOrder === 'shuffle') return (shuffleOrder[a.id] ?? 0) - (shuffleOrder[b.id] ?? 0);
       if (sortOrder === 'oldest') return Date.parse(a.createdAt) - Date.parse(b.createdAt);
       if (sortOrder === 'title') return displayTitle(a).localeCompare(displayTitle(b));
       if (sortOrder === 'creator') return (a.creatorLabel || a.proof?.author || '').localeCompare(b.creatorLabel || b.proof?.author || '');
       return Date.parse(b.createdAt) - Date.parse(a.createdAt);
     });
-  }, [items, selectedRoom, activeTag, sortOrder]);
+  }, [items, selectedRoom, activeTag, sortOrder, shuffleOrder]);
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto w-full min-w-0 ga-text text-sm [overflow-wrap:anywhere]" data-testid="collect-page">
@@ -658,25 +740,60 @@ export default function CollectPage() {
         <div className="space-y-3 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <select className="ga-input w-auto min-w-0 rounded-xl px-3 py-2 min-h-11 sm:ms-auto" aria-label={ja ? '並び替え' : 'Sort'} value={sortOrder}
-              onChange={e => { setSortOrder(e.target.value as SortOrder); setVisibleCount(PAGE_SIZE); }}>
+              onChange={e => {
+                const next = e.target.value as SortOrder;
+                if (next === 'shuffle') triggerShuffle();
+                else { setSortOrder(next); setVisibleCount(PAGE_SIZE); }
+              }}>
               <option value="newest">{ja ? '新しい順' : 'Newest first'}</option>
               <option value="oldest">{ja ? '古い順' : 'Oldest first'}</option>
               <option value="title">{ja ? 'タイトル順' : 'Title A–Z'}</option>
               <option value="creator">{ja ? '作者順' : 'Creator A–Z'}</option>
+              <option value="shuffle">{ja ? 'シャッフル' : 'Shuffled'}</option>
             </select>
+            {items.length > 1 && (
+              <button
+                type="button"
+                data-testid="collect-shuffle-btn"
+                className={sortOrder === 'shuffle' ? primary : button}
+                onClick={triggerShuffle}
+              >
+                <Shuffle className="inline h-4 w-4 me-1" aria-hidden="true" />
+                {ja ? 'シャッフル' : 'Shuffle'}
+              </button>
+            )}
             {items.length > 0 && <button className={button} aria-pressed={!!selection} onClick={() => { setSelection(selection ? null : []); setConfirmBatch(false); }}>
               {selection ? (ja ? '選択を終了' : 'End selection') : (ja ? '複数選択' : 'Select works')}
             </button>}
           </div>
+          {tagCounts.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5" data-testid="collect-tag-bar" aria-label={ja ? 'タグまとめ' : 'Tags'}>
+              <Tag className="h-3.5 w-3.5 ga-text-secondary shrink-0" aria-hidden="true" />
+              <button
+                type="button"
+                className={!activeTag ? primary : button}
+                aria-pressed={!activeTag}
+                onClick={() => { setSelectedTag(null); setVisibleCount(PAGE_SIZE); }}
+              >
+                {ja ? 'すべて' : 'All'} ({items.length})
+              </button>
+              {tagCounts.map(([tag, count]) => (
+                <button
+                  type="button"
+                  key={tag}
+                  className={activeTag === tag ? primary : button}
+                  aria-pressed={activeTag === tag}
+                  onClick={() => { setSelectedTag(activeTag === tag ? null : tag); setVisibleCount(PAGE_SIZE); }}
+                >
+                  #{tag} ({count})
+                </button>
+              ))}
+            </div>
+          )}
           {allRooms.length > 0 && <select className={field} aria-label={ja ? '展示室で絞り込む' : 'Filter by room'}
             value={selectedRoom} onChange={e => { setRoom(e.target.value); setVisibleCount(PAGE_SIZE); }}>
             <option value="">{ja ? 'すべての展示室' : 'All rooms'}</option>
             {allRooms.map(name => <option key={name} value={name}>{name}</option>)}
-          </select>}
-          {allTags.length > 0 && <select className={field} aria-label={ja ? 'タグで絞り込む' : 'Filter by tag'}
-            value={activeTag} onChange={e => { setSelectedTag(e.target.value || null); setVisibleCount(PAGE_SIZE); }}>
-            <option value="">{ja ? 'すべてのタグ' : 'All tags'}</option>
-            {allTags.map(tag => <option key={tag} value={tag}>#{tag}</option>)}
           </select>}
           <p role="status" className="pb-1 ga-text-secondary">
             {!items.length
@@ -703,6 +820,7 @@ export default function CollectPage() {
               const selected = selection?.some(work => work.id === item.id);
               return <CollectionEntry key={item.id} item={item} change={change} allowed={!!host}
                 allow={() => {}}
+                onSelectTag={(tag) => { setSelectedTag(prev => prev === tag ? null : tag); setVisibleCount(PAGE_SIZE); }}
                 remove={() => remove([item])} selected={selected} toggle={() => {
                   setConfirmBatch(false);
                   if (selection) setSelection(selected ? selection.filter(work => work.id !== item.id) : [...selection, item]);

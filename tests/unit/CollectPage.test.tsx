@@ -205,7 +205,7 @@ it('filters exact room memberships and separates proof validity from image check
   const verifiedCard = cards.find(card => card.textContent?.includes('Sunrise'))!;
   const unverifiedCard = cards.find(card => card.textContent?.includes(url))!;
   expect(within(verifiedCard).getByText('Verified (signature)')).toBeTruthy();
-  expect(within(unverifiedCard).getByText('Unverified')).toBeTruthy();
+  expect(within(unverifiedCard).queryByText('Unverified')).toBeNull();
   expect(screen.queryByRole('button', { name: 'Verified' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Unverified' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'All' })).toBeNull();
@@ -380,12 +380,34 @@ it('filters works by user tags', async () => {
   ];
   show();
   await screen.findAllByRole('article');
-  const tagSelect = screen.getByRole('combobox', { name: 'Filter by tag' });
-  fireEvent.change(tagSelect, { target: { value: 'ケモノ' } });
+  const tagBar = screen.getByTestId('collect-tag-bar');
+  fireEvent.click(within(tagBar).getByRole('button', { name: '#ケモノ (1)' }));
   expect(screen.getAllByRole('article')).toHaveLength(1);
   expect(screen.getByText('1 / 2')).toBeTruthy();
-  fireEvent.change(tagSelect, { target: { value: '' } });
+  fireEvent.click(within(tagBar).getByRole('button', { name: 'All (2)' }));
   expect(screen.getAllByRole('article')).toHaveLength(2);
+});
+
+it('supports quick inline tagging and shuffle display', async () => {
+  items = [
+    urlItem('a', 'https://example.org/a', { title: 'Alpha' }),
+    urlItem('b', 'https://example.org/b', { title: 'Beta' }),
+  ];
+  show();
+  const cards = await screen.findAllByRole('article');
+  fireEvent.click(within(cards[0]).getByTestId('quick-tag-toggle'));
+  fireEvent.change(within(cards[0]).getByLabelText('Add tag'), { target: { value: '#fav, sketch' } });
+  fireEvent.click(within(cards[0]).getByRole('button', { name: 'Add' }));
+  await waitFor(() => expect(store.updateItem).toHaveBeenCalledWith(
+    expect.objectContaining({ id: 'a' }),
+    { tags: ['fav', 'sketch'] },
+  ));
+  const tagBar = await screen.findByTestId('collect-tag-bar');
+  expect(within(tagBar).getByRole('button', { name: '#fav (1)' })).toBeTruthy();
+
+  const shuffleBtn = screen.getByTestId('collect-shuffle-btn');
+  fireEvent.click(shuffleBtn);
+  expect(screen.getByRole('combobox', { name: 'Sort' })).toHaveValue('shuffle');
 });
 
 it('does not offer preview fetching for private AI chat URLs', async () => {
