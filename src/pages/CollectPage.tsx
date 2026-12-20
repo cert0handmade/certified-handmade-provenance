@@ -852,7 +852,7 @@ export default function CollectPage() {
 
       <footer className="border-t ga-border pt-4">
         <a
-          href="https://chromewebstore.google.com/detail/chm-collector/jjdoahjopkbchackieondjdkblojifgn"
+          href="https://chromewebstore.google.com/detail/certified-handmade-art-co/jjdoahjopkbchackieondjdkblojifgn"
           target="_blank"
           rel="noopener noreferrer"
           data-testid="collect-extension-link"
