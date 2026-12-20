@@ -119,8 +119,14 @@ function CollectionEntry({ item, change, allowed, allow, remove, selected, toggl
     setImageError(false);
     try {
       const result = await fetchEmbedImage(item.url);
+      const patch: ItemPatch = {
+        imageUrl: result.imageUrl,
+        ...(!item.title && result.title ? { title: result.title } : {}),
+        ...(!item.creatorLabel && result.creatorLabel ? { creatorLabel: result.creatorLabel } : {}),
+        ...(!item.note && result.note ? { note: result.note } : {}),
+      };
       const saved = await change(
-        () => updateItem(item, { imageUrl: result.imageUrl }),
+        () => updateItem(item, patch),
         ja ? '画像プレビューを保存できませんでした。再読み込みしてください。' : 'Could not save the image preview. Reload and try again.',
       );
       if (!saved) setImageError(true);
