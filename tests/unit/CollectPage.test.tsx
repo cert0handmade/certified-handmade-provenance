@@ -429,7 +429,7 @@ it('automatically verifies an embedded CHM QR/Hydra image and marks it verified'
   });
   show();
   const card = await screen.findByRole('article');
-  fireEvent.load(await within(card).findByRole('img'));
+  fireEvent.click(within(card).getByRole('button', { name: 'Enlarge: https://example.org/art' }));
   await waitFor(() => expect(store.setVerification).toHaveBeenCalledWith(
     'qr-1', expect.objectContaining({ status: 'verified', scope: 'embedded-qr-or-hydra' }),
   ));

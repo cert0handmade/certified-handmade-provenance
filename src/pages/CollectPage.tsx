@@ -19,7 +19,7 @@ const field = 'ga-input min-w-0 w-full rounded-xl px-3 py-2 min-h-11';
 const button = 'ga-btn-secondary rounded-xl px-3 py-2 min-h-11 cursor-pointer disabled:opacity-50';
 const primary = 'ga-btn-primary rounded-xl px-4 py-2 min-h-11 font-semibold cursor-pointer disabled:opacity-50';
 const chip = 'inline-flex items-center gap-1.5 rounded-full border ga-border px-2.5 py-1 text-xs';
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 24;
 
 type Change = (action: () => Promise<void>, failure: string) => Promise<boolean>;
 type SortOrder = 'newest' | 'oldest' | 'title' | 'creator' | 'shuffle';
@@ -151,13 +151,13 @@ function CollectionEntry({ item, change, allowed, allow, remove, selected, toggl
   }, [allowed, imageSrc, loadedSrc, item.id, item.imageUrl, verification.status, ja]);
 
   return (
-    <article className="ga-card rounded-2xl p-3 mb-4 break-inside-avoid space-y-3 [overflow-wrap:anywhere] animate-card-fade-in" data-testid="collect-item">
+    <article className="ga-card rounded-2xl p-3 mb-4 break-inside-avoid space-y-3 [overflow-wrap:anywhere] [content-visibility:auto] [contain-intrinsic-size:280px]" data-testid="collect-item">
       {selected !== undefined && <label className="flex items-center min-h-11 gap-2 cursor-pointer">
         <input type="checkbox" className="size-5" checked={selected} onChange={toggle} aria-label={`${ja ? '選択' : 'Select'} ${displayTitle(item)}`} />
         {ja ? '選択' : 'Select'}
       </label>}
       {imageSrc && item.url && <ArtworkPreview key={imageSrc} ja={ja} src={imageSrc} page={item.url}
-        title={displayTitle(item)} allowed={allowed} allow={allow} onLoad={() => setLoadedSrc(imageSrc)} />}
+        title={displayTitle(item)} allowed={allowed} allow={allow} onExpand={() => setLoadedSrc(imageSrc)} />}
       {pageSavedAsImage && (
         <p className="rounded-xl border ga-border p-3 text-xs ga-text-secondary">
           {ja

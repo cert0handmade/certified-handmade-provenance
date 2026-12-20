@@ -1,6 +1,28 @@
 import { useRef, useState } from 'react';
-import { ImageOff, Images, Maximize2, Play } from 'lucide-react';
+import { CircleX, Images, Maximize2, Play } from 'lucide-react';
 import { mediaKind } from '../core/collect/media';
+
+export function thumbnailUrlFor(src: string): string {
+  try {
+    const parsed = new URL(src);
+    if (parsed.hostname === 'pbs.twimg.com' && parsed.pathname.startsWith('/media/')) {
+      parsed.searchParams.set('name', 'small');
+      return parsed.toString();
+    }
+    if (parsed.hostname === 'cdn.bsky.app' && parsed.pathname.includes('/img/feed_fullsize/')) {
+      parsed.pathname = parsed.pathname.replace('/img/feed_fullsize/', '/img/feed_thumbnail/');
+      return parsed.toString();
+    }
+    if ((parsed.hostname === 'media.discordapp.net' || parsed.hostname === 'cdn.discordapp.com') &&
+        !parsed.searchParams.has('width')) {
+      parsed.searchParams.set('width', '480');
+      return parsed.toString();
+    }
+  } catch {
+    // fall through to original src
+  }
+  return src;
+}
 
 interface Props {
   ja: boolean;
@@ -10,9 +32,10 @@ interface Props {
   allowed: boolean;
   allow: () => void;
   onLoad?: () => void;
+  onExpand?: () => void;
 }
 
-export default function ArtworkPreview({ ja, src, title, page, allowed, allow, onLoad }: Props) {
+export default function ArtworkPreview({ ja, src, title, page, allowed, allow, onLoad, onExpand }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [failed, setFailed] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -21,9 +44,10 @@ export default function ArtworkPreview({ ja, src, title, page, allowed, allow, o
   const isVideo = media === 'video';
   const isGif = media === 'gif';
   const isPlayable = isVideo || isGif;
+  const thumbSrc = isPlayable ? src : thumbnailUrlFor(src);
   const button = 'ga-btn-secondary min-h-11 rounded-xl px-3 py-2 cursor-pointer';
   if (!allowed || failed) return (
-    <div className="grid justify-items-center content-center min-h-52 p-4 gap-3 bg-current/5 rounded-xl text-center">
+    <div className="grid justify-items-center content-center min-h-36 p-4 gap-2 bg-current/5 rounded-xl text-center">
       {!allowed ? <>
         <Images aria-hidden="true" className="ga-text-accent" />
         <p className="ga-text-secondary text-xs">{isVideo
@@ -31,10 +55,10 @@ export default function ArtworkPreview({ ja, src, title, page, allowed, allow, o
           : (ja ? '許可すると、この配信元の画像を表示し、IPアドレス等が相手に伝わります。' : 'Loading images from this site shares your IP address with it.')}</p>
         <button className={button} onClick={allow}>{ja ? `${host} を許可` : `Allow ${host}`}</button>
       </> : <>
-        <ImageOff aria-hidden="true" />
-        <p role="status">{isVideo
-          ? (ja ? '動画を再生できません。元の投稿をご確認ください。' : 'Video unavailable. Check the original post.')
-          : (ja ? '画像を表示できません。元の投稿をご確認ください。' : 'Image unavailable. Check the original post.')}</p>
+        <CircleX aria-hidden="true" className="size-8 text-red-500" />
+        <p role="status" className="text-xs ga-text-secondary">{isVideo
+          ? (ja ? '❌ 対応していません（動画を表示できません）' : '❌ Unsupported / video unavailable')
+          : (ja ? '❌ 対応していません（画像を表示できません）' : '❌ Unsupported / image unavailable')}</p>
         <button className={button} onClick={() => setFailed(false)}>{ja ? (isVideo ? '動画を再試行' : '画像を再試行') : (isVideo ? 'Retry video' : 'Retry image')}</button>
       </>}
     </div>
@@ -44,14 +68,16 @@ export default function ArtworkPreview({ ja, src, title, page, allowed, allow, o
       : (ja ? '拡大' : 'Enlarge');
   return <>
     <button className="block relative w-full cursor-zoom-in rounded-xl overflow-hidden bg-current/5" aria-label={`${action}: ${title}`}
-      onClick={() => { setExpanded(true); dialog.current?.showModal(); }}>
+      onClick={() => { setExpanded(true); onExpand?.(); dialog.current?.showModal(); }}>
       {isPlayable ? (
-        <span className="grid place-items-center content-center min-h-40 p-4 gap-2 text-center" aria-hidden="true">
-          <Play className="size-10 fill-current ga-text-accent" />
-          <span className="ga-text-secondary text-xs">{isVideo ? (ja ? '動画を再生' : 'Play video') : (ja ? 'GIFを再生' : 'Play GIF')}</span>
+        <span className="grid place-items-center content-center min-h-40 p-4 gap-2 text-center bg-black/10" aria-hidden="true">
+          <span className="grid place-items-center size-14 rounded-full bg-black/70 text-white shadow">
+            <Play className="size-7 fill-current ms-0.5" />
+          </span>
+          <span className="ga-text-secondary text-xs font-medium">{isVideo ? (ja ? '▶ 動画を再生' : '▶ Play video') : (ja ? '▶ GIFを再生' : '▶ Play GIF')}</span>
         </span>
       ) : (
-        <img className="block w-full min-h-36 max-h-[65vh] object-contain" alt={title} loading="lazy" decoding="async" referrerPolicy="no-referrer" src={src} onLoad={onLoad} onError={() => setFailed(true)} />
+        <img className="block w-full min-h-36 max-h-[65vh] object-contain" alt={title} loading="lazy" decoding="async" fetchPriority="low" referrerPolicy="no-referrer" src={thumbSrc} onLoad={onLoad} onError={() => setFailed(true)} />
       )}
       {!isPlayable && <span className="absolute bottom-2 end-2 rounded-lg bg-black/70 text-white p-1 pointer-events-none" aria-hidden="true">
         <Maximize2 className="size-5" />
