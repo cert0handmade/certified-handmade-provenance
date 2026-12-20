@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BookMarked, CheckCircle2, CircleX, ExternalLink, Plus, Puzzle, Shuffle, Tag, X } from 'lucide-react';
+import { BookMarked, CheckCircle2, CircleX, ExternalLink, Plus, Puzzle, Shuffle, Smartphone, Tag, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
   addUrl, listItems, removeItem, removeItems, restoreItems, setRooms, setVerification, updateItem,
@@ -26,6 +26,14 @@ type SortOrder = 'newest' | 'oldest' | 'title' | 'creator' | 'shuffle';
 
 function hostOf(url: string): string {
   try { return new URL(url).host; } catch { return ''; }
+}
+
+function isMobileOrTablet(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  if (/Android|iPhone|iPad|iPod|Mobile|Tablet/i.test(ua)) return true;
+  if (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1) return true;
+  return false;
 }
 
 function displayTitle(item: Item): string {
@@ -544,6 +552,7 @@ export default function CollectPage() {
   const [confirmBatch, setConfirmBatch] = useState(false);
   const [removed, setRemoved] = useState<Item[]>([]);
   const [collectorDetected, setCollectorDetected] = useState(false);
+  const mobileOrTablet = useMemo(() => isMobileOrTablet(), []);
   const [addError, setAddError] = useState(() => {
     if (initialCapture.status !== 'invalid') return '';
     return ja
@@ -853,30 +862,57 @@ export default function CollectPage() {
       </fieldset>}
 
       {!collectorDetected && <footer className="border-t ga-border pt-4">
-        <a
-          href="https://chromewebstore.google.com/detail/certified-handmade-art-co/jjdoahjopkbchackieondjdkblojifgn"
-          target="_blank"
-          rel="noopener noreferrer"
-          data-testid="collect-extension-link"
-          className="ga-card rounded-2xl p-4 flex items-center justify-between gap-3 hover:border-[var(--ga-accent)] transition-colors"
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="grid place-items-center size-10 rounded-xl bg-[var(--ga-accent)]/15 text-[var(--ga-accent)] shrink-0">
-              <Puzzle className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-              <div className="font-semibold text-sm ga-text truncate">
-                Certified Handmade Art Collector
+        {mobileOrTablet ? (
+          <a
+            href="https://github.com/cert0handmade/certified-handmade-provenance/releases/latest"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="collect-userscript-link"
+            className="ga-card rounded-2xl p-4 flex items-center justify-between gap-3 hover:border-[var(--ga-accent)] transition-colors"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="grid place-items-center size-10 rounded-xl bg-[var(--ga-accent)]/15 text-[var(--ga-accent)] shrink-0">
+                <Smartphone className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <div className="font-semibold text-sm ga-text truncate">
+                  Certified Handmade Art Collector (Userscript)
+                </div>
+                <p className="ga-text-secondary text-xs">
+                  {ja
+                    ? 'スマホ・タブレット向け Userscript を GitHub Releases から入手'
+                    : 'Get the mobile & tablet Userscript from GitHub Releases'}
+                </p>
               </div>
-              <p className="ga-text-secondary text-xs">
-                {ja
-                  ? 'Chrome ウェブストアから拡張機能を入手して、ワンクリックで作品を収集'
-                  : 'Get the Chrome extension from the Chrome Web Store to collect artworks in one click'}
-              </p>
             </div>
-          </div>
-          <ExternalLink className="h-4 w-4 ga-text-secondary shrink-0" aria-hidden="true" />
-        </a>
+            <ExternalLink className="h-4 w-4 ga-text-secondary shrink-0" aria-hidden="true" />
+          </a>
+        ) : (
+          <a
+            href="https://chromewebstore.google.com/detail/certified-handmade-art-co/jjdoahjopkbchackieondjdkblojifgn"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="collect-extension-link"
+            className="ga-card rounded-2xl p-4 flex items-center justify-between gap-3 hover:border-[var(--ga-accent)] transition-colors"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="grid place-items-center size-10 rounded-xl bg-[var(--ga-accent)]/15 text-[var(--ga-accent)] shrink-0">
+                <Puzzle className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <div className="font-semibold text-sm ga-text truncate">
+                  Certified Handmade Art Collector
+                </div>
+                <p className="ga-text-secondary text-xs">
+                  {ja
+                    ? 'Chrome ウェブストアから拡張機能を入手して、ワンクリックで作品を収集'
+                    : 'Get the Chrome extension from the Chrome Web Store to collect artworks in one click'}
+                </p>
+              </div>
+            </div>
+            <ExternalLink className="h-4 w-4 ga-text-secondary shrink-0" aria-hidden="true" />
+          </a>
+        )}
       </footer>}
     </div>
   );
