@@ -12,6 +12,7 @@ import {
 import { useAppPreferences } from '../components/useAppPreferences';
 import { FriendlyErrorAlert } from '../components/ui/FriendlyErrorAlert';
 import { SimpleModeBanner } from '../components/ui/SimpleModeBanner';
+import { SimpleGoogleDriveSyncView } from '../components/vault/SimpleGoogleDriveSyncView';
 import { StorageSettingsPanel } from '../components/vault/StorageSettingsPanel';
 import { createPortableProofBundle } from '../core/manifest/proofBundle';
 import { buildProofUrl } from '../core/manifest/proofUrl';
@@ -230,6 +231,10 @@ export function VaultPage({ focusStorage = false }: { focusStorage?: boolean }) 
       </div>
     </section>
   );
+
+  if (!isAdvanced) {
+    return <SimpleGoogleDriveSyncView />;
+  }
 
   return (
     <div data-testid="vault-page" className="space-y-6 max-w-4xl mx-auto w-full min-w-0">
