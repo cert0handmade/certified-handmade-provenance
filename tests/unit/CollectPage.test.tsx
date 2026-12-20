@@ -435,3 +435,28 @@ it('automatically verifies an embedded CHM QR/Hydra image and marks it verified'
   ));
   expect(await within(card).findByText('Verified (QR/Hydra)')).toBeTruthy();
 });
+
+it('shows static thumbnail with play button for x.com video posts and embeds the X player on click', async () => {
+  items = [
+    urlItem('x-vid-1', 'https://x.com/artist/status/1234567890123456789', {
+      imageUrl: 'https://pbs.twimg.com/ext_tw_video_thumb/1234567890123456789/pu/img/thumb.jpg',
+    }),
+  ];
+  show();
+  const card = await screen.findByRole('article');
+  const img = within(card).getByRole('img');
+  expect(img).toHaveAttribute(
+    'src',
+    'https://pbs.twimg.com/ext_tw_video_thumb/1234567890123456789/pu/img/thumb.jpg?name=small',
+  );
+  const play = within(card).getByRole('button', {
+    name: 'Play video: https://x.com/artist/status/1234567890123456789',
+  });
+  fireEvent.click(play);
+  const dialog = screen.getByRole('dialog', {
+    name: 'https://x.com/artist/status/1234567890123456789',
+  });
+  expect(dialog.querySelector('iframe')?.getAttribute('src')).toBe(
+    'https://platform.twitter.com/embed/Tweet.html?id=1234567890123456789&theme=dark&dnt=true',
+  );
+});

@@ -1,11 +1,17 @@
 import { useRef, useState } from 'react';
 import { CircleX, Images, Maximize2, Play } from 'lucide-react';
-import { mediaKind } from '../core/collect/media';
+import { isXVideoThumbnail, mediaKind, xStatusId } from '../core/collect/media';
 
 export function thumbnailUrlFor(src: string): string {
   try {
     const parsed = new URL(src);
-    if (parsed.hostname === 'pbs.twimg.com' && parsed.pathname.startsWith('/media/')) {
+    if (
+      parsed.hostname === 'pbs.twimg.com' &&
+      (parsed.pathname.startsWith('/media/') ||
+        parsed.pathname.startsWith('/ext_tw_video_thumb/') ||
+        parsed.pathname.startsWith('/amplify_video_thumb/') ||
+        parsed.pathname.startsWith('/tweet_video_thumb/'))
+    ) {
       parsed.searchParams.set('name', 'small');
       return parsed.toString();
     }
@@ -43,6 +49,8 @@ export default function ArtworkPreview({ ja, src, title, page, allowed, allow, o
   const media = mediaKind(src);
   const isVideo = media === 'video';
   const isGif = media === 'gif';
+  const tweetId = xStatusId(page);
+  const isXVideo = Boolean(tweetId && isXVideoThumbnail(src));
   const isPlayable = isVideo || isGif;
   const thumbSrc = isPlayable ? src : thumbnailUrlFor(src);
   const button = 'ga-btn-secondary min-h-11 rounded-xl px-3 py-2 cursor-pointer';
@@ -63,7 +71,7 @@ export default function ArtworkPreview({ ja, src, title, page, allowed, allow, o
       </>}
     </div>
   );
-  const action = isVideo ? (ja ? '動画を再生' : 'Play video')
+  const action = (isVideo || isXVideo) ? (ja ? '動画を再生' : 'Play video')
     : isGif ? (ja ? 'GIFを再生' : 'Play GIF')
       : (ja ? '拡大' : 'Enlarge');
   return <>
@@ -76,10 +84,19 @@ export default function ArtworkPreview({ ja, src, title, page, allowed, allow, o
           </span>
           <span className="ga-text-secondary text-xs font-medium">{isVideo ? (ja ? '▶ 動画を再生' : '▶ Play video') : (ja ? '▶ GIFを再生' : '▶ Play GIF')}</span>
         </span>
+      ) : isXVideo ? (
+        <>
+          <img className="block w-full min-h-36 max-h-[65vh] object-contain" alt={title} loading="lazy" decoding="async" fetchPriority="low" referrerPolicy="no-referrer" src={thumbSrc} onLoad={onLoad} onError={() => setFailed(true)} />
+          <span className="absolute inset-0 grid place-items-center bg-black/25 pointer-events-none" aria-hidden="true">
+            <span className="grid place-items-center size-14 rounded-full bg-black/75 text-white shadow">
+              <Play className="size-7 fill-current ms-0.5" />
+            </span>
+          </span>
+        </>
       ) : (
         <img className="block w-full min-h-36 max-h-[65vh] object-contain" alt={title} loading="lazy" decoding="async" fetchPriority="low" referrerPolicy="no-referrer" src={thumbSrc} onLoad={onLoad} onError={() => setFailed(true)} />
       )}
-      {!isPlayable && <span className="absolute bottom-2 end-2 rounded-lg bg-black/70 text-white p-1 pointer-events-none" aria-hidden="true">
+      {!isPlayable && !isXVideo && <span className="absolute bottom-2 end-2 rounded-lg bg-black/70 text-white p-1 pointer-events-none" aria-hidden="true">
         <Maximize2 className="size-5" />
       </span>}
     </button>
@@ -91,6 +108,14 @@ export default function ArtworkPreview({ ja, src, title, page, allowed, allow, o
       {expanded && (isVideo ? (
         // eslint-disable-next-line jsx-a11y/media-has-caption -- User-supplied media has no known caption track; the original post is linked.
         <video className="mx-auto max-h-[75dvh] object-contain" controls autoPlay playsInline src={src} aria-label={title} onError={() => setFailed(true)} />
+      ) : isXVideo && tweetId ? (
+        <iframe
+          title={title}
+          src={`https://platform.twitter.com/embed/Tweet.html?id=${tweetId}&theme=dark&dnt=true`}
+          className="w-[min(550px,90vw)] h-[min(70dvh,640px)] border-0 bg-black"
+          allow="autoplay; fullscreen; picture-in-picture"
+          sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"
+        />
       ) : (
         <img className="mx-auto max-h-[75dvh] object-contain" alt={title} decoding="async" referrerPolicy="no-referrer" src={src} onError={() => setFailed(true)} />
       ))}
