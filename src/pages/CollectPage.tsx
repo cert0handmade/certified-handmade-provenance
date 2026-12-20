@@ -864,7 +864,7 @@ export default function CollectPage() {
       {!collectorDetected && <footer className="border-t ga-border pt-4">
         {mobileOrTablet ? (
           <a
-            href="https://github.com/cert0handmade/certified-handmade-provenance/releases/latest"
+            href="https://github.com/cert0handmade/certified-handmade-provenance/releases"
             target="_blank"
             rel="noopener noreferrer"
             data-testid="collect-userscript-link"
