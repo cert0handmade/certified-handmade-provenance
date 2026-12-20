@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BookMarked, CheckCircle2, CircleX, Plus, Shuffle, Tag, X } from 'lucide-react';
+import { BookMarked, CheckCircle2, CircleX, ExternalLink, Plus, Puzzle, Shuffle, Tag, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
   addUrl, listItems, removeItem, removeItems, restoreItems, setRooms, setVerification, updateItem,
@@ -849,6 +849,33 @@ export default function CollectPage() {
           )}
         </div>
       </fieldset>}
+
+      <footer className="border-t ga-border pt-4">
+        <a
+          href="https://chromewebstore.google.com/detail/chm-collector/jjdoahjopkbchackieondjdkblojifgn"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-testid="collect-extension-link"
+          className="ga-card rounded-2xl p-4 flex items-center justify-between gap-3 hover:border-[var(--ga-accent)] transition-colors"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="grid place-items-center size-10 rounded-xl bg-[var(--ga-accent)]/15 text-[var(--ga-accent)] shrink-0">
+              <Puzzle className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <div className="font-semibold text-sm ga-text truncate">
+                Certified Handmade Art Collector
+              </div>
+              <p className="ga-text-secondary text-xs">
+                {ja
+                  ? 'Chrome ウェブストアから拡張機能を入手して、ワンクリックで作品を収集'
+                  : 'Get the Chrome extension from the Chrome Web Store to collect artworks in one click'}
+              </p>
+            </div>
+          </div>
+          <ExternalLink className="h-4 w-4 ga-text-secondary shrink-0" aria-hidden="true" />
+        </a>
+      </footer>
     </div>
   );
 }

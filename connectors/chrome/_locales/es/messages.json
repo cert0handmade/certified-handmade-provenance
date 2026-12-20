@@ -1,12 +1,12 @@
 {
   "extensionName": {
-    "message": "CHM Collector"
+    "message": "Certified Handmade Art Collector"
   },
   "extensionDescription": {
     "message": "Recopila enlaces de obras en tu galería local de Certified Handmade."
   },
   "actionTitle": {
-    "message": "CHM Collector"
+    "message": "Certified Handmade Art Collector"
   },
   "contextMenuTitle": {
     "message": "Recopilar en CHM"

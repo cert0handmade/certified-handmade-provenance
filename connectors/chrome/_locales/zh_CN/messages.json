@@ -1,12 +1,12 @@
 {
   "extensionName": {
-    "message": "CHM Collector"
+    "message": "Certified Handmade Art Collector"
   },
   "extensionDescription": {
     "message": "将作品链接收集到本地的 Certified Handmade 画廊。"
   },
   "actionTitle": {
-    "message": "CHM Collector"
+    "message": "Certified Handmade Art Collector"
   },
   "contextMenuTitle": {
     "message": "收集到 CHM"

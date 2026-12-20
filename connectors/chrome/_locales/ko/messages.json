@@ -1,12 +1,12 @@
 {
   "extensionName": {
-    "message": "CHM Collector"
+    "message": "Certified Handmade Art Collector"
   },
   "extensionDescription": {
     "message": "로컬 Certified Handmade 갤러리에 작품 링크를 수집합니다."
   },
   "actionTitle": {
-    "message": "CHM Collector"
+    "message": "Certified Handmade Art Collector"
   },
   "contextMenuTitle": {
     "message": "CHM에 수집"

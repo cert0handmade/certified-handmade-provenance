@@ -16,24 +16,26 @@
   const source = img => img.currentSrc || img.src;
   let frame;
   let hovered;
+  const OVERLAY_CSS = `
+    section { display:flex; flex-direction:row-reverse; position:absolute; right:0; opacity:0; pointer-events:none; gap:4px; }
+    section.active,section:focus-within,section:hover { opacity:1; pointer-events:auto; }
+    @media (any-pointer:coarse) { section { opacity:1;pointer-events:auto; } }
+    button { min-width:44px; min-height:44px; padding:6px; font:600 14px system-ui,sans-serif;
+      white-space:nowrap; border:2px solid #115caa; border-radius:10px; color:#084985; background:white;
+      box-shadow:0 1px 6px #001e4666; cursor:pointer; }
+    button:focus-visible { outline:3px solid #041b38; outline-offset:2px; }
+    button.done { background:#115caa; color:white; border-color:white; }
+    button.icon::before { content:''; display:block; margin:auto; width:18px; height:24px; background:currentColor;
+      clip-path:polygon(0 0,100% 0,100% 100%,50% 74%,0 100%,0 0,15% 12%,15% 80%,50% 61%,85% 80%,85% 12%,15% 12%); }
+  `;
+  const sharedSheet = typeof CSSStyleSheet !== 'undefined' && 'replaceSync' in CSSStyleSheet.prototype
+    ? (() => { const s = new CSSStyleSheet(); s.replaceSync(OVERLAY_CSS); return s; })()
+    : null;
 
   function create(img, state) {
     const host = document.createElement('chm-collector');
     host.style.cssText = 'all:initial!important;position:fixed!important;z-index:2147483647!important;pointer-events:none!important';
     const root = host.attachShadow({ mode: 'closed' });
-    const style = document.createElement('style');
-    style.textContent = `
-      section { display:flex; flex-direction:row-reverse; position:absolute; right:0; opacity:0; pointer-events:none; gap:4px; }
-      section.active,section:focus-within,section:hover { opacity:1; pointer-events:auto; }
-      @media (any-pointer:coarse) { section { opacity:1;pointer-events:auto; } }
-      button { min-width:44px; min-height:44px; padding:6px; font:600 14px system-ui,sans-serif;
-        white-space:nowrap; border:2px solid #115caa; border-radius:10px; color:#084985; background:white;
-        box-shadow:0 1px 6px #001e4666; cursor:pointer; }
-      button:focus-visible { outline:3px solid #041b38; outline-offset:2px; }
-      button.done { background:#115caa; color:white; border-color:white; }
-      button.icon::before { content:''; display:block; margin:auto; width:18px; height:24px; background:currentColor;
-        clip-path:polygon(0 0,100% 0,100% 100%,50% 74%,0 100%,0 0,15% 12%,15% 80%,50% 61%,85% 80%,85% 12%,15% 12%); }
-    `;
     const box = document.createElement('section');
     box.dir = rtl ? 'rtl' : 'ltr';
     const button = document.createElement('button');
@@ -41,7 +43,14 @@
     button.setAttribute('aria-live', 'polite');
     undo.textContent = labels.undo;
     box.append(button, undo);
-    root.append(style, box);
+    if (sharedSheet && 'adoptedStyleSheets' in root) {
+      root.adoptedStyleSheets = [sharedSheet];
+      root.append(box);
+    } else {
+      const style = document.createElement('style');
+      style.textContent = OVERLAY_CSS;
+      root.append(style, box);
+    }
     document.documentElement.append(host);
 
     async function act(event, cancel) {
@@ -71,9 +80,13 @@
     button.onclick = event => act(event, false);
     undo.onclick = event => act(event, true);
 
+    let lastLeft = '';
+    let lastTop = '';
     return { host, state, position(rect) {
-      host.style.setProperty('left', `${rect.right - 6}px`, 'important');
-      host.style.setProperty('top', `${rect.top + 6}px`, 'important');
+      const nextLeft = `${Math.round(rect.right - 6)}px`;
+      const nextTop = `${Math.round(rect.top + 6)}px`;
+      if (nextLeft !== lastLeft) { host.style.setProperty('left', nextLeft, 'important'); lastLeft = nextLeft; }
+      if (nextTop !== lastTop) { host.style.setProperty('top', nextTop, 'important'); lastTop = nextTop; }
       box.classList.toggle('active', hovered === img || hovered === host || img.matches(':focus') || !!img.closest('a:focus,button:focus'));
       const key = state.busy ? 'busy' : saved.has(state.captureId) ? 'saved' : state.label;
       if (button.title === labels[key]) return;
@@ -94,15 +107,19 @@
 
   function refresh() {
     frame = undefined;
+    const rects = new Map();
+    for (const img of near) {
+      if (img.isConnected) rects.set(img, img.getBoundingClientRect());
+    }
     for (const [img, control] of controls) {
-      if (!near.has(img) || !eligible(img, img.getBoundingClientRect()) ||
+      const rect = rects.get(img);
+      if (!rect || !eligible(img, rect) ||
           control.state.page !== location.href || control.state.src !== source(img)) {
         control.host.remove();
         controls.delete(img);
       }
     }
-    for (const img of near) {
-      const rect = img.getBoundingClientRect();
+    for (const [img, rect] of rects) {
       let control = controls.get(img);
       if (!control) {
         if (!eligible(img, rect)) continue;
@@ -132,20 +149,26 @@
     schedule();
   }, { rootMargin: '80px' });
   const changes = new MutationObserver(records => {
+    let dirty = false;
     for (const record of records) {
+      if (record.type === 'attributes') {
+        if (record.target instanceof HTMLImageElement) dirty = true;
+        continue;
+      }
       for (const node of [...record.addedNodes, ...record.removedNodes]) {
         if (!(node instanceof Element)) continue;
         const images = node.matches('img') ? [node] : node.querySelectorAll('img');
         for (const img of images) {
+          dirty = true;
           if (img.isConnected) visible.observe(img);
           else { visible.unobserve(img); size.unobserve(img); near.delete(img); }
         }
       }
     }
-    schedule();
+    if (dirty) schedule();
   });
   for (const img of document.images) visible.observe(img);
-  changes.observe(document.documentElement, { subtree: true, childList: true, attributeFilter: ['class', 'src', 'srcset', 'sizes'] });
+  changes.observe(document.documentElement, { subtree: true, childList: true, attributeFilter: ['src', 'srcset', 'sizes'] });
   for (const name of ['load', 'scroll', 'resize', 'pointerover', 'pointerout', 'focusin', 'focusout', 'popstate', 'hashchange']) {
     window.addEventListener(name, schedule, { capture: true, passive: true, signal: events.signal });
   }
