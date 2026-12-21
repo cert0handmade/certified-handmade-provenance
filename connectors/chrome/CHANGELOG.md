@@ -1,5 +1,19 @@
 # CHM Collector changelog
 
+## 1.4.3
+
+### Changed
+
+- Release packaging only: the extension code is unchanged from 1.4.2. The version bump keeps the unpacked zip name in sync with the `chrome-collector-v1.4.3` release tag.
+- This release also publishes the mobile userscripts that 1.4.2 omitted: iOS (`chm-collect-ios.user.js` plus the `chm-collect-ios.meta.js` update file), Android, and desktop. The iOS build now uses `@inject-into content`, `@run-at document-end`, a 72px panel offset, and same-tab capture so it runs under Safari's CSP and toolbar.
+
+## 1.4.2
+
+### Changed
+
+- Renamed the extension to **Certified Handmade Art Collector** across all 14 locales.
+- Optimized `overlay.js`: shared `CSSStyleSheet`, single-pass layout reads, cached positioning, and a quieter `MutationObserver`.
+
 ## 1.4.1
 
 ### Changed

@@ -27,6 +27,7 @@
     "measure:vitals": "node scripts/measure-web-vitals.mjs",
     "build:cli": "node scripts/build-scan-cli.mjs",
     "build:userscripts": "node scripts/build-userscripts.mjs",
+    "build:chrome": "node scripts/build-chrome-collector.mjs",
     "scan": "npm run build:cli && node dist-cli/chm-scan.mjs",
     "tsa": "node scripts/chm-tsa.mjs",
     "tsa:health": "node scripts/chm-tsa-health.mjs",
