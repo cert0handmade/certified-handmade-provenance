@@ -24,6 +24,7 @@
     "test:e2e": "playwright test",
     "check:handle": "node scripts/verify-atproto-handle.mjs",
     "bench:watermark": "vitest run --config vitest.bench.config.ts",
+    "measure:vitals": "node scripts/measure-web-vitals.mjs",
     "build:cli": "node scripts/build-scan-cli.mjs",
     "build:userscripts": "node scripts/build-userscripts.mjs",
     "scan": "npm run build:cli && node dist-cli/chm-scan.mjs",

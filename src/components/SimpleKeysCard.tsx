@@ -71,6 +71,14 @@ interface SimpleKeysCardProps {
    * automatically once a key exists, so returning artists land on their work.
    */
   showIntro?: boolean;
+  /**
+   * Keys the caller already read from IndexedDB. Home has to read them anyway
+   * to pick between onboarding and GalleryDeck, so passing them in removes a
+   * second IndexedDB read that kept the first-run form behind a "Loading…"
+   * placeholder for ~2s on a throttled phone. When omitted the card reads the
+   * store itself (other call sites keep that behaviour).
+   */
+  initialKeys?: AuthorKeyRecord[];
 }
 
 type Step = 1 | 2 | 3;
@@ -79,15 +87,19 @@ export function SimpleKeysCard({
   onKeyReady,
   showContinueToDeck = true,
   showIntro = true,
+  initialKeys,
 }: SimpleKeysCardProps) {
   const { t, locale } = useI18n();
   const navigate = useNavigate();
   const o = t.simple.onboarding;
   const db = t.simple.driveBackup;
 
-  const [keys, setKeys] = useState<AuthorKeyRecord[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [step, setStep] = useState<Step>(1);
+  const [keys, setKeys] = useState<AuthorKeyRecord[]>(initialKeys ?? []);
+  const [loading, setLoading] = useState(initialKeys === undefined);
+  const [step, setStep] = useState<Step>(() => {
+    const key = initialKeys?.[0] ?? null;
+    return key ? (isAuthorKeyBackupReady(key) && isAuthorKeyBackupVerified(key) ? 3 : 2) : 1;
+  });
 
   const [label, setLabel] = useState('');
   const [passphrase, setPassphrase] = useState('');
@@ -106,7 +118,9 @@ export function SimpleKeysCard({
   const [verifyPass, setVerifyPass] = useState('');
   const [verifyFile, setVerifyFile] = useState<File | null>(null);
   const [verifyFileName, setVerifyFileName] = useState<string>('');
-  const [downloaded, setDownloaded] = useState(false);
+  const [downloaded, setDownloaded] = useState(() =>
+    Boolean(initialKeys?.[0]?.hasBackupDownloaded),
+  );
   // A download alone is not proof the artist kept the file. Requiring an
   // explicit confirmation keeps the "seal" risk visible before Start unlocks.
   const [savedConfirmed, setSavedConfirmed] = useState(false);
@@ -138,8 +152,11 @@ export function SimpleKeysCard({
   };
 
   useEffect(() => {
+    // With keys supplied by the caller the card is already hydrated; only the
+    // standalone call sites need the initial IndexedDB read.
+    if (initialKeys !== undefined) return;
     void refresh(true);
-  }, []);
+  }, [initialKeys]);
 
   const primaryKey = keys[0] ?? null;
   const hasMountedRef = useRef(false);

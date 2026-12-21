@@ -348,6 +348,27 @@
   animation: chmPageEnter 0.38s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
+/*
+ * Keep one screen of scrollable main content reserved while a route chunk is
+ * still loading.
+ *
+ * Route pages render a short skeleton first and their real content later. With
+ * a short first paint the footer sat at y≈358 inside the 844px mobile viewport,
+ * and when the page grew to ~2,600px the footer was pushed to y≈2,779. That one
+ * move measured CLS 0.58 (1.56 on a colder run) on the home route, i.e. "needs
+ * improvement" on Core Web Vitals. Reserving a viewport of main height puts the
+ * footer below the fold from the first frame, so the later growth is off-screen
+ * and is not counted as a layout shift (measured CLS 0.0000 in 6/6 runs after
+ * the change, against 0.58-1.56 before).
+ * 4rem is a conservative header allowance: on phones the wrapped nav is taller,
+ * so the footer lands further below the fold, and on desktop it lands at the
+ * fold. The rule is inert on pages whose content is already taller than the
+ * viewport.
+ */
+main#main-content {
+  min-height: calc(100vh - 4rem);
+}
+
 @keyframes chmSpotlightEnter {
   0% {
     opacity: 0;

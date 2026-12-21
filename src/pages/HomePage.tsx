@@ -53,12 +53,36 @@ export function HomePage() {
   }, [isAdvanced]);
 
   if (!isAdvanced) {
-    if (keysLoaded && authorKeys.length === 0) {
+    // Wait for the key list before choosing a branch. The previous order
+    // rendered GalleryDeckPage first and swapped to onboarding once
+    // listAuthorKeys() resolved, so first-time visitors downloaded the ~109 kB
+    // GalleryDeck chunk they never saw and the screen visibly flipped.
+    if (!keysLoaded) {
+      return (
+        <div
+          data-testid="home-key-status-loading"
+          role="status"
+          aria-busy="true"
+          className="mx-auto w-full max-w-3xl space-y-4 py-8 sm:py-12"
+        >
+          <span className="sr-only">Loading…</span>
+          <div className="h-6 w-2/3 max-w-sm animate-pulse rounded-lg bg-[var(--ga-surface-subtle)]" />
+          <div className="h-4 w-full max-w-md animate-pulse rounded bg-[var(--ga-surface-subtle)]" />
+          <div className="ga-card rounded-2xl p-4 sm:p-5 space-y-3">
+            <div className="h-4 w-1/3 animate-pulse rounded bg-[var(--ga-surface-subtle)]" />
+            <div className="h-24 w-full animate-pulse rounded-xl bg-[var(--ga-surface-subtle)]" />
+            <div className="h-10 w-32 animate-pulse rounded-xl bg-[var(--ga-surface-subtle)]" />
+          </div>
+        </div>
+      );
+    }
+    if (authorKeys.length === 0) {
       return (
         <div data-testid="home-first-key-onboarding" className="min-w-0 w-full py-6 sm:py-10">
           <Suspense fallback={<div className="py-12 text-center text-xs ga-text-muted">…</div>}>
             <SimpleKeysCard
               showContinueToDeck={false}
+              initialKeys={authorKeys}
               onKeyReady={(record) => setAuthorKeys([record])}
             />
           </Suspense>

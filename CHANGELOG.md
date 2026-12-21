@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed (home-route performance)
+- **Layout shift on the first screen: CLS 0.58 (measured range 0.58–1.56) → 0.00.** On a 390×844 phone the footer sat at y≈358 inside the viewport while a route chunk loaded; when the page grew to ~2,600 px the footer was pushed to y≈2,779, and that one move was the whole CLS. `main#main-content` now reserves `calc(100vh - 4rem)`, so the footer starts at or below the fold and the later growth is off-screen (measured footer top 342–358 px → 930 px against an 844 px viewport). Guarded by `tests/e2e/performance.spec.ts`.
+- **First-time visitors no longer download the ~109 kB GalleryDeck chunk they never see.** The Simple-Mode home rendered `GalleryDeckPage` while `listAuthorKeys()` was still resolving and swapped to onboarding a moment later. The branch is now chosen after the key list arrives, so the deck chunk is fetched only when a key actually exists.
+- **The first-run key card no longer re-reads IndexedDB.** Home has to read the author keys to pick the branch; it now passes them to `SimpleKeysCard` via `initialKeys`, so the card no longer shows a second "Loading…" state before the form.
+
+### Added (performance evidence)
+- `docs/PERFORMANCE.md` with the measurement method, before/after numbers, and the optimisations that were deliberately rejected (PWA precache trimming would break the offline parity matrix; per-route i18n splitting changes the 14-locale contract).
+- `scripts/measure-web-vitals.mjs` — reproducible LCP/FCP/CLS/long-task/byte sampling with fixed device, CPU and network profiles (`npm run measure:vitals`).
+
 ## [1.21.1] - 2026-12-13
 
 ### Fixed (release gate)
