@@ -35,7 +35,7 @@
 
 ### Userscripts アプリ（Advanced）
 
-GitHub Release の `chm-collect-ios.user.js` を Userscripts アプリに追加し、Safari の拡張設定で対象サイトのみ許可する。
+GitHub Release の `chm-collect-ios.user.js` を Userscripts アプリに追加し、Safari の拡張設定で対象サイトのみ「常に許可」する。追加・編集後は拡張のポップアップを一度開かないとスクリプト一覧が更新されない。ボタンが出ない場合は Safari の Web インスペクタで `[CHM Collect] ready ios` を確認する（出ていれば注入済み、出ていなければサイト権限か CSP の問題）。更新は同梱の `chm-collect-ios.meta.js` を参照する。
 スクリプトは公開 HTTPS 作品ページに「CHMに追加」と「プレビュー保存」の2つのボタンを表示する。
 「プレビュー保存」はページの `og:image` / `twitter:image` / `image_src` / 動画 poster などを読み、画像 URL も確認画面へ渡す（画像バイトは取得しない）。
 `@match` は DeviantArt / Pixiv / X / Bluesky / Misskey / Mastodon / ArtStation / Behance / Tumblr / Instagram を含む限定リストになっている。

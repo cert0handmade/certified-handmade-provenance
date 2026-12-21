@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         CHM Collect
 // @namespace    https://www.certified-handmade.com/collect
-// @version      1.1.0
+// @version      1.2.0
 // @description  Adds mobile-friendly CHM Collect buttons on public HTTPS artwork pages. Opens the Collect confirmation screen; nothing is saved until you confirm.
 // @author       cert0handmade
 // @license      MIT
@@ -49,6 +49,11 @@
   const STYLE_ID = 'chm-collect-style';
   if (location.protocol !== 'https:' || location.origin === BASE) return;
   if (document.getElementById(PANEL_ID)) return;
+
+  // iPadOS 13+ reports a desktop "MacIntel" user agent, so touch points have to
+  // be part of the check.
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent || '') ||
+    (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
 
   const ja = /^ja\b/i.test(navigator.language || '');
   const labels = ja ? {
@@ -119,6 +124,14 @@
 
   function openCapture(pageUrl, imageUrl) {
     const target = captureUrl(pageUrl, imageUrl);
+    // Safari on iOS regularly refuses window.open() from injected scripts; it
+    // can return a window object without ever showing a tab, which makes the
+    // fallback below unreachable and the button look dead. Navigating the
+    // current tab always works, and Back returns to the artwork page.
+    if (isIOS) {
+      location.assign(target);
+      return;
+    }
     const opened = window.open(target, '_blank');
     if (opened) {
       opened.opener = null;
@@ -197,7 +210,10 @@
       #${PANEL_ID} {
         position: fixed;
         right: calc(12px + env(safe-area-inset-right, 0px));
-        bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+        /* iOS Safari draws its own compact toolbar over the bottom ~50-60px of
+           the page and env(safe-area-inset-bottom) is 0 in a normal tab, so a
+           12px offset puts the buttons underneath it and they cannot be tapped. */
+        bottom: calc(${isIOS ? '72px' : '12px'} + env(safe-area-inset-bottom, 0px));
         z-index: 2147483647;
         display: flex;
         flex-direction: column;
@@ -246,6 +262,7 @@
     panel.id = PANEL_ID;
     panel.setAttribute('role', 'group');
     panel.setAttribute('aria-label', 'CHM Collect');
+    if (isIOS) panel.setAttribute('data-chm-ios', 'true');
 
     const status = document.createElement('div');
     status.setAttribute('data-chm-status', '');
@@ -297,4 +314,12 @@
 
   addStyle();
   buildPanel();
+
+  // One line so a user (or the Safari Web Inspector console) can tell the script
+  // was injected at all. No page data, no identifiers, no network.
+  try {
+    console.info('[CHM Collect] ready', isIOS ? 'ios' : 'desktop');
+  } catch {
+    // Console access can be restricted; injection itself already succeeded.
+  }
 })();
