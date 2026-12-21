@@ -806,3 +806,111 @@ html[data-chm-lite="true"] {
   --ga-shadow: none;
   --ga-shadow-lg: none;
 }
+
+/* -------------------------------------------------------------------------
+ * Proof flow explainer (ProofFlow3D): the 3D scene that shows QR burning,
+ * Hydra Shield watermarking, local signing and the Nostr relay round trip.
+ * Every animation is decorative; the component pauses all of them under
+ * prefers-reduced-motion and the captions carry the same information.
+ * ---------------------------------------------------------------------- */
+.chm-qr-cell {
+  background: rgba(148, 163, 184, 0.12);
+  border-radius: 1px;
+  transition: background-color 0.3s ease;
+}
+.chm-qr-cell[data-on='1'] {
+  background: rgba(34, 211, 238, 0.9);
+  box-shadow: 0 0 6px rgba(34, 211, 238, 0.55);
+}
+.chm-qr-layer[data-active='true'] .chm-qr-cell[data-on='1'] {
+  animation: chmQrIn 0.4s ease-out both;
+}
+@keyframes chmQrIn {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.chm-hydra-wave {
+  position: absolute;
+  inset: -40% -20%;
+  background: linear-gradient(100deg, transparent 34%, rgba(232, 121, 249, 0.35) 50%, transparent 66%);
+  animation: chmHydraSweep 3.2s linear infinite;
+}
+.chm-hydra-wave-2 {
+  animation-delay: 1.6s;
+  opacity: 0.65;
+}
+@keyframes chmHydraSweep {
+  from {
+    transform: translateX(-45%);
+  }
+  to {
+    transform: translateX(45%);
+  }
+}
+
+.chm-core-pulse {
+  animation: chmCorePulse 2.6s ease-out infinite;
+}
+@keyframes chmCorePulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.5);
+  }
+  70% {
+    box-shadow: 0 0 0 46px rgba(52, 211, 153, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0);
+  }
+}
+
+.chm-relay-ping {
+  animation: chmRelayPing 2.4s ease-out infinite;
+}
+@keyframes chmRelayPing {
+  0% {
+    transform: scale(1);
+    opacity: 0.65;
+  }
+  100% {
+    transform: scale(2);
+    opacity: 0;
+  }
+}
+
+.chm-packet {
+  animation: chmPacket 4.4s linear infinite;
+}
+@keyframes chmPacket {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  22% {
+    transform: translate3d(206px, -132px, 0);
+  }
+  42% {
+    transform: translate3d(0, 0, 0);
+  }
+  68% {
+    transform: translate3d(-206px, -132px, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chm-qr-layer[data-active='true'] .chm-qr-cell[data-on='1'],
+  .chm-hydra-wave,
+  .chm-core-pulse,
+  .chm-relay-ping,
+  .chm-packet {
+    animation: none !important;
+  }
+}

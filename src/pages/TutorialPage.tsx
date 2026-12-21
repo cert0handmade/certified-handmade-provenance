@@ -15,6 +15,7 @@ import {
   User,
 } from 'lucide-react';
 import { ProofPreviewCard } from '../components/onboarding/ProofPreviewCard';
+import { ProofFlow3D } from '../components/proofflow/ProofFlow3D';
 import { useI18n } from '../i18n/context';
 
 interface TutorialPageProps {
@@ -102,6 +103,11 @@ export function TutorialPage({ onOpenInteractiveTutorial }: TutorialPageProps) {
           ))}
         </div>
       </section>
+
+      {/* Interactive 3D explainer: QR burn, Hydra Shield, local signing and the
+          Nostr round trip. Drag / swipe to orbit; the captions are the same
+          information without motion. */}
+      <ProofFlow3D />
 
       <section
         className="ga-card grid min-w-0 gap-5 rounded-2xl p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-center"
