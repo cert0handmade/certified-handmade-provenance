@@ -7,21 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed (home-route performance)
-- **Layout shift on the first screen: CLS 0.58 (measured range 0.58–1.56) → 0.00.** On a 390×844 phone the footer sat at y≈358 inside the viewport while a route chunk loaded; when the page grew to ~2,600 px the footer was pushed to y≈2,779, and that one move was the whole CLS. `main#main-content` now reserves `calc(100vh - 4rem)`, so the footer starts at or below the fold and the later growth is off-screen (measured footer top 342–358 px → 930 px against an 844 px viewport). Guarded by `tests/e2e/performance.spec.ts`.
-- **First-time visitors no longer download the ~109 kB GalleryDeck chunk they never see.** The Simple-Mode home rendered `GalleryDeckPage` while `listAuthorKeys()` was still resolving and swapped to onboarding a moment later. The branch is now chosen after the key list arrives, so the deck chunk is fetched only when a key actually exists.
-- **The first-run key card no longer re-reads IndexedDB.** Home has to read the author keys to pick the branch; it now passes them to `SimpleKeysCard` via `initialKeys`, so the card no longer shows a second "Loading…" state before the form.
-
-### Fixed (iOS / iPadOS userscript)
-- **The iOS Userscripts build no longer relies on page-world injection.** The Userscripts app writes a `<script>` element into the page's own world by default, and Safari refuses that inline script on sites with a strict CSP; `@inject-into content` runs the same code in the extension's isolated world instead. The iOS build also switches `@run-at` from `document-idle` (waits for `readyState === "complete"`, which heavy SPAs postpone) to `document-end`.
-- **The panel is tappable on iPhone.** It sat 12px from the bottom edge, which is underneath Safari's compact toolbar; `env(safe-area-inset-bottom)` is `0` in a normal tab. The iOS build raises it to 72px.
-- **Capture no longer depends on `window.open()` on iOS.** Safari can refuse a popup from an injected script while still returning a window object, which made the existing `location.assign` fallback unreachable and the button look dead. iOS now always navigates the current tab (Back returns to the artwork page). The generic build detects iOS at runtime too, so installing `chm-collect.user.js` on an iPhone gets the same behaviour.
-- **Updates work in the Userscripts app.** Its `@updateURL` must end in `.meta.js`, so the build now emits `chm-collect-ios.meta.js` alongside the script. Recorded because `chrome-collector-v1.4.2` published only `chm-collect.user.js`: a release must upload the iOS/Android scripts and the meta file too.
-- Added `tests/e2e/userscript.spec.ts` (iPhone user agent: injection metadata, 72px panel, same-tab capture; desktop: 12px panel, new-tab capture) and an injectable `[CHM Collect] ready ios` console line for Safari Web Inspector troubleshooting.
-
-### Added (performance evidence)
-- `docs/PERFORMANCE.md` with the measurement method, before/after numbers, and the optimisations that were deliberately rejected (PWA precache trimming would break the offline parity matrix; per-route i18n splitting changes the 14-locale contract).
-- `scripts/measure-web-vitals.mjs` — reproducible LCP/FCP/CLS/long-task/byte sampling with fixed device, CPU and network profiles (`npm run measure:vitals`).
+### Changed (one storage surface)
+- **GalleryDeck's "Storage & Sync" now opens `/vault` instead of its own modal.** The page had a second storage UI (IndexedDB tier, Drive encrypted full sync, custom relays, `.chdeck` archive) duplicating `/vault`, which made Simple Mode feel like two different products. The gallery controls moved into a shared `GalleryStoragePanel` that `/vault` renders in both Simple and Advanced mode, so there is one place to manage storage.
+- **`/storage` renders the full storage surface in both modes** instead of redirecting to the Drive-only Simple vault view. Old `/gallerydeck?sync=1` links forward to `/vault#gallery-storage`.
+- `SyncPanelModal` was deleted; its handlers live in `useGalleryStorage` so the GalleryDeck page (about 11 kB smaller gzipped) and the vault cannot drift apart again.
 
 ## [1.21.1] - 2026-12-13
 

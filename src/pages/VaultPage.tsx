@@ -9,11 +9,13 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
 import { useAppPreferences } from '../components/useAppPreferences';
 import { FriendlyErrorAlert } from '../components/ui/FriendlyErrorAlert';
 import { SimpleModeBanner } from '../components/ui/SimpleModeBanner';
 import { SimpleGoogleDriveSyncView } from '../components/vault/SimpleGoogleDriveSyncView';
 import { StorageSettingsPanel } from '../components/vault/StorageSettingsPanel';
+import { GalleryStoragePanel } from './GalleryDeck/GalleryStoragePanel';
 import { createPortableProofBundle } from '../core/manifest/proofBundle';
 import { buildProofUrl } from '../core/manifest/proofUrl';
 import { loadSyncSettings } from '../core/sync';
@@ -57,6 +59,7 @@ export function VaultPage({ focusStorage = false }: { focusStorage?: boolean }) 
   const { isAdvanced } = useAppPreferences();
   const v = t.vault;
 
+  const location = useLocation();
   const [query, setQuery] = useState('');
   const [syncOnly, setSyncOnly] = useState(false);
   const [items, setItems] = useState<VaultProofRecord[]>([]);
@@ -88,6 +91,16 @@ export function VaultPage({ focusStorage = false }: { focusStorage?: boolean }) 
     setTotalCount(res.totalCount);
     setStats(nextStats);
   }, [query, syncOnly]);
+
+  // GalleryDeck's "Storage & Sync" button links to /vault#gallery-storage. A
+  // hash change does not scroll by itself in a client-side router.
+  useEffect(() => {
+    if (location.hash !== '#gallery-storage') return;
+    const id = window.requestAnimationFrame(() => {
+      document.getElementById('gallery-storage')?.scrollIntoView({ block: 'start' });
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [location.hash]);
 
   useEffect(() => {
     let active = true;
@@ -232,8 +245,18 @@ export function VaultPage({ focusStorage = false }: { focusStorage?: boolean }) 
     </section>
   );
 
-  if (!isAdvanced) {
-    return <SimpleGoogleDriveSyncView />;
+  if (!isAdvanced && !focusStorage) {
+    // Simple Mode keeps the Drive card first, but still needs the GalleryDeck
+    // library storage that the GalleryDeck header button links to. Without it,
+    // "Storage & Sync" landed on a Drive-only page and looked like a dead end.
+    return (
+      <div className="space-y-6 max-w-2xl mx-auto w-full min-w-0">
+        <SimpleGoogleDriveSyncView />
+        <div className="ga-card rounded-2xl p-4 sm:p-5">
+          <GalleryStoragePanel />
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -268,15 +291,23 @@ export function VaultPage({ focusStorage = false }: { focusStorage?: boolean }) 
 
       {!focusStorage && <SimpleModeBanner testId="vault-simple-mode-banner" />}
 
+      {/* One storage surface: proof vault (above) and the GalleryDeck library
+          (below). GalleryDeck no longer opens its own duplicate modal. */}
       {focusStorage ? (
         <>
           <StorageSettingsPanel onVaultChanged={refreshVault} />
           {statsSection}
+          <div className="ga-card rounded-2xl p-4 sm:p-5">
+            <GalleryStoragePanel />
+          </div>
         </>
       ) : (
         <>
           {statsSection}
           <StorageSettingsPanel onVaultChanged={refreshVault} />
+          <div className="ga-card rounded-2xl p-4 sm:p-5">
+            <GalleryStoragePanel />
+          </div>
         </>
       )}
 

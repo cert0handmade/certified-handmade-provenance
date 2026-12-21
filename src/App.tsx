@@ -446,7 +446,10 @@ function AppRoutes() {
               <Route path="/keys" element={<KeysPage />} />
               <Route path="/devices" element={<DevicesPage />} />
               <Route path="/vault" element={<VaultPage />} />
-              <Route path="/storage" element={<Navigate to="/vault" replace />} />
+              {/* /storage is the explicit "everything about storage" surface:
+                  it shows the full panels in both modes instead of redirecting
+                  Simple Mode to the Drive-only vault view. */}
+              <Route path="/storage" element={<VaultPage focusStorage />} />
               <Route path="/exchange" element={<ExchangePage />} />
               <Route path="/gallerydeck" element={<GalleryDeckPage />} />
               <Route path="/docs" element={<DocsPage />} />

@@ -15,12 +15,7 @@ import {
 } from 'lucide-react';
 import { HelpTip } from '../../components/HelpTip';
 import { useAppPreferences } from '../../components/useAppPreferences';
-import { googleAuthManager } from '../../core/google/gisAuth';
 import type { LicenseId } from '../../core/manifest/types';
-import {
-  getCustomNostrProofRelays,
-  setCustomNostrProofRelays,
-} from '../../core/nostr/proofRelay';
 import { isAuthorKeyBackupVerified, listAuthorKeys } from '../../core/storage/keyStore';
 import { useDeckNavigation } from '../../hooks/useDeckNavigation';
 import { useI18n } from '../../i18n/context';
@@ -30,21 +25,9 @@ import {
   formatArtworkSafetyError,
 } from '../../core/security/artworkSafetyGate';
 import {
-  buildEncryptedVaultChunks,
-  openEncryptedVaultSession,
-  packChunksToVaultBlob,
-} from '../../services/galleryCrypto';
-import type { VaultBuildInputItem } from '../../services/galleryCrypto';
-import {
   FileSystemGalleryAdapter,
-  GoogleDriveGalleryAdapter,
   IndexedDbGalleryAdapter,
-  base64ToBytes,
-  bytesToBase64,
   loadInitialCatalog,
-  parseChdeckArchive,
-  prepareChdeckRestore,
-  serializeChdeckArchive,
   syncGalleryAdapters,
 } from '../../services/galleryStorage';
 import { createEmptyCatalog } from '../../types/gallerydeck';
@@ -52,7 +35,6 @@ import type {
   GalleryArtworkItem,
   GalleryDeckCatalog,
   GalleryFilterTab,
-  SyncTierStatus,
 } from '../../types/gallerydeck';
 import { ArtworkDetailDrawer } from './ArtworkDetailDrawer';
 import { InImageQrPlacementModal } from './InImageQrPlacementModal';
@@ -66,11 +48,8 @@ import {
 import {
   certifyArtworkInDeck,
   importArtworkFileToDeck,
-  recoverProofFromImageBytes,
   verifyArtworkInDeck,
 } from './galleryDeckHelpers';
-import { GoogleDriveRiskConsentModal } from './GoogleDriveRiskConsentModal';
-import { SyncPanelModal } from './SyncPanelModal';
 
 const FILTER_TABS: GalleryFilterTab[] = ['all', 'recent', 'verified', 'unverified', 'collections'];
 
@@ -84,9 +63,6 @@ export function GalleryDeckPage() {
   const [idbAdapter] = useState<IndexedDbGalleryAdapter>(() => new IndexedDbGalleryAdapter());
   const idbAdapterRef = useRef<IndexedDbGalleryAdapter>(idbAdapter);
   const fsAdapterRef = useRef<FileSystemGalleryAdapter>(new FileSystemGalleryAdapter());
-  const gdriveAdapterRef = useRef<GoogleDriveGalleryAdapter>(
-    new GoogleDriveGalleryAdapter(googleAuthManager),
-  );
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -100,7 +76,6 @@ export function GalleryDeckPage() {
   const [openedFromSyncQuery] = useState(
     () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('sync') === '1',
   );
-  const [syncModalOpen, setSyncModalOpen] = useState(openedFromSyncQuery);
   const [hasAuthorKey, setHasAuthorKey] = useState<boolean | null>(null);
   const [fullscreenOpen, setFullscreenOpen] = useState(false);
   const [fullscreenVisible, setFullscreenVisible] = useState(false);
@@ -111,8 +86,6 @@ export function GalleryDeckPage() {
     qrMode: 'in-image' | 'outer-border' | 'hydra';
   } | null>(null);
   const [vaultModalOpen, setVaultModalOpen] = useState(false);
-  const [driveRiskModalOpen, setDriveRiskModalOpen] = useState(false);
-  const [driveRiskConsentAccepted, setDriveRiskConsentAccepted] = useState(false);
   const [busyAction, setBusyAction] = useState<'certify' | 'verify' | null>(null);
   const [backupGateOpen, setBackupGateOpen] = useState(false);
   const backupGatePrimaryRef = useRef<HTMLAnchorElement | null>(null);
@@ -126,21 +99,9 @@ export function GalleryDeckPage() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [backupGateOpen]);
-  const [syncing, setSyncing] = useState(false);
   const [statusToast, setStatusToast] = useState<string | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
   const [linkedDirName] = useState<string | null>(null);
-  const [driveConnected, setDriveConnected] = useState<boolean>(
-    () => googleAuthManager.getState().connected,
-  );
-
-  const [tierStatuses, setTierStatuses] = useState<
-    Record<'indexeddb' | 'filesystem' | 'gdrive', SyncTierStatus>
-  >({
-    indexeddb: { tier: 'indexeddb', state: 'synced', lastSyncedAt: null },
-    filesystem: { tier: 'filesystem', state: 'disconnected', lastSyncedAt: null },
-    gdrive: { tier: 'gdrive', state: 'disconnected', lastSyncedAt: null },
-  });
 
   const showToast = useCallback((msg: string) => {
     setStatusToast(msg);
@@ -162,39 +123,19 @@ export function GalleryDeckPage() {
     void loadInitialCatalog(idbAdapterRef.current).then((loaded) => {
       if (!active) return;
       setCatalog(loaded);
-      setTierStatuses((prev) => ({
-        ...prev,
-        indexeddb: { tier: 'indexeddb', state: 'synced', lastSyncedAt: Date.now() },
-      }));
     });
     return () => {
       active = false;
     };
   }, []);
 
-  // Start loading Google Identity Services as soon as the Drive UI opens.
-  // The OAuth popup must be requested inside the original click task, so the
-  // script cannot be fetched during the Connect tap itself on iOS/iPadOS.
+  // Old links (`/gallerydeck?sync=1`) used to open the storage modal here.
+  // Storage now lives at /vault, so forward those links instead of duplicating it.
   useEffect(() => {
-    if (!syncModalOpen && !driveRiskModalOpen) return;
-    void googleAuthManager.preloadGis();
-  }, [syncModalOpen, driveRiskModalOpen]);
-
-  // Subscribe to Google Auth state
-  useEffect(() => {
-    const auth = googleAuthManager;
-    return auth.subscribe(() => {
-      const connected = auth.getState().connected;
-      setDriveConnected(connected);
-      setTierStatuses((prev) => ({
-        ...prev,
-        gdrive: {
-          ...prev.gdrive,
-          state: connected ? 'idle' : 'disconnected',
-        },
-      }));
-    });
-  }, []);
+    if (openedFromSyncQuery) {
+      navigate('/vault#gallery-storage', { replace: true });
+    }
+  }, [navigate, openedFromSyncQuery]);
 
   const persistCatalog = useCallback(
     async (nextCatalog: GalleryDeckCatalog) => {
@@ -202,13 +143,10 @@ export function GalleryDeckPage() {
       const adapters = [
         idbAdapterRef.current,
         ...(fsAdapterRef.current.isLinked() ? [fsAdapterRef.current] : []),
-        ...(driveRiskConsentAccepted && gdriveAdapterRef.current.isAvailable()
-          ? [gdriveAdapterRef.current]
-          : []),
       ];
       await syncGalleryAdapters(nextCatalog, adapters);
     },
-    [driveRiskConsentAccepted],
+    [],
   );
 
   // Filter visible items
@@ -267,14 +205,6 @@ export function GalleryDeckPage() {
     setFocusedIndex(0);
   }, []);
 
-  const handleCloseSyncModal = useCallback(() => {
-    setSyncModalOpen(false);
-    const activeCount = catalog.items.filter((i) => !i.deleted).length;
-    if (openedFromSyncQuery && hasAuthorKey === false && activeCount === 0) {
-      navigate('/', { replace: true });
-    }
-  }, [catalog.items, hasAuthorKey, navigate, openedFromSyncQuery]);
-
   const { gamepadConnected, gamepadName } = useDeckNavigation({
     itemCount: visibleItems.length,
     focusedIndex: safeFocusedIndex,
@@ -283,20 +213,16 @@ export function GalleryDeckPage() {
       if (focusedItem) setSelectedItemId(focusedItem.id);
     },
     onBack: () => {
-      if (driveRiskModalOpen) {
-        setDriveRiskModalOpen(false);
-      } else if (vaultModalOpen) {
+      if (vaultModalOpen) {
         setVaultModalOpen(false);
       } else if (selectedItemId) {
         setSelectedItemId(null);
-      } else if (syncModalOpen) {
-        handleCloseSyncModal();
       }
     },
     onNextTab: handleNextTab,
     onPrevTab: handlePrevTab,
     onOpenSearch: () => searchInputRef.current?.focus(),
-    disabled: Boolean(selectedItemId || syncModalOpen || vaultModalOpen || driveRiskModalOpen),
+    disabled: Boolean(selectedItemId || vaultModalOpen),
   });
 
   useEffect(() => {
@@ -495,285 +421,6 @@ export function GalleryDeckPage() {
     showToast(gd.toastDeleted);
   };
 
-  const handleSyncAll = async (allowDriveOverride = false) => {
-    setSyncing(true);
-    try {
-      const canUseDrive =
-        (driveRiskConsentAccepted || allowDriveOverride) && gdriveAdapterRef.current.isAvailable();
-      const adapters = [
-        idbAdapterRef.current,
-        ...(fsAdapterRef.current.isLinked() ? [fsAdapterRef.current] : []),
-        ...(canUseDrive ? [gdriveAdapterRef.current] : []),
-      ];
-      const result = await syncGalleryAdapters(catalog, adapters);
-      setCatalog(result.catalog);
-      const now = Date.now();
-      setTierStatuses((prev) => ({
-        indexeddb: {
-          ...prev.indexeddb,
-          state: result.syncedTiers.includes('indexeddb') ? 'synced' : prev.indexeddb.state,
-          lastSyncedAt: now,
-        },
-        filesystem: {
-          ...prev.filesystem,
-          state: fsAdapterRef.current.isLinked()
-            ? result.syncedTiers.includes('filesystem')
-              ? 'synced'
-              : 'error'
-            : 'disconnected',
-          lastSyncedAt: result.syncedTiers.includes('filesystem') ? now : prev.filesystem.lastSyncedAt,
-        },
-        gdrive: {
-          ...prev.gdrive,
-          state: gdriveAdapterRef.current.isAvailable()
-            ? result.syncedTiers.includes('gdrive')
-              ? 'synced'
-              : 'error'
-            : 'disconnected',
-          lastSyncedAt: result.syncedTiers.includes('gdrive') ? now : prev.gdrive.lastSyncedAt,
-        },
-      }));
-      // Never report success when a tier failed: on flaky mobile networks the
-      // Google Drive push/pull is the tier that fails most often, and silently
-      // showing "synced" made the integration look broken with no explanation.
-      const failed = result.errors.find((entry) => entry.tier === 'gdrive') ?? result.errors[0];
-      showToast(failed ? `${gd.toastSyncFailed}: ${failed.message}` : gd.toastSynced);
-    } finally {
-      setSyncing(false);
-    }
-  };
-
-  const executeConnectDrive = async () => {
-    const auth = googleAuthManager;
-    if (!auth.getState().connected) {
-      try {
-        void auth.preloadGis();
-        await auth.connectInteractive({ prompt: 'consent' });
-      } catch (err) {
-        showToast(err instanceof Error ? err.message : gd.toastSyncFailed);
-        return;
-      }
-    }
-    await handleSyncAll(true);
-  };
-
-  const handleConnectDrive = async () => {
-    if (!driveRiskConsentAccepted) {
-      setDriveRiskModalOpen(true);
-      return;
-    }
-    await executeConnectDrive();
-  };
-
-  const handleConfirmDriveRiskConsent = () => {
-    setDriveRiskConsentAccepted(true);
-    setDriveRiskModalOpen(false);
-    void executeConnectDrive();
-  };
-
-  const handleResetDriveSync = async () => {
-    await googleAuthManager.disconnect({ revokeAuthorization: true });
-    setDriveConnected(false);
-    setDriveRiskConsentAccepted(false);
-    setTierStatuses((prev) => ({
-      ...prev,
-      gdrive: { tier: 'gdrive', state: 'disconnected', lastSyncedAt: null },
-    }));
-    showToast(isJa ? 'Google Drive の同期設定を削除しました' : 'Google Drive sync settings removed');
-  };
-
-  const handleUploadEncryptedDrive = async (passphrase: string) => {
-    const active = catalog.items.filter((i) => !i.deleted);
-    const inputs: VaultBuildInputItem[] = [];
-    for (const item of active) {
-      if (!item.blobRef) continue;
-      const stored = await idbAdapterRef.current.loadBlob(item.blobRef);
-      if (!stored) continue;
-      inputs.push({
-        item,
-        fullBytes: stored.bytes,
-        fullMimeType: stored.mimeType || item.mimeType || 'image/png',
-      });
-    }
-    const customNostrRelays = getCustomNostrProofRelays();
-    if (inputs.length === 0 && customNostrRelays.length === 0) {
-      throw new Error(
-        isJa
-          ? '暗号化して保存できるイラスト画像やカスタム Nostr リレー設定がローカルにありません。'
-          : 'No local artwork images or custom Nostr relay settings found to encrypt and upload.',
-      );
-    }
-    const built = await buildEncryptedVaultChunks({
-      vaultName: 'GalleryDeck Drive Sync',
-      items: inputs,
-      passphrase,
-      customNostrRelays,
-    });
-    const bundleBlob = packChunksToVaultBlob(built.chunks);
-    await gdriveAdapterRef.current.saveEncryptedBundle(bundleBlob);
-    setTierStatuses((prev) => ({
-      ...prev,
-      gdrive: { tier: 'gdrive', state: 'synced', lastSyncedAt: Date.now() },
-    }));
-    showToast(
-      isJa
-        ? customNostrRelays.length > 0
-          ? `${inputs.length}件の作品とカスタム Nostr リレー ${customNostrRelays.length}件を暗号化して Google Drive に保存しました`
-          : `${inputs.length}件の作品を暗号化して Google Drive に保存しました`
-        : customNostrRelays.length > 0
-          ? `Encrypted and saved ${inputs.length} artwork(s) and ${customNostrRelays.length} custom Nostr relay(s) to Google Drive`
-          : `Encrypted and saved ${inputs.length} artwork(s) to Google Drive`,
-    );
-  };
-
-  const handleRestoreEncryptedDrive = async (passphrase: string) => {
-    const bundleBlob = await gdriveAdapterRef.current.loadEncryptedBundle();
-    if (!bundleBlob) {
-      throw new Error(
-        isJa
-          ? 'Google Drive に暗号化データが見つかりませんでした。先に暗号化して保存してください。'
-          : 'No encrypted bundle found on Google Drive. Encrypt and save first.',
-      );
-    }
-    const bundleFile = new File([bundleBlob], 'gallerydeck-encrypted-bundle.gdvault', {
-      type: 'application/octet-stream',
-    });
-    const session = await openEncryptedVaultSession({
-      files: [bundleFile],
-      passphrase,
-    });
-    try {
-      const restoredItems: GalleryArtworkItem[] = [];
-      for (const entry of session.manifest.items) {
-        const full = await session.decryptFullImage(entry.id);
-        URL.revokeObjectURL(full.blobUrl);
-        const fullBytes = full.bytes;
-        const blobRef = `blob:${entry.id}`;
-        await idbAdapterRef.current.saveBlob(blobRef, fullBytes, full.mimeType);
-        const thumbBlob = session.thumbnailBlobs?.[entry.id];
-        let thumbDataUrl = '';
-        if (thumbBlob) {
-          thumbDataUrl = await new Promise<string>((resolve) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
-            reader.onerror = () => resolve('');
-            reader.readAsDataURL(thumbBlob);
-          });
-        }
-        const existing = catalog.items.find((i) => i.id === entry.id);
-        // Older `.gdvault` bundles stored only the metadata, so a restored item
-        // could claim "signed" while carrying no proof at all. Prefer the proof
-        // now stored in the manifest, and for legacy bundles recover it from the
-        // QR burned into the signed PNG.
-        let proofToken = entry.proofToken ?? existing?.proofToken;
-        let proofUrl = entry.proofUrl ?? existing?.proofUrl;
-        if (!proofToken && !proofUrl) {
-          const recovered = await recoverProofFromImageBytes(
-            fullBytes,
-            full.mimeType,
-            entry.title || 'artwork',
-          );
-          if (recovered) {
-            proofToken = recovered.token;
-            proofUrl = recovered.url;
-          }
-        }
-        const declaredStatus = entry.provenanceStatus ?? existing?.provenanceStatus ?? 'unverified';
-        const provenanceStatus: GalleryArtworkItem['provenanceStatus'] =
-          declaredStatus === 'signed' && !proofToken && !proofUrl ? 'unverified' : declaredStatus;
-        restoredItems.push({
-          id: entry.id,
-          title: entry.title,
-          authorName: entry.authorName,
-          createdAt: entry.createdAt,
-          importedAt: existing?.importedAt ?? entry.createdAt,
-          updatedAt: Date.now(),
-          width: entry.width,
-          height: entry.height,
-          mimeType: full.mimeType,
-          fileSizeBytes: fullBytes.byteLength,
-          thumbnailDataUrl: thumbDataUrl,
-          blobRef,
-          provenanceStatus,
-          qrMode: entry.qrMode ?? existing?.qrMode ?? 'none',
-          publicKeyFingerprint: entry.publicKeyFingerprint ?? existing?.publicKeyFingerprint,
-          artworkSha256Hex: entry.artworkSha256Hex ?? existing?.artworkSha256Hex,
-          licenseId: entry.licenseId ?? existing?.licenseId,
-          tags: entry.tags,
-          collections: entry.collections,
-          description: entry.description ?? existing?.description,
-          proofToken,
-          proofUrl,
-          verifiedAt: entry.verifiedAt ?? existing?.verifiedAt,
-          verificationSummary: entry.verificationSummary ?? existing?.verificationSummary,
-          qrReadable: entry.qrReadable ?? existing?.qrReadable,
-        });
-      }
-      const byId = new Map(catalog.items.map((item) => [item.id, item]));
-      for (const item of restoredItems) {
-        byId.set(item.id, item);
-      }
-      const nextCatalog: GalleryDeckCatalog = {
-        ...catalog,
-        updatedAt: Date.now(),
-        items: Array.from(byId.values()).sort((a, b) => b.importedAt - a.importedAt),
-      };
-      await persistCatalog(nextCatalog);
-      setFocusedIndex(0);
-      const restoredRelays = Array.isArray(session.manifest.customNostrRelays)
-        ? setCustomNostrProofRelays(session.manifest.customNostrRelays)
-        : [];
-      setTierStatuses((prev) => ({
-        ...prev,
-        gdrive: { tier: 'gdrive', state: 'synced', lastSyncedAt: Date.now() },
-      }));
-      showToast(
-        isJa
-          ? restoredRelays.length > 0
-            ? `Google Drive から ${restoredItems.length}件の作品とカスタム Nostr リレー ${restoredRelays.length}件を復号して復元しました`
-            : `Google Drive から ${restoredItems.length}件の作品を復号して復元しました`
-          : restoredRelays.length > 0
-            ? `Decrypted and restored ${restoredItems.length} artwork(s) and ${restoredRelays.length} custom Nostr relay(s) from Google Drive`
-            : `Decrypted and restored ${restoredItems.length} artwork(s) from Google Drive`,
-      );
-    } finally {
-      session.dispose();
-    }
-  };
-
-  const handleExportArchive = async () => {
-    const assets: Record<string, { mimeType: string; base64: string }> = {};
-    for (const item of catalog.items) {
-      if (item.deleted || !item.blobRef) continue;
-      const blob = await idbAdapterRef.current.loadBlob(item.blobRef);
-      if (blob) {
-        assets[item.id] = { mimeType: blob.mimeType, base64: bytesToBase64(blob.bytes) };
-      }
-    }
-    const json = serializeChdeckArchive(catalog, assets);
-    const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `gallerydeck-backup-${new Date().toISOString().slice(0, 10)}.chdeck`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast(gd.toastExported);
-  };
-
-  const handleImportArchive = async (file: File) => {
-    try {
-      const text = await file.text();
-      const { catalog: merged, assets } = prepareChdeckRestore(catalog, parseChdeckArchive(text));
-      for (const asset of assets) {
-        await idbAdapterRef.current.saveBlob(asset.key, base64ToBytes(asset.base64), asset.mimeType);
-      }
-      await persistCatalog(merged);
-      showToast(gd.toastRestored);
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : gd.toastRestoreFailed);
-    }
-  };
-
   const tabLabel = (tab: GalleryFilterTab): string => {
     switch (tab) {
       case 'all':
@@ -874,15 +521,11 @@ export function GalleryDeckPage() {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setSyncModalOpen(true)}
+              onClick={() => navigate('/vault#gallery-storage')}
               data-testid="gallerydeck-open-sync-btn"
               className="ga-btn-secondary inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium cursor-pointer"
             >
-              {driveConnected ? (
-                <Cloud className="h-3.5 w-3.5 ga-text-accent" />
-              ) : (
-                <HardDrive className="h-3.5 w-3.5 ga-text-muted" />
-              )}
+              <HardDrive className="h-3.5 w-3.5 ga-text-accent" />
               <span className="hidden sm:inline">{gd.storageSyncButton}</span>
             </button>
 
@@ -1086,7 +729,7 @@ export function GalleryDeckPage() {
                 </Link>
                 <button
                   type="button"
-                  onClick={() => setSyncModalOpen(true)}
+                  onClick={() => navigate('/vault#gallery-storage')}
                   data-testid="home-restore-gdrive-btn"
                   className="chm-link-dynamic ga-btn-secondary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold ga-text cursor-pointer"
                 >
@@ -1349,30 +992,6 @@ export function GalleryDeckPage() {
         onVerify={handleVerify}
         onDownload={handleDownload}
         onDelete={handleDelete}
-      />
-
-      {/* Multi-Tier Persistence & Sync Modal */}
-      <SyncPanelModal
-        open={syncModalOpen}
-        itemCount={catalog.items.filter((i) => !i.deleted).length}
-        tierStatuses={tierStatuses}
-        driveConnected={driveConnected}
-        syncing={syncing}
-        onClose={handleCloseSyncModal}
-        onConnectDrive={handleConnectDrive}
-        onUploadEncryptedDrive={handleUploadEncryptedDrive}
-        onRestoreEncryptedDrive={handleRestoreEncryptedDrive}
-        onResetDriveSync={handleResetDriveSync}
-        onSyncNow={() => handleSyncAll()}
-        onExportArchive={handleExportArchive}
-        onImportArchive={handleImportArchive}
-      />
-
-      {/* Mandatory Google Drive Risk Consent Gate Modal */}
-      <GoogleDriveRiskConsentModal
-        open={driveRiskModalOpen}
-        onCancel={() => setDriveRiskModalOpen(false)}
-        onConfirmConsent={handleConfirmDriveRiskConsent}
       />
 
       {/* Separate-Layer Artwork Info + Interactive In-Image QR Placement Modal */}

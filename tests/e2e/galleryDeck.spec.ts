@@ -138,17 +138,21 @@ test.describe('GalleryDeck (/gallerydeck)', () => {
 
     // Portable archives are exposed in Advanced mode.
     await page.getByTestId('header-mode-toggle-advanced').click();
+    // Storage lives at /vault now; the GalleryDeck button navigates there
+    // instead of opening a duplicate modal.
     await page.getByTestId('gallerydeck-open-sync-btn').click();
-    await expect(page.getByTestId('gallerydeck-sync-modal')).toBeVisible();
+    await expect(page).toHaveURL(/\/vault/);
+    const storage = page.getByTestId('gallery-storage-panel');
+    await expect(storage).toBeVisible();
 
     const downloadPromise = page.waitForEvent('download');
-    await page.getByTestId('gallerydeck-export-archive-btn').click();
+    await storage.getByTestId('gallerydeck-export-archive-btn').click();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/\.chdeck$/);
     const archivePath = testInfo.outputPath('gallery.chdeck');
     await download.saveAs(archivePath);
-    await page.getByTestId('gallerydeck-archive-file-input').setInputFiles(archivePath);
-    await expect(page.getByTestId('gallerydeck-toast')).toContainText(/restored/i);
+    await storage.getByTestId('gallerydeck-archive-file-input').setInputFiles(archivePath);
+    await expect(page.getByTestId('gallery-storage-status')).toContainText(/restored/i);
   });
 
   test('re-verifies an artwork restored without its proof by recovering the burned QR', async ({ page }, testInfo) => {

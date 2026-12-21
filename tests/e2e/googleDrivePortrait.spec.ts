@@ -249,21 +249,23 @@ test.describe('Google Drive on portrait phones', () => {
     page.on('pageerror', (error) => pageErrors.push(error.message));
     await installGoogleMocks(context);
 
+    // `?sync=1` used to open GalleryDeck's storage modal; it now forwards to
+    // the single storage surface at /vault.
     await page.goto('/gallerydeck?sync=1&hl=en');
     await dismissCookieBanner(page);
+    await expect(page).toHaveURL(/\/vault/);
 
-    const dialog = page.getByTestId('gallerydeck-sync-modal');
-    await expect(dialog).toBeVisible();
-    expectDialogToFillViewport(await dialog.boundingBox());
-
-    // Opening the Drive UI preloads Google Identity Services ahead of the tap.
-    await page.waitForFunction(() => Boolean((window as unknown as { google?: unknown }).google));
+    const panel = page.getByTestId('gallery-storage-panel');
+    await expect(panel).toBeVisible();
 
     await page.getByTestId('gallerydeck-connect-drive-btn').click();
 
     const consent = page.getByTestId('gdrive-risk-consent-modal');
     await expect(consent).toBeVisible();
     expectDialogToFillViewport(await consent.boundingBox());
+
+    // Opening the consent gate preloads Google Identity Services ahead of the tap.
+    await page.waitForFunction(() => Boolean((window as unknown as { google?: unknown }).google));
 
     const confirmButton = page.getByTestId('gdrive-risk-confirm-btn');
     const confirmBox = await confirmButton.boundingBox();
